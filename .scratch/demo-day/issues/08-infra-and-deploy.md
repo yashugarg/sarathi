@@ -7,7 +7,7 @@
 - `flutterfire configure`;
 - `make deploy` (`gcloud run deploy --source server/`), shipping ticket 01's server.
 
-**Blocked by:** 01, Part A1–A6 (human)
+**Blocked by:** 01. The Vertex smoke criterion also needs Part A12 (Gemini billing); the budget needs A13's billing-account access, or a budget made by hand.
 
 **Status:** ready-for-human (main session with credentials; every apply needs an explicit OK)
 

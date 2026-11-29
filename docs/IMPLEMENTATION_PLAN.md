@@ -2,7 +2,7 @@
 
 |            |                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------- |
-| **Date**   | 29 Nov 2026                                                                                  |
+| **Date**   | 29 Nov 2026 (Part A status updated 30 Nov)                                                                                  |
 | **Target** | Demo Day, 6 Dec 2026                                                                         |
 | **Inputs** | [`PRD.md`](./PRD.md), [`HLD.md`](./HLD.md), [`../GLOSSARY.md`](../GLOSSARY.md), [`adr/`](./adr/) |
 | **Tickets**| [`../.scratch/demo-day/issues/`](../.scratch/demo-day/issues/): one file per ticket, with blocking edges |
@@ -35,7 +35,7 @@ If a ticket turns out to be underspecified, the agent runs `/grill-with-docs` on
 
 ## 1. Money: do we need to spend, and are there credits?
 
-**Short answer: you need a billing account with a card, but the $300 free trial should cover all of Demo Day, so expect ₹0 out of pocket.**
+**Short answer: the $300 free-trial credit covers everything except Gemini.** The console states that the Welcome credit no longer applies to Gemini platform (Vertex AI Gemini) usage (seen 29 Nov). So: **upgrade the billing account to paid**. The remaining credit still pays for Cloud Run, Firestore, Storage, TTS and the rest, while Gemini usage (≈ $15–30 for demo week) is billed to the card. *(Corrected 29 Nov: earlier text said the trial covered Gemini.)*
 
 | Item                                                    | Est. cost to 6 Dec                     | Notes                                                                                                                                                             |
 | ------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,12 +43,12 @@ If a ticket turns out to be underspecified, the agent runs `/grill-with-docs` on
 | Gemini multimodal (diagnoses, text evals)               | ~$5                                    | Evals run in text mode and are cheap                                                                                                                              |
 | Cloud Run                                               | ~$5–15                                 | Keep **min instances = 0** while developing and set it to 1 only from 5 Dec. An always-on instance is about $1.5–2 per day.                                       |
 | Firestore, Storage, FCM, Scheduler, Secret Manager, TTS | ~$0–3                                  | Mostly inside free tiers at demo scale                                                                                                                            |
-| **Total**                                               | **≈ $25–50**                           | The $300 credit covers it with a wide margin                                                                                                                      |
+| **Total**                                               | **≈ $25–50**                           | Gemini (~$15–30) is billed to the card; the rest comes out of the trial credit                                                                                     |
 
 **What is available:**
 
-- **Google Cloud Free Trial: $300 credit for 90 days, for new customers.** It needs a card, but you aren't charged unless you upgrade to a paid account. It works for Vertex AI Gemini, which is what we use. It does **not** cover the Gemini API in AI Studio, which is one more reason we're on Vertex. The trial is one per customer; don't create extra accounts to collect more credit, because that breaks the trial terms.
-- **Hackathon credits:** Rishi's list mentions $100 if shortlisted. Claim them on the same billing account.
+- **Google Cloud Free Trial: $300 credit for 90 days, for new customers.** It needs a card, but you aren't charged unless you upgrade to a paid account. It does **not** cover Gemini usage on Vertex AI (per the console banner) or the Gemini API in AI Studio. Upgrading to paid keeps the remaining credit for other services. The AI Studio free tier is not a substitute: its data may be used for training (PRD NF-12), and it is a different API. The trial is one per customer; don't create extra accounts to collect more credit, because that breaks the trial terms.
+- **Hackathon credits:** Rishi's list mentions $100 if shortlisted. Claim them on the same billing account, and ask the organisers whether they apply to Gemini usage.
 - **After the demo:** the Google for Startups Cloud Program (from about $2k up to $350k over 2 years, depending on stage and funding) is the route for the pilot. Apply once there's a working MVP. The free trial closes after 90 days unless you upgrade to a paid account; remaining credit carries over when you upgrade.
 - **Firebase:** Storage on new projects needs the **Blaze** (pay-as-you-go) plan. Link Blaze to the same trial billing account, so it also draws on the credit.
 
@@ -60,25 +60,43 @@ Sources: [Google Cloud free trial](https://cloud.google.com/free), [free trial d
 
 ## Part A — You: console and machine setup
 
-Do these in order. Each step has a check that tells you it's done. Steps A1–A6 unblock Part B; A7–A10 can happen in parallel with Part B.
+**Status 30 Nov:** done, apart from **A12 (Gemini billing)**. Details:
 
-| #       | Step                                                                                                                                                                                                                                                                                                                                                     | Done when                                                                                                     |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **A1**  | **Start the free trial.** Go to console.cloud.google.com with the Google account that will own billing (yours or Rishi's; pick one), click *Start free*, and add a card.                                                                                                                                                                                 | *Billing → Overview* shows "Free trial credit: $300"                                                          |
-| **A2**  | **Create the project** `sarathi-demo` (the project ID must be globally unique, e.g. `sarathi-demo-2611`) on that billing account. Add the other teammate as **Owner** under *IAM → Grant access*.                                                                                                                                                         | `gcloud projects describe <id>` works for both of you                                                         |
-| **A3**  | **Add Firebase to the project.** In console.firebase.google.com, choose *Add project* → *Use an existing Google Cloud project* → pick `sarathi-demo-…`. Turn Google Analytics off, since we don't need it for the demo. Upgrade to **Blaze** on the same billing account. **Don't** click "Create database" for Firestore; Terraform creates it in the region chosen in ADR-0006. | Firebase console shows the project on the Blaze plan                                                          |
-| **A4**  | **Enable sign-in.** Firebase console → *Authentication* → *Get started* → *Sign-in method*: enable **Anonymous** and **Phone**. Under *Settings*: set **SMS region policy** to allow India only, and add 2–3 **test phone numbers** with fixed codes for CI and rehearsals. Once ticket 02 has created the debug and release keystores, Claude registers their SHA-1/SHA-256 with `firebase apps:android:sha:create`.                                                                                                                                                                                             | Anonymous shows "Enabled"                                                                                     |
-| **A5**  | **Check Gemini Live access.** In the Cloud console, open *Vertex AI* → *Enable all recommended APIs*. In *Vertex AI Studio → Live API* (or *Model Garden*), check that `gemini-3.8-live` is listed for **us-central1** and talk to it once in Hindi. Note whether you see an allowlist or access error; that is decision D-1.                               | You've heard it speak Hindi, or you've written down the exact error                                           |
-| **A6**  | **Log in from your terminal**, so Claude can run the CLI as you. In this Claude session, type:<br>`! gcloud auth login`<br>`! gcloud auth application-default login`<br>`! gcloud config set project <id>`<br>`! firebase login`                                                                                                                         | `gcloud auth list` and `firebase projects:list` show the project                                              |
-| **A7**  | **data.gov.in API key.** Register at data.gov.in, get the API key from *My Account*, and send it to Claude when Part B asks. Claude stores it straight in Secret Manager, not in a file. While logged in, search "variety wise daily market prices" and click *Request API* if it offers that; it's the 90-day history source (HLD §11).                 | You have the key, and the history API was requested if needed                                                 |
-| **A8**  | **Install the mobile toolchain** (Flutter and Java are missing on this Mac). Either `brew install --cask flutter android-studio`, or ask Claude to run that. Then open Android Studio once to install the SDK, platform-tools and an emulator, and run `flutter doctor --android-licenses`.                                                               | `flutter doctor` shows ✓ for Flutter, Android toolchain and Android Studio                                    |
-| **A9**  | **GitHub repo.** Create a private repo `sarathi` and add Rishi. Claude does `git init`, the first commit and `git remote add` when you say go.                                                                                                                                                                                                             | `gh repo view <you>/sarathi` works                                                                            |
-| **A10** | **Claude Code skills.** Run `claude plugin install mattpocock-skills@claude-plugins-official` on each dev machine. The repo's `docs/agents/*.md` already holds the setup answers (local tickets, single glossary), so `/setup-matt-pocock-skills` is only needed to switch tickets to GitHub Issues.                                                       | `/tdd` and `/implement` show up in Claude Code                                                                |
-| **A11** | **Demo phones** (by 2 Dec). Two Android phones, ideally one about ₹8–10k with 3–4 GB RAM. Turn on Developer options and USB debugging, and add both to Firebase App Distribution testers. Have a personal hotspot SIM with data.                                                                                                                          | `adb devices` lists both phones                                                                               |
+- Project: **`sarathi-516213`**.
+- Billing account: `018A3B-791E76-CFB148`, a free trial with ₹28,569 credit for 90 days. Its owner is `bhaaratnext@gmail.com`.
+- Repo: `github.com/yashugarg/sarathi`.
+
+| #   | Step                                                        | Status (30 Nov, checked from the CLI)                                                                                                     |
+| --- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| A1  | Free trial                                                  | ✅                                                                                                                                         |
+| A2  | Project, owners                                             | ✅ `sarathi-516213`                                                                                                                         |
+| A3  | Firebase, Blaze, no hand-made Firestore DB                  | ✅                                                                                                                                         |
+| A4  | Anonymous + Phone sign-in, SMS region India, test numbers   | ✅                                                                                                                                         |
+| A5  | Vertex AI APIs; Gemini Live tested in Hindi                 | ⛔ APIs are on (`aiplatform.googleapis.com` enabled), but Gemini is blocked on a trial billing account → **A12**                          |
+| A6  | CLI login                                                   | ✅ gcloud, ADC and the Firebase CLI as `garg.y2001@gmail.com`, with owner-level permissions on the project (verified with `testIamPermissions`) |
+| A7  | data.gov.in API key                                         | ✅ (hand it over in Part B; it goes straight into Secret Manager)                                                                          |
+| A8  | Mobile toolchain                                            | ✅ Flutter 3.50.1, Android SDK 35.0.1, licences accepted, single `adb` (A14 closed). `adb` is no longer on `PATH`; add `export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"` to `~/.zshrc` for `adb devices` |
+| A9  | GitHub repo                                                 | ✅                                                                                                                                         |
+| A10 | mattpocock skills plugin                                    | ✅                                                                                                                                         |
+| A11 | Demo phones                                                 | ✅                                                                                                                                         |
+| A13 | CLI account access                                          | ✅ for the project. The CLI account has **no access to the billing account**, so Part B can't create the budget alert. Either grant `garg.y2001@gmail.com` *Billing Account Costs Manager* on `018A3B-791E76-CFB148`, or create the $50/$100 budget by hand in *Billing → Budgets & alerts* as bhaaratnext. |
+
+### Open items
+
+**A12. Get Gemini billed (blocks the voice spike, ticket 09).** The console says it plainly: *"Free Trial Welcome credit no longer applies to Gemini platform usage. Upgrade to a paid billing account."* While the project sits on a **trial** billing account, Gemini on Vertex won't run, whatever credits are attached. So the hackathon $100 only helps once it sits on a **non-trial** account. Signed in as `bhaaratnext@gmail.com`:
+
+1. **Redeem the hackathon coupon** (the organisers' link, or *Billing → Credits → Redeem credit*).
+   - **If it creates its own billing account** (common for event coupons), and that account doesn't show the "Welcome credit no longer applies" banner: link the project to it (*Billing → Account management → My projects → ⋮ on `sarathi-516213` → Change billing*). Done; skip step 2. $100 covers the demo estimate ($25–50). The cost is that the trial credit goes unused, which is fine.
+   - **If it lands on the trial account** `018A3B-…`: go to step 2.
+2. **Upgrade the trial account to paid** (the *Upgrade* button on the banner). Upgrading costs nothing by itself. The remaining ₹28,569 trial credit and the $100 coupon stay and are used first, and the card is charged only beyond them. It can't be undone. The $50/$100 budget alerts (A13) are the guardrail.
+3. **Check what the coupon pays for:** *Billing → Credits* → the coupon's *Applies to* should be "All services" or include Vertex AI. The next day, check *Billing → Reports* (service = Vertex AI, credits shown) to confirm Gemini cost is being offset.
+4. **Finish A5:** *Gemini platform → Studio → Live*, region **us-central1**: try `gemini-3.8-live` in Hindi and note any allowlist error (D-1).
+
+*If billing is stuck for more than a day:* the ticket 09 spike can run on the **Gemini Developer API free tier** with an AI Studio key (`GOOGLE_GENAI_USE_VERTEXAI=FALSE`, no code change), using **synthetic data only**, because free-tier data may be used for training (NF-12). Everything farmer-facing stays on Vertex.
 
 ---
 
-## Part B — Claude: CLI and Terraform (after A1–A6)
+## Part B — Claude: CLI and Terraform (can start now; Vertex smoke checks wait for A12)
 
 Claude runs this from the main session, not from parallel agents, because it needs your credentials and your approval before each `terraform apply`. It is ticket **08**.
 
