@@ -85,7 +85,7 @@ _Why this metric:_ it counts farmers who get real work done by voice, repeatedly
 - Moving money (UPI payments, lending, insurance purchase). The ledger records money; it does not move it. (See RBI constraints in Appendix B.)
 - Selling inputs or marketplace / e-commerce.
 - iOS, web or feature-phone/IVR clients (keep the door open; don't build).
-- Languages other than Hindi for the prototype.
+- Voice in languages other than Hindi for the prototype. The app UI ships in Hindi and English from P0, and regional languages must be addable without code changes (V-11, NF-24).
 - Crops beyond soybean, wheat, chana for crop doctor and mandi in the prototype (hisaab is crop-agnostic from day one).
 - Formal accounting (GST, double-entry, tax filing).
 - Replacing agronomists. Crop doctor is triage plus guidance, with escalation.
@@ -142,7 +142,7 @@ Requirement priorities below: **P0** = needed for the prototype, **P1** = needed
 | V-8  | Voice persona: one consistent, respectful voice (e.g. addresses the farmer as "Ramesh ji"); short replies by default (≤ 2 sentences unless asked for more).                                                                        | P0                            |
 | V-9  | Graceful network degradation: if the live voice connection fails or the network is poor, tell the farmer, keep what was captured, and offer a fallback (retry; for hisaab, queue a voice note or offer a tap-based entry).         | P0 (basic) / P1 (full)        |
 | V-10 | Noise robustness: works in a field with wind, a tractor or people nearby; push-to-talk available as an alternative to open-mic.                                                                                                    | P1                            |
-| V-11 | Configurable dialect and language preference; Hindi only in P0. Architecture for more Indian languages must be validated by P1.                                                                                                    | P2                            |
+| V-11 | Per-farmer language preference. P0: Hindi (default) and English, for the UI, Cards, Briefing and voice; English voice is best-effort. Adding a regional language (Marathi, Gujarati, Bundeli/Malwi dialect steering…) needs only content (strings, prompts, templates, voice, Crop KB names), with no code change. Dialect configuration is P2.                                                                                                    | P0 (hi + en) / P2 (regional)  |
 | V-12 | Voice sessions longer than the model's session limits must continue seamlessly for the user (no visible drop). See Appendix A for Gemini Live limits.                                                                              | P1                            |
 
 ### 7.2 Hisaab agent — farm books by voice
@@ -259,7 +259,7 @@ The ledger is the retention engine. It must be **trustworthy before it is clever
 
 | ID  | Requirement                                                                                                                                                                                                                                      | Pri                  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
-| O-1 | Phone-number OTP login with auto-read OTP; no email, no password. For the prototype, one fixed demo farmer is acceptable.                                                                                                                        | P1 (P0: demo farmer) |
+| O-1 | Phone-number OTP login with auto-read OTP; no email, no password. Needed at P0 because Demo Day runs on our phones and judges' phones, each with its own account. New accounts can start from a **sample farm** (an isolated copy of the demo data) or set up their own farm by voice. *(Changed 29 Nov: was P1.)*                                                                                                                        | P0                   |
 | O-2 | **Voice onboarding** in under 3 minutes: name, village/district, crops with area, plots, nearby mandis, regular workers and dealer. Everything can be skipped and filled later by conversation ("2 बीघा चना और लगाया" updates the profile — P1). | P0                   |
 | O-8 | **Local land units:** accept area in _bigha_ as well as acres/hectares; the bigha-to-acre factor varies by region, so ask or set it per district and store a canonical unit.                                                                     | P0                   |
 | O-3 | Permissions (mic, camera, notifications, location) are requested in context with a spoken one-line reason.                                                                                                                                       | P0                   |
@@ -340,6 +340,12 @@ These double as the **Demo Day script** (P0) and as end-to-end test cases.
 
 - **NF-22** All UI strings in Hindi (Devanagari), large type (≥ 16 sp body), high contrast, icons alongside text, ₹ in Indian digit grouping, dates in Hindi format; numerals style decided in Q-NUM.
 - **NF-23** Every screen is fully usable by voice alone, and every critical action is also possible by touch.
+- **NF-24** Internationalisation from day one. No user-facing text is hard-coded:
+  - UI strings, spoken templates, prompts and content names are keyed by locale;
+  - numbers, dates and number words are formatted per locale;
+  - stored data carries structured values, not rendered sentences.
+
+  P0 locales are `hi` (default) and `en`. A new locale must be a content-only change.
 
 ---
 

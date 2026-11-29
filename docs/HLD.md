@@ -5,7 +5,7 @@
 | **Status**  | Draft v0.1 — for build planning                                                                         |
 | **Date**    | 28 Nov 2026                                                                                             |
 | **Target**  | Demo Day, **6 Dec 2026** (PRD phase P0)                                                                 |
-| **Inputs**  | [`PRD.md`](./PRD.md) (approved), Rishi's [`feature_list.html`](./feature_list.html) (team stack)       |
+| **Inputs**  | [`PRD.md`](./PRD.md) (approved), Rishi's [`feature_list.html`](./feature_list.html) (team stack). Build plan: [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) |
 | **Owners**  | Rishi Patidar, Yashu Garg                                                                               |
 
 > This document describes **how** we build the P0 scope in the PRD: what runs where, which repos and services exist, and how the pieces talk to each other. Requirement IDs (V-, H-, M-, C-, P-, R-, W-, O-, X-, NF-) refer to the PRD. Items marked **⚠ verify** are facts to confirm on day 1. Items marked **🟡 decision** are listed in §20 with a recommended default; the doc assumes the default until someone says otherwise.
@@ -96,7 +96,6 @@ flowchart LR
 **Out for Demo Day, but the design must not block it:**
 
 - Live video (C-2 stretch).
-- Phone OTP (O-1).
 - Offline writes (H-16 P1).
 - WhatsApp statements.
 - Admin web console (X-4).
@@ -115,7 +114,7 @@ flowchart LR
 | **AD-4**  | **One live coordinator, three domain agents as tool modules.** The Gemini Live session has one system prompt and about 20 function tools grouped by domain. Each "agent" is a Python module that owns its tools, prompt section, cards and proactive jobs. Heavy reasoning (crop diagnosis) runs as a separate non-live model call inside a tool. | Agent hand-offs inside a live audio stream are where real-time demos break (dead air, lost context, voice changes). A single voice with routed tools gives the "agents" UX (feed shows which agent acted) with the reliability of one session. It matches Rishi's "three agents as tools" plan and the PRD's X-1 pattern (an agent declares tools, cards and jobs). | ADK sub-agent transfer in live mode for every request.                                                                                                                         |
 | **AD-5**  | **Firestore: server-only writes, client read-only listeners.** Security rules deny all client writes to ledger, prices and feed collections.                                                                                       | "Live reports" (§7.6) and offline reads (H-16 P0) come for free from Firestore listeners and the offline cache. The model can never write data except through validated server tools (X-2).                                                                                                                                                                                 | Client writes with rules: ledger validation would be split across rules and code.                                                                                              |
 | **AD-6**  | **Money as integer paise. Projections (balances, summaries) are recomputed from entries by pure functions inside the same Firestore transaction that commits an entry.**                                                             | Deterministic numbers (H-18), no drift, and easy golden tests. At demo scale (hundreds of entries) a full recompute is a few milliseconds.                                                                                                                                                                                                                                       | Incremental counters: drift bugs, and undo/edit are hard.                                                                                                                     |
-| **AD-7**  | **Draft → confirm gate enforced in code.** Money tools only create *drafts*. A draft becomes an entry only via a tap, or via a `hisaab_confirm` tool call that the server accepts **only if the farmer has spoken after the card was shown**. | "No money without haan" (H-2) must not depend on the model obeying a prompt.                                                                                                                                                                                                                                                                                                    | Prompt-only confirmation.                                                                                                                                                      |
+| **AD-7**  | **Draft → confirm gate enforced in code.** Money tools only create *drafts*. A draft becomes an entry only via a tap, or via a `hisaab_confirm` tool call that the server accepts **only if code classified the farmer's reply to the current card version as a "yes", and the spoken read-back matched the card** (§9.2, §9.4). | "No money without haan" (H-2) must not depend on the model obeying a prompt.                                                                                                                                                                                                                                                                                                    | Prompt-only confirmation.                                                                                                                                                      |
 | **AD-8**  | **Cards come from tool results, not from model text.** Every tool returns `{for_model, card}`. The server sends `card` to the app and `for_model` (a compact JSON plus a Hindi `speak` hint) to Gemini.                              | Every number on screen comes from code (H-18, M-2). Every voice turn yields a visual (V-3).                                                                                                                                                                                                                                                                                     | Model emits UI JSON.                                                                                                                                                           |
 | **AD-9**  | **Python server** (FastAPI + ADK Python).                                                                                                                                                                                         | ADK Python has the most mature live-streaming support and samples. The team can share one language for agents, jobs and the domain core.                                                                                                                                                                                                                                      | Node or Go: thinner ADK live support.                                                                                                                                         |
 | **AD-10** | **Briefing = computed facts → Hindi template → pre-generated TTS audio file.** No LLM in the number path.                                                                                                                         | Numbers stay deterministic, playback works on weak networks (P-2), and it costs nothing at play time.                                                                                                                                                                                                                                                                           | Generate the briefing live through Gemini Live on tap.                                                                                                                         |
@@ -132,14 +131,14 @@ flowchart LR
 | **sarathi-api**                                                             | We build                       | Cloud Run (us-central1), Python 3.12     | WS gateway, ADK live coordinator, tools, domain core, REST for tap actions, internal jobs (mandi ingest, briefing), admin and demo endpoints                                                                                                                                              |
 | **Gemini Live** (`LIVE_MODEL`, 🟡 D-1)                                       | Managed                        | Vertex AI us-central1                    | Speech-to-speech conversation, VAD, barge-in, function calling, input and output transcription                                                                                                                                                                                          |
 | **Gemini multimodal** (`DIAG_MODEL`)                                        | Managed                        | Vertex AI us-central1                    | Photo diagnosis with structured output and grounding                                                                                                                                                                                                                                   |
-| **Cloud Text-to-Speech** (Chirp 3 HD, `hi-IN`)                              | Managed                        | Google Cloud                             | Briefing audio (MP3). Use the same voice name as the Live voice (Despina or Sulafat) so the persona stays consistent. **⚠ verify** that `hi-IN-Chirp3-HD-<voice>` exists.                                                                                                            |
+| **Cloud Text-to-Speech** (Chirp 3 HD, voice per locale: `hi-IN`, `en-IN`)                              | Managed                        | Google Cloud                             | Briefing audio (MP3). Use the same voice name as the Live voice (Despina or Sulafat) so the persona stays consistent. **⚠ verify** that `hi-IN-Chirp3-HD-<voice>` exists.                                                                                                            |
 | **Firestore**                                                               | Managed                        | Firebase / GCP                           | All business data; real-time listeners and offline cache for the app                                                                                                                                                                                                                   |
-| **Firebase Auth**                                                           | Managed                        | Firebase                                 | Anonymous sign-in bound to the demo farmer via a custom claim (phone OTP in P1)                                                                                                                                                                                                         |
+| **Firebase Auth**                                                           | Managed                        | Firebase                                 | Phone OTP sign-in (linked to the anonymous account created on first launch), custom claim `farmer_id`; Firebase test numbers for CI and rehearsal                                                                                                                                                                                                         |
 | **Cloud Storage for Firebase**                                              | Managed                        | Firebase                                 | Crop photos (`uploads/{farmerId}/…`), briefing audio (`briefings/{farmerId}/{date}.mp3`)                                                                                                                                                                                                |
 | **FCM**                                                                     | Managed                        | Firebase                                 | Morning-briefing notification; data messages that refresh widgets                                                                                                                                                                                                                      |
 | **Cloud Scheduler**                                                         | Managed                        | GCP                                      | `mandi-ingest` at 05:15 and 20:30 IST; `briefing` at 05:55 IST (OIDC → `/internal/jobs/*`)                                                                                                                                                                                              |
 | **Secret Manager**                                                          | Managed                        | GCP                                      | data.gov.in API key, weather key, admin token                                                                                                                                                                                                                                         |
-| **Firebase App Distribution**                                               | Managed                        | Firebase                                 | Ship APKs to the demo phones                                                                                                                                                                                                                                                          |
+| **Firebase App Distribution**                                               | Managed                        | Firebase                                 | Ship APKs to our phones (judges get a QR → APK download, §19)                                                                                                                                                                                                                                                          |
 | **data.gov.in (Agmarknet)**                                                 | External                       | —                                        | Daily mandi prices plus 90-day history (**⚠ verify** API and history availability; see §11)                                                                                                                                                                                           |
 | **Weather API**                                                             | External, P0 stretch           | —                                        | Rain warning in the briefing (P-6). 🟡 D-8                                                                                                                                                                                                                                             |
 
@@ -302,10 +301,29 @@ Every chart has a **"सुनाओ" button**. The card payload already holds a
 
 ### 6.4 Offline (P0 = reads only, 🟡 D-11)
 
-- The Firestore offline cache serves every report screen with no network.
+- **The report data is preloaded.** On app start and on reconnect, the app opens listeners for everything the report screens need, whether or not they have been opened: the farmer doc, summaries, Parties, Entries for the current and previous Season, `prices_today` and the Price series for the farmer's crops and Mandis. That is a few hundred small documents. The Firestore offline cache then serves **every** report screen with no network, including screens never opened while online.
+- A first launch with no network at all has nothing cached. It shows an empty state that says so; this is acceptable for P0.
 - The orb shows "नेटवर्क नहीं है" and speaks it from a bundled audio clip, because without network there is no TTS.
 - Hisaab offers a **tap-entry form** that queues a REST call (V-9 basic).
 - Queued voice capture is P1.
+
+### 6.5 Localisation (NF-24, V-11)
+
+Localisation is built in from the first commit. The demo ships **`hi` (default) and `en`**, and adding a regional language is a **content-only** change.
+
+| Layer                | How it's localised                                                                                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App UI               | Flutter `gen_l10n` with ARB files (`app_hi.arb`, `app_en.arb`). ICU placeholders and plurals; no string concatenation. Locale comes from the farmer profile, with a device-locale fallback. |
+| Cards                | The server sends **structured values plus `speak`**. The app owns every visible label (ARB keys per card type), so a Card renders in any locale from the same payload.                    |
+| Feed                 | Stored as `kind` + `params`, rendered by the app through ARB. No stored sentences.                                                                                                       |
+| Spoken text          | `speak`, Briefing templates and error messages come from per-locale template files on the server (`server/sarathi/i18n/<locale>/*.yaml`), selected by the Session locale.                 |
+| Prompts              | Persona and agent prompt files per locale (`prompt.<locale>.md`). The farmer context is the same for every locale.                                                                       |
+| Numbers and dates    | `domain/money.py` and the date helpers take `locale`. Indian digit grouping everywhere; number words per locale (Hindi, Indian English "two lakh").                                         |
+| Content              | Crop KB, crops and Mandis carry `names{hi,en,…}` and per-locale text fields. A missing locale falls back to `hi`, and a test flags it.                                                     |
+| Voice                | Live voice and TTS voice are picked per locale from config (`VOICES[locale]`).                                                                                                           |
+| Fonts                | Bundled Noto Sans plus Noto Sans Devanagari. Other scripts (Gujarati, Gurmukhi…) are added with their locale.                                                                             |
+
+**Rule of thumb:** code identifiers and stored enums are English (`labour_advance`), and every word a farmer sees or hears is looked up by locale. Farm terms stay farm terms in each language (EN UI shows "Advance (peshgi)").
 
 ---
 
@@ -351,7 +369,7 @@ flowchart TB
       - session resumption on;
       - context-window compression on;
       - response modality AUDIO.
-   3. It returns `session.ready`.
+   3. It returns `session.ready`, then **re-sends the Card for every open Draft** of this farmer, so a confirm interrupted by a dropped connection carries on in the new Session (§9.2).
 3. **Stream.** Binary frames from the app go to `LiveRequestQueue.send_realtime(audio/pcm;rate=16000)`. ADK events come back as follows:
    - audio parts become binary frames to the app;
    - transcription events become `caption`;
@@ -364,9 +382,11 @@ flowchart TB
    3. emits the `card` to the app (and writes a feed item where relevant);
    4. returns `for_model` to Gemini.
 5. **GoAway / reconnect.** On Live connection recycling (about every 10 min), ADK resumes with the stored handle. The app's WS is untouched (V-12 groundwork). **⚠ verify** that ADK's transparent resumption works on the chosen model.
-6. **End.** On `session.end`, 60 s of silence, or WS close: close the Live session, expire open drafts that were never confirmed (they stay visible as "रद्द"), and write session metrics (§17).
+6. **End.** On `session.end`, 60 s of silence, or WS close: close the Live session and write session metrics (§17). **Open Drafts are not expired by the connection ending.** They belong to the farmer, live in Firestore, and expire only by TTL (15 min after their last change) or by an explicit cancel. Expired Drafts stay visible as "रद्द".
 
-All session state (draft ids, turn counter, resumption handle) lives **in process**. Cloud Run **session affinity** plus a WebSocket that is a single long request keep it on one instance. If the instance dies, the app reconnects and a fresh session reloads context from Firestore. Nothing important is held only in memory, because drafts are stored in Firestore.
+In-process session state is limited to things that are safe to lose: the resumption handle, the transcript buffer of the current turn, and caches. Cloud Run **session affinity** plus a WebSocket that is a single long request keep it on one instance. **Everything the confirm gate needs is in Firestore:** the Draft, the time its Card was shown, and the farmer's confirmation utterances with timestamps. If the connection or the instance dies, the app reconnects, a fresh Session reloads context and open Drafts from Firestore, and a pending confirmation can still complete by voice or tap.
+
+**Context freshness.** The farmer context in the system instruction is a snapshot from Session start, used as a hint for names and defaults. It is never the source of truth: `find_party`, balances and every other Tool read the store. When a Tool changes the profile or Parties mid-Session (a new Worker, `update_profile`), its `for_model` returns the new entity, and the coordinator sends a short `[context update]` text turn into the Session. The Live API can't change the system instruction mid-Session. Reconnects and resumptions rebuild the snapshot.
 
 ### 7.3 Coordinator system instruction (structure)
 
@@ -376,8 +396,8 @@ All session state (draft ids, turn counter, resumption handle) lives **in proces
 [Language]  Always speak Hindi; understand Hindi-English mixing. (No language code exists for
             native-audio models; steer here — replaces the "set Hindi language code" setup step.)
 [Hard rules]
-  1. Never say a number (₹, quintal, %, date) that did not come from a tool result. Use the
-     result's `speak` text for numbers. (H-18, M-2)
+  1. Never say a number (₹, quintal, %, date) that did not come from a tool result. Say the
+     result's `speak` text for numbers, word for word. (H-18, M-2; checked in code, §9.4)
   2. Money: call hisaab_draft*, read the card back, then wait for the farmer's "haan".
      Only call hisaab_confirm after the farmer says yes. (H-2)
   3. If party / amount / type is missing or ambiguous, ask ONE short question. (V-5, H-5)
@@ -394,6 +414,8 @@ The persona, hard rules and agent sections live in `agents/*/prompt.md` and are 
 ### 7.4 Tool catalog (P0)
 
 All tools validate inputs server-side (X-2) and return `{for_model: {...,"speak": "..."}, card?: Card}`.
+
+**Timeouts.** The registry wraps every Tool in a deadline: **3 s** for reads, **8 s** for writes, **15 s** for `diagnose_crop`. If a read times out, it is cancelled and returns a typed `timeout` error with a Hindi `speak` ("अभी जवाब नहीं मिल रहा, फिर से पूछिए"). A write that times out is **not** cancelled mid-transaction. The model is told "still saving, check the screen", and the `entry_saved` Card follows if the idempotent commit lands. Integration calls (Vertex, TTS, data.gov.in) set their own client timeouts below the Tool deadline. Every timeout is logged with the Tool name.
 
 | Agent       | Tool                                                                         | Does                                                                                                                                     | Card                            | PRD                  |
 | ----------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------- |
@@ -427,7 +449,7 @@ The **sale price check (H-21)** is not a model tool. `hisaab_confirm` for a `sal
 | `POST /v1/entries/{id}:undo`                            | App (tap)         | H-3                                                                       |
 | `POST /v1/entries:tap`                                  | App (offline/tap) | Tap-based entry fallback (V-9), with an idempotency key                   |
 | `POST /v1/briefings/today`                              | App               | Get or generate today's briefing (on-demand fallback)                     |
-| `POST /internal/jobs/mandi-ingest` · `/mandi-backfill` · `/briefing` | Cloud Scheduler (OIDC) | Jobs (§11, §13)                                                           |
+| `POST /internal/jobs/mandi-ingest` · `/mandi-backfill` · `/briefing` | Cloud Scheduler (OIDC, **verified in app**, §16) | Jobs (§11, §13)                                                           |
 | `POST /admin/demo/bind` · `/demo/reset` · `/briefing/run` | Us (admin token)  | Demo ops (§19)                                                            |
 | `GET /healthz`                                          | Cloud Run         | Liveness                                                                  |
 
@@ -442,7 +464,7 @@ One WebSocket per app instance. **Binary frames carry audio only. Text frames ca
 | type                                 | Payload                                                       | Notes                                             |
 | ------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------- |
 | *(binary)*                           | PCM16 LE, 16 kHz mono, about 40 ms per frame (1,280 bytes)    | Only between `session.start` and `session.end`    |
-| `session.start`                      | `{mode, client_version, screen}`                              | `mode`: `talk` · `onboarding`                     |
+| `session.start`                      | `{mode, client_version, screen, locale}`                              | `mode`: `talk` · `onboarding`                     |
 | `session.end`                        | `{}`                                                          |                                                   |
 | `activity.start` / `activity.end`    | `{}`                                                          | Hold-to-talk mode only                            |
 | `ui.action`                          | `{card_id, action: confirm\|cancel\|undo\|choose, value?}`    | Tap on a card during a session. The server routes it into the same handlers and tells the model ("farmer tapped confirm"). |
@@ -462,7 +484,7 @@ One WebSocket per app instance. **Binary frames carry audio only. Text frames ca
 | `agent.status`             | `{agent: mandi\|hisaab\|crop\|sarathi, state: working\|done}` | Drives the "agents at work" UI                  |
 | `card`                     | `{card_id, card_type, payload, replaces?: card_id}`        | §8.3. `replaces` handles in-place updates (corrections) |
 | `navigate`                 | `{screen, params}`                                          | R-7                                             |
-| `error`                    | `{code, message_hi, recoverable}`                           | Always paired with spoken text if possible (NF-8) |
+| `error`                    | `{code, message, recoverable}` (in the Session locale)                           | Always paired with spoken text if possible (NF-8) |
 | `session.closed`           | `{reason}`                                                  |                                                 |
 
 ### 8.3 Card types (P0)
@@ -479,7 +501,7 @@ Every payload includes `speak` (a Hindi sentence with numbers in words plus digi
 
 ```
 farmers/{farmerId}
-  name, honorific, village, district, state, lang:"hi", bigha_acres_factor,
+  name, honorific, village, district, state, locale:"hi", bigha_acres_factor,
   main_crop, mandi_ids[], briefing_time:"06:00", consent:{version, at},
   current_season_id, created_at
   ├── plots/{plotId}            name, area_acres, tenure: owned|leased|batai, crop_by_season{}
@@ -488,8 +510,10 @@ farmers/{farmerId}
   │                                    unit?, start_date, end_date?},
   │                             balance_paise (projection; +ve = farmer owes), earned_paise,
   │                             paid_paise, last_entry_at
-  ├── drafts/{draftId}          kind, fields{}, missing[], presented_turn, session_id,
-  │                             status: open|confirmed|cancelled|expired, created_at
+  ├── drafts/{draftId}          kind, fields{}, missing[], presented_at, card_version,
+  │                             status: open|confirmed|cancelled|expired, created_at,
+  │                             updated_at, expires_at (TTL 15 min), spoken_ok_at?,
+  │                             confirm_utterance?{text, at, decision}
   ├── entries/{entryId}         kind, party_id?, category?, amount_paise, qty?, unit?, rate_paise?,
   │                             crop?, plot_id?, mandi_id?, date, season_id, month:"2026-11",
   │                             credit: bool (udhaar), vs_modal_paise? (sales),
@@ -500,15 +524,16 @@ farmers/{farmerId}
   │                             costs_by_category{}, by_month{"2026-11":{...}},
   │                             dues_to_pay_paise, dues_to_receive_paise, updated_at
   ├── diagnoses/{diagId}        photo_path, crop, plot_id?, answers{}, candidates[{problem_id,
-  │                             name_hi, name_common, confidence: high|medium|low, matched[]}],
+  │                             names{hi,en}, confidence: high|medium|low, matched[]}],
   │                             remedy{...}, sources[], escalate: bool, model, created_at
-  ├── feed/{itemId}             agent, kind, title_hi, payload, card_type, ts
-  └── briefings/{yyyy-mm-dd}    facts{}, text_hi, audio_path, generated_at, played_at?
+  ├── feed/{itemId}             agent, kind, params{}, card_type, ts   ← structured; the app renders the title from ARB
+  └── briefings/{yyyy-mm-dd}    facts{}, locale, text, audio_path, generated_at, played_at?
 
-mandis/{mandiId}                name_hi, name_en, district, state, agmarknet_market, lat, lng
-crops/{cropId}                  name_hi, agmarknet_commodity ("Soyabean","Wheat",
+mandis/{mandiId}                names{hi,en}, district, state, agmarknet_market, lat, lng
+crops/{cropId}                  names{hi,en}, agmarknet_commodity ("Soyabean","Wheat",
                                 "Bengal Gram(Gram)(Whole)" ⚠ verify), msp_paise_per_qtl?
-price_series/{cropId}_{mandiId} points[{date, min, modal, max}] (last 120 days, sorted),
+price_series/{cropId}_{mandiId} variety, points[{date, min, modal, max, variety, arrivals_t?}]
+                                (last 120 days, sorted; one variety per series, §11),
                                 last_date, source, fetched_at      ← one-doc read for trends
 prices_today/{cropId}           by_mandi{mandiId:{date, min, modal, max, prev_modal}}, as_of
 ingest_runs/{runId}             job, started_at, rows, errors[], status
@@ -524,20 +549,32 @@ ingest_runs/{runId}             job, started_at, rows, errors[], status
 
 **Indexes:** `entries` on (`season_id`, `date desc`), (`party_id`, `date desc`) and (`month`, `kind`).
 
-### 9.2 Confirm gate (AD-7)
+### 9.2 Confirm gate (AD-7, ADR-0005)
+
+The gate checks **what the farmer said**, not only that they spoke. It is keyed to the **Draft and its shown Card**, not to a connection.
 
 ```
 hisaab_confirm(draft_id) accepted iff:
-   draft.status == open
-   AND draft belongs to this farmer and session
-   AND draft.missing == []
-   AND session.user_turns_completed > draft.presented_turn     # farmer spoke after card shown
-OR path == tap (ui.action / REST)
+   draft.status == open AND draft.farmer_id == session.farmer_id AND draft.missing == []
+   AND draft.spoken_ok_at is set AND draft.spoken_ok_at > draft.presented_at
+   AND draft.card_version == version the farmer saw            # no amend since the "haan"
+   AND number check passed for the read-back of this version  # §9.4
+OR  path == tap on that card_version (ui.action / REST), with no further checks
 ```
 
-`presented_turn` is set when the `entry_confirm` card is emitted. `user_turns_completed` is incremented when the server sees a **final input transcription** for a farmer turn. **⚠ verify** which ADK event marks the end of a user turn on the chosen model.
+**How `spoken_ok_at` gets set.** The coordinator keeps the farmer's **current-turn transcript**: input-transcription chunks accumulated since the last model turn, whether final or not. Each farmer turn that ends after a Draft's Card was shown is classified **in code** by `domain/confirm.py`:
 
-If the gate fails, the tool returns `{error: "needs_farmer_yes", speak: "…हाँ बोलिए या बटन दबाइए"}` and the model asks.
+- **Affirm** (`हाँ`, `हां जी`, `ठीक है`, `सही है`, `कर दो`, `लिख दो`, `yes`, `ok`, …): set `spoken_ok_at = turn time` and store `confirm_utterance`.
+- **Negate or correct** (`नहीं`, `ना`, `गलत`, `मत`, `रुको`, `no`, or any number in the utterance, e.g. "नहीं, 400 था"): clear `spoken_ok_at`. The model is expected to `hisaab_amend` or `hisaab_cancel`.
+- **Unclear** (anything else): nothing changes.
+
+Rules: **negation wins** (`हाँ… नहीं` → negate), and a word list is a deliberately boring, testable classifier. The lexicon lives per locale in `server/sarathi/i18n/<locale>/confirm.yaml` (NF-24) and is pinned by the eval set.
+
+**Race with the tool call (transcript arrives after `hisaab_confirm`).** If `hisaab_confirm` arrives while the current farmer turn hasn't been classified yet, the gate **waits up to 1.5 s** for input transcription to settle, then classifies whatever text it has. Partial chunks are enough to find a `हाँ`. If there is still no text, it fails *soft*. The tool returns `needs_farmer_yes` with `speak: "हाँ बोलिए या बटन दबाइए"`, and the farmer can tap without repeating anything. A real "haan" is never silently lost: either it is classified, or the farmer is asked once more with the tap option on screen. **⚠ verify** on the chosen model how far input transcription lags function calls (HLD §21).
+
+**Dropped connection mid-confirm.** Drafts, `presented_at`, `spoken_ok_at` and `card_version` are all in Firestore. A new Session re-sends the Card (§7.2) and evaluates the same rules. A tap through REST works with no Session at all.
+
+**Amend resets consent.** `hisaab_amend` increments `card_version` and clears `spoken_ok_at`, so a "haan" said to ₹500 can never confirm ₹400.
 
 **Commit is one Firestore transaction:**
 
@@ -557,6 +594,20 @@ If the gate fails, the tool returns `{error: "needs_farmer_yes", speak: "…ह�
 | Season P&L             | sales = Σ sale.amount                                       | costs = Σ labour earned (accrual) + inputs + other | profit = sales − costs                             |
 
 Labour cost counts as **earned (accrual)**, not cash paid, so advances don't distort profit. A per-category breakdown feeds "where money went" (R-2).
+
+### 9.4 Spoken-number check
+
+With a native-audio model, the voice comes from the model, so code can't *force* it to say ₹400. Code can **check** what was said and **stop money moving** when it's wrong.
+
+1. Every `for_model` carries `numbers[]`: the canonical values in the result (amounts in paise, quantities, %, dates).
+2. After each model turn that followed a Tool result, the coordinator parses the **output transcription** with `domain/money.py` (digits and number words, per locale) and compares it with `numbers[]` from the Tool results in that turn.
+3. On a mismatch:
+   - log a `spoken_number_mismatch` metric;
+   - send the model a short correction turn ("[correction] you said ₹500; the value is ₹400 — say the correct value");
+   - mark the read-back of that Draft version as **failed**, so the confirm gate refuses a voice "haan" until a correct read-back or a tap.
+4. The Card is always the reference of record. The farmer confirms what is **on screen**, and the spoken read-back is checked against it.
+
+Limits: the check runs after the audio has played, so a wrong number can be heard briefly before it is corrected. For money it can never be *saved* wrong. Removing the gap entirely needs our own TTS for numbers, i.e. a cascaded pipeline (NF-15), which is a P1+ option.
 
 ---
 
@@ -616,6 +667,12 @@ sequenceDiagram
   API->>FCM: data message "prices_updated" to subscribed farmers (widget refresh)
 ```
 
+- **Which variety (one per series).** Agmarknet reports several varieties per crop per Mandi, e.g. wheat "Lokwan", "Sharbati", "Mill Quality", "Other". Mixing them makes a fake trend. The rule:
+  - `content/mandis_mp.yaml` lists a **preferred variety order per crop** (soybean: `Yellow` → `Soyabean` → `Other`; wheat: `Lokwan` → `Mill Quality` → `Other`; chana: `Desi` → `Other`; ⚠ verify the exact names against real rows in ticket 11).
+  - Each `price_series/{crop}_{mandi}` is pinned to the first variety in that order with ≥ 60% of the last 90 days reported.
+  - Daily points from other varieties are stored but not used for trend, change or ranking.
+  - If the pinned variety didn't report today, the price is a **Stale price** with its date. We never substitute another variety silently.
+  - Cards and `speak` name the variety when it isn't the crop's default ("गेहूँ (शरबती)").
 - **Shared and once a day (M-7).** Ingestion is per mandi and crop, never per farmer. We only ingest mandis listed in `content/mandis_mp.yaml`, starting with Indore, Dewas, Ujjain, Sanwer and Mhow; expand from the district.
 - **Backfill (M-8).** `/internal/jobs/mandi-backfill?days=90` runs once at setup.
   - ⚠ The data.gov.in "current daily price" resource only holds the *current* day. History needs a different resource (e.g. "variety-wise daily market prices", which may need an API request), the Agmarknet CSV export, or a public mirror (e.g. the Ashoka CEDA Agmarknet dataset).
@@ -684,8 +741,8 @@ sequenceDiagram
   SCH->>API: POST /internal/jobs/briefing (05:55 IST)
   loop each farmer with briefing_time ≈ now
     API->>API: facts = roundup(): price+change (Mandi), top dues (Hisaab), follow-ups (Crop), weather? (stretch)
-    API->>API: text_hi = domain.briefing.render(facts)   (template, no LLM)
-    API->>TTS: synthesize(text_hi, voice=hi-IN Chirp3-HD <same voice>)
+    API->>API: text = domain.briefing.render(facts, locale)   (template, no LLM)
+    API->>TTS: synthesize(text, voice=VOICES[locale])
     TTS-->>API: mp3
     API->>FS: briefings/{date} {facts, text, audio_path}; feed item
     API->>FCM: notification "सुप्रभात रमेश जी — आज का हाल" + data {briefing_date}
@@ -743,7 +800,7 @@ sequenceDiagram
   LIVE-->>F: "₹400 पेशगी — सही?"
   F->>LIVE: "हाँ"
   LIVE->>API: hisaab_confirm(d)
-  API->>API: gate: user spoke after card ✔
+  API->>API: gate: "हाँ" classified affirm after card v3 shown ✔, read-back ₹400 matched ✔
   API->>FS: txn: entry + parties/ramu + summaries/season + feed
   API->>APP: card entry_saved (undo 10 s)
   FS-->>APP: listeners → farm books + Ramu balance update live
@@ -786,8 +843,14 @@ Measure in the day-1 spike; the India ↔ us-central1 round trip is the fixed co
 
 ## 16. Security and privacy (P0 level)
 
-- **Auth.** On first launch the app signs in with Firebase **anonymous auth**. `POST /admin/demo/bind` (admin token) sets the custom claim `farmer_id=demo_ramesh` on that uid, so the main and backup demo phones share the farmer. In P1, phone OTP replaces anonymous auth and the claim is set at signup.
+- **Auth (O-1, P0).** On first launch the app signs in **anonymously**, then the login screen links a **phone OTP** credential to that same uid. `POST /v1/me/bootstrap` creates `farmers/{uid}` and sets the claim `farmer_id = uid`. New accounts choose a **sample farm** (the server copies the demo seed into their own tree, isolated per account) or voice onboarding. Guards: SMS region policy India only, rate limits per uid, Firebase test numbers for CI. For our two stage phones, `POST /admin/demo/bind` (admin token) can still point a uid at the shared `demo_ramesh` farmer, which `make reset-demo` controls.
+- **Claim refresh.** Custom claims only reach the client when its ID token refreshes, normally hourly. After `bind`, the app calls `getIdToken(forceRefresh: true)` and then (re)starts its Firestore listeners, so a newly bound demo phone sees the farmer's data at once. The bind flow's test checks this.
 - **WS and REST.** The Firebase ID token is verified on connect and per request. `farmer_id` comes from the claim, never from client payloads.
+- **Internal and admin endpoints.** Cloud Run must allow unauthenticated invocation (the app authenticates with Firebase tokens), so IAM does **not** protect `/internal/*`. The app verifies it:
+  - `/internal/*` requires a Google-signed OIDC ID token whose `aud` is the service URL and whose `email` is the `scheduler-invoker` service account. It is verified with `google.oauth2.id_token`; anything else gets 401.
+  - `/admin/*` requires the `admin-token` secret in a header, compared in constant time.
+  - Both route groups are covered by negative tests.
+  - In P1, jobs move to a separate private Cloud Run service or Cloud Run Jobs, where IAM alone protects them.
 - **Firestore rules:**
   - `farmers/{f}/**` is readable iff `request.auth.token.farmer_id == f`. **No client writes.**
   - `mandis`, `crops`, `price_series` and `prices_today` are readable by any signed-in user.
@@ -807,7 +870,7 @@ Measure in the day-1 spike; the India ↔ us-central1 round trip is the fixed co
 | Item                    | Demo Day setting                                                                                                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | GCP project             | One project (`sarathi-demo`), Firebase enabled on it; billing on the free trial                                                                                          |
-| Cloud Run `sarathi-api` | us-central1. **Min instances 1** (no cold start on stage), max 3. Request timeout **3600 s** (WS lifetime), session affinity on, concurrency 20, 1 vCPU / 1 GiB, CPU always allocated |
+| Cloud Run `sarathi-api` | us-central1. **Min instances 0 while developing, 1 from 5 Dec** (no cold start on stage), max 3. Request timeout **3600 s** (WS lifetime), session affinity on, concurrency 20, 1 vCPU / 1 GiB, CPU always allocated |
 | Build and deploy        | `make deploy` → `gcloud run deploy sarathi-api --source server/` (Cloud Build). Tag each demo build. Roll back with `gcloud run services update-traffic --to-revisions` |
 | Config                  | Env: `LIVE_MODEL`, `LIVE_VOICE`, `DIAG_MODEL`, `TTS_VOICE`, `MANDI_SOURCE=live\|snapshot`, `DEMO_FARMER_ID`, `TZ=Asia/Kolkata`. Secrets from Secret Manager                |
 | Scheduler               | `mandi-ingest` (15 5 \* \* \* and 30 20 \* \* \* IST), `briefing` (55 5 \* \* \* IST), with OIDC to the service                                                           |
@@ -832,8 +895,8 @@ Measure in the day-1 spike; the India ↔ us-central1 round trip is the fixed co
 | Domain golden tests    | Balances for daily, yearly and per-unit workers, udhaar, season P&L, price trend, % change, ranking, bigha conversion, Hindi number words                                                                                    | Every commit (CI)                            |
 | Tool contract tests    | Each tool's validation and card payload against `protocol/cards.schema.json`                                                                                                                                                 | CI                                           |
 | Confirm-gate tests     | Model calls confirm without a farmer turn → rejected; tap path → accepted; double confirm → one entry                                                                                                                       | CI                                           |
-| **Text-mode intent evals** | `evals/*_utterances.yaml`: 50–100 Hindi and Hinglish utterances → expected tool and key args (party, amount, kind, crop). Run through the *same* prompt and tools with a text Gemini model (fast, cheap). Report intent and slot accuracy (NF-16/19). | On every prompt or tool change; nightly      |
-| Live audio smoke       | 15–20 recorded clips (accents, background noise) streamed through `live_cli.py` against the deployed service; check the tool calls in logs                                                                                  | Daily from day 4; before every demo build    |
+| **Intent evals on the live model, text input** | `evals/*_utterances.yaml`: Hindi and Hinglish utterances → expected tool and key args (party, amount, kind, crop). Run through the **same `LIVE_MODEL`, prompt and tools** via `VoiceProvider`, sending each utterance as a text turn and recording the Tool calls (audio output discarded). This tests the real model's tool choice without speech recognition noise. Report intent and slot accuracy (NF-16/19). | On every prompt or tool change; nightly      |
+| Live audio evals       | 15–20 recorded clips (accents, background noise) streamed through the deployed WebSocket; checks Tool calls, the confirm-gate decisions and the spoken-number check from logs. This is the **release gate**: a demo build ships only if it passes.                                                                                  | Daily from day 4; before every demo build    |
 | Crop photo eval        | 15–20 labelled photos → top-1 and top-3 vs label; check that remedies always come from the KB                                                                                                                              | After KB changes                             |
 | Demo script run        | Full PRD §8 script on both demo phones, on the demo network                                                                                                                                                                | Twice daily from day 6                       |
 
@@ -851,6 +914,7 @@ Measure in the day-1 spike; the India ↔ us-central1 round trip is the fixed co
   Run it before each rehearsal and right before going on stage.
 - **Briefing on cue.** Use `/admin/briefing/run?push=true` a minute before the briefing segment, so the notification arrives live.
 - **Data independence.** Set `MANDI_SOURCE=snapshot` for the demo build, so the tools use frozen, realistic 90-day prices (taken from real backfilled data). Switch to `live` only if the upstream feed has been stable for days.
+- **Judges' phones.** A QR code on the table and the slides opens an APK download page (a public object on the media bucket or Firebase Hosting, with "install unknown apps" steps in Hindi and English). Judges sign in with their own number and pick **sample farm**. Each judge gets an isolated copy, so nobody's demo breaks anyone else's. Rehearse the full install → OTP → sample farm path on a phone that has never seen the app.
 - **Two phones**, both bound to the demo farmer, both pre-warmed (app open, WS connected). Bring a personal hotspot plus the venue Wi-Fi, and a wired or clip mic if the stage allows.
 - **Backup video** of the full script recorded on day 8 (Rishi's open question: name the person who runs it).
 
@@ -882,7 +946,7 @@ Defaults are applied in this doc. Only the first five need an answer soon.
 | D-4     | Repo shape                                                                            | Monorepo (AD-1)                                                                                                                                                | —                   |
 | D-8     | Weather in the P0 briefing (P-6 stretch)                                              | Skip unless day 6 has slack. If added, use Google Maps Platform Weather API (Google story) with Open-Meteo as the keyless fallback.                             | Day 6               |
 | D-9     | Widgets for P0 (Q-WIDGET)                                                             | Bolo mic + Mandi price                                                                                                                                         | —                   |
-| D-10    | Auth for demo                                                                         | Anonymous auth + admin bind claim (§16)                                                                                                                        | —                   |
+| D-10    | Auth for demo                                                                         | **Phone OTP for everyone** (changed 29 Nov: judges use their own phones) + sample farm; admin bind only for our stage phones (§16)                                                                                                                        | —                   |
 | D-11    | Offline at P0 (Q-OFFLINE)                                                             | Reads only + tap-entry fallback                                                                                                                                | —                   |
 | D-12    | App state management                                                                  | Riverpod                                                                                                                                                       | —                   |
 
@@ -896,6 +960,11 @@ Defaults are applied in this doc. Only the first five need an answer soon.
 6. data.gov.in: the API key works, MP rows exist for our 5 mandis × 3 crops, the commodity names match, and which source gives 90 days of history (§11).
 7. The `hi-IN` Chirp 3 HD voice with the same name as the Live voice exists. If not, pick the closest Hindi female voice.
 8. `DIAG_MODEL`: whether structured output and Search grounding work together; image latency with a 300 KB photo.
+9. How far input transcription lags a function call on the chosen Live model; whether the 1.5 s wait in §9.2 is enough.
+10. Output transcription quality for Hindi numbers (digits vs words) for the spoken-number check (§9.4).
+11. Real Agmarknet variety names per crop at our Mandis (§11).
+12. The Vertex Live **concurrent sessions** quota for the project. Judges may use the app at the same time, so request an increase if it is below ~20.
+13. Firebase Phone Auth SMS delivery to Indian numbers from this project, and the SMS cost per verification on Blaze.
 
 ## 22. Suggested build order (28 Nov → 6 Dec)
 
