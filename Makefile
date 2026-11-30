@@ -1,0 +1,31 @@
+.DEFAULT_GOAL := help
+SERVER := server
+
+help: ## List targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-12s %s\n", $$1, $$2}'
+
+dev: ## Run sarathi-api locally with reload on :8080
+	cd $(SERVER) && uv run uvicorn sarathi.main:app --reload --host 127.0.0.1 --port 8080
+
+test: ## Unit tests with coverage
+	cd $(SERVER) && uv run pytest tests/unit --cov
+
+test-int: ## Integration tests (needs `make emulators`)
+	cd $(SERVER) && uv run pytest tests/integration; rc=$$?; [ $$rc -eq 5 ] && exit 0 || exit $$rc
+
+lint: ## ruff check, ruff format --check, import-linter
+	cd $(SERVER) && uv run ruff check . && uv run ruff format --check . && uv run lint-imports
+
+emulators: ## Start Auth, Firestore and Storage emulators
+	firebase emulators:start --only auth,firestore,storage --project sarathi-516213
+
+deploy: ## Build server/ and deploy it to Cloud Run (infra/deploy.sh)
+	infra/deploy.sh
+
+evals: ## Run evals (stub)
+	@echo "not implemented yet"; exit 1
+
+reset-demo: ## Reset demo farmer data (stub)
+	@echo "not implemented yet"; exit 1
+
+.PHONY: help dev test test-int lint emulators deploy evals reset-demo

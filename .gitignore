@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.env
+.env.local
+.terraform/
+*.tfstate*
+tfplan
+.DS_Store
+.scratch/**/tmp
