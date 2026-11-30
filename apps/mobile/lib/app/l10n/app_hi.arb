@@ -1,0 +1,18 @@
+{
+  "@@locale": "hi",
+  "appName": "सारथी",
+  "homeGreeting": "नमस्ते",
+  "@homeGreeting": {"description": "Home screen greeting"},
+  "homeTalk": "बात करें",
+  "homeFarmBooks": "खेत का हिसाब",
+  "homePrices": "मंडी भाव",
+  "homeDiagnosis": "फसल की जाँच",
+  "homeBriefing": "आज की ख़बर",
+  "orbTitle": "सारथी सुन रहा है",
+  "farmBooksTitle": "खेत का हिसाब",
+  "priceAnalysisTitle": "मंडी भाव",
+  "diagnosisTitle": "फसल की जाँच",
+  "briefingTitle": "आज की ख़बर",
+  "placeholderComingSoon": "जल्द आ रहा है",
+  "languageToggle": "भाषा बदलें"
+}

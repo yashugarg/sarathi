@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "appName": "Sarathi",
+  "homeGreeting": "Namaste",
+  "homeTalk": "Talk",
+  "homeFarmBooks": "Farm books",
+  "homePrices": "Mandi prices",
+  "homeDiagnosis": "Crop check",
+  "homeBriefing": "Today's briefing",
+  "orbTitle": "Sarathi is listening",
+  "farmBooksTitle": "Farm books",
+  "priceAnalysisTitle": "Mandi prices",
+  "diagnosisTitle": "Crop check",
+  "briefingTitle": "Today's briefing",
+  "placeholderComingSoon": "Coming soon",
+  "languageToggle": "Change language"
+}
