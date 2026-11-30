@@ -146,7 +146,7 @@ flowchart LR
 
 - A vector DB: the crop knowledge base is small enough to put straight into the prompt (§12).
 - Redis or Memorystore: session state lives in process because Cloud Run session affinity keeps a WS on one instance.
-- Pub/Sub, a separate web app, API Gateway, Terraform.
+- Pub/Sub, a separate web app, API Gateway.
 
 ---
 
@@ -218,8 +218,10 @@ sarathi/
 │   ├── firestore.rules
 │   ├── firestore.indexes.json
 │   ├── storage.rules
-│   ├── setup.sh                    # one-time: APIs, SA, IAM, secrets, scheduler
-│   └── deploy.sh                   # gcloud run deploy --source server/
+│   ├── terraform/                  # APIs, SAs, IAM, Firestore, buckets, secrets, registry, Cloud Run, scheduler
+│   ├── setup.sh                    # one-time: Terraform state bucket
+│   ├── deploy.sh                   # Cloud Build (own SA) → gcloud run deploy --image
+│   └── smoke.sh                    # as sarathi-api: call Vertex, read a secret
 ├── seed/
 │   ├── demo_farmer.yaml            # Ramesh ji: profile, plots, 3 workers, ~4 weeks of entries
 │   ├── mandi_snapshot/             # frozen 90-day prices for demo mode
@@ -451,7 +453,7 @@ The **sale price check (H-21)** is not a model tool. `hisaab_confirm` for a `sal
 | `POST /v1/briefings/today`                              | App               | Get or generate today's briefing (on-demand fallback)                     |
 | `POST /internal/jobs/mandi-ingest` · `/mandi-backfill` · `/briefing` | Cloud Scheduler (OIDC, **verified in app**, §16) | Jobs (§11, §13)                                                           |
 | `POST /admin/demo/bind` · `/demo/reset` · `/briefing/run` | Us (admin token)  | Demo ops (§19)                                                            |
-| `GET /healthz`                                          | Cloud Run         | Liveness                                                                  |
+| `GET /health`                                          | Cloud Run         | Liveness                                                                  |
 
 ---
 
@@ -869,9 +871,9 @@ Measure in the day-1 spike; the India ↔ us-central1 round trip is the fixed co
 
 | Item                    | Demo Day setting                                                                                                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GCP project             | One project (`sarathi-demo`), Firebase enabled on it; billing on the free trial                                                                                          |
+| GCP project             | One project (`sarathi-516213`), Firebase enabled on it; managed by Terraform in `infra/terraform/` (state in `gs://sarathi-516213-tfstate`)                                                                                          |
 | Cloud Run `sarathi-api` | us-central1. **Min instances 0 while developing, 1 from 5 Dec** (no cold start on stage), max 3. Request timeout **3600 s** (WS lifetime), session affinity on, concurrency 20, 1 vCPU / 1 GiB, CPU always allocated |
-| Build and deploy        | `make deploy` → `gcloud run deploy sarathi-api --source server/` (Cloud Build). Tag each demo build. Roll back with `gcloud run services update-traffic --to-revisions` |
+| Build and deploy        | `make deploy` → `infra/deploy.sh`: `gcloud builds submit server/` as the `cloud-build` SA, then `gcloud run deploy sarathi-api --image`. Tag each demo build. Roll back with `gcloud run services update-traffic --to-revisions` |
 | Config                  | Env: `LIVE_MODEL`, `LIVE_VOICE`, `DIAG_MODEL`, `TTS_VOICE`, `MANDI_SOURCE=live\|snapshot`, `DEMO_FARMER_ID`, `TZ=Asia/Kolkata`. Secrets from Secret Manager                |
 | Scheduler               | `mandi-ingest` (15 5 \* \* \* and 30 20 \* \* \* IST), `briefing` (55 5 \* \* \* IST), with OIDC to the service                                                           |
 | App build               | `flutter build apk --release --flavor demo` → Firebase App Distribution to 2 demo phones. The flavour points at the prod API. A `dev` flavour points at a local server through `adb reverse` |

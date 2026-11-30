@@ -32,3 +32,7 @@
 - [ ] The anonymous→phone link keeps the uid (test); sign out → sign in with the same number → same data
 - [ ] Wrong OTP, expired OTP and no-network states show localised messages; resend works after 30 s
 - [ ] Signing with the **release** key works, i.e. the release SHA-1 and SHA-256 are registered (not only debug)
+
+## Comments
+
+- 30 Nov (ticket 08): the Firebase Android app is `1:330634260595:android:0ef4b16af8873d09703a06` and has **no SHA fingerprints yet**. Phone Auth needs them: add the debug keystore's and the demo release key's SHA-1 and SHA-256 with `firebase apps:android:sha:create <app-id> <sha>`.

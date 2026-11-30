@@ -2,7 +2,7 @@
 
 |            |                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------- |
-| **Date**   | 29 Nov 2026 (Part A status updated 30 Nov)                                                                                  |
+| **Date**   | 29 Nov 2026 (Part A and B status updated 30 Nov)                                                                                  |
 | **Target** | Demo Day, 6 Dec 2026                                                                         |
 | **Inputs** | [`PRD.md`](./PRD.md), [`HLD.md`](./HLD.md), [`../GLOSSARY.md`](../GLOSSARY.md), [`adr/`](./adr/) |
 | **Tickets**| [`../.scratch/demo-day/issues/`](../.scratch/demo-day/issues/): one file per ticket, with blocking edges |
@@ -74,14 +74,17 @@ Sources: [Google Cloud free trial](https://cloud.google.com/free), [free trial d
 | A4  | Anonymous + Phone sign-in, SMS region India, test numbers   | ✅                                                                                                                                         |
 | A5  | Vertex AI APIs; Gemini Live tested in Hindi                 | ⛔ APIs are on (`aiplatform.googleapis.com` enabled), but Gemini is blocked on a trial billing account → **A12**                          |
 | A6  | CLI login                                                   | ✅ gcloud, ADC and the Firebase CLI as `garg.y2001@gmail.com`, with owner-level permissions on the project (verified with `testIamPermissions`) |
-| A7  | data.gov.in API key                                         | ✅ (hand it over in Part B; it goes straight into Secret Manager)                                                                          |
-| A8  | Mobile toolchain                                            | ✅ Flutter 3.50.1, Android SDK 35.0.1, licences accepted, single `adb` (A14 closed). `adb` is no longer on `PATH`; add `export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"` to `~/.zshrc` for `adb devices` |
+| A7  | data.gov.in API key                                         | ✅ Add it yourself, so the value never passes through Claude: `printf %s "$KEY" \| gcloud secrets versions add datagov-api-key --data-file=- --project sarathi-516213`. Then Claude uncomments `DATAGOV_API_KEY` in `terraform.tfvars` and applies |
+| A8  | Mobile toolchain                                            | ✅ Flutter 3.50.1, Android SDK 35.0.1, licences accepted, single `adb`. `adb` is no longer on `PATH`; add `export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"` to `~/.zshrc` for `adb devices` |
 | A9  | GitHub repo                                                 | ✅                                                                                                                                         |
 | A10 | mattpocock skills plugin                                    | ✅                                                                                                                                         |
 | A11 | Demo phones                                                 | ✅                                                                                                                                         |
-| A13 | CLI account access                                          | ✅ for the project. The CLI account has **no access to the billing account**, so Part B can't create the budget alert. Either grant `garg.y2001@gmail.com` *Billing Account Costs Manager* on `018A3B-791E76-CFB148`, or create the $50/$100 budget by hand in *Billing → Budgets & alerts* as bhaaratnext. |
+| A13 | CLI account access                                          | ✅ for the project. The CLI account has no billing-account access, so **the budget is made by hand** (decided 30 Nov): as bhaaratnext, *Billing → Budgets & alerts → Create*, $100 for project `sarathi-516213`, thresholds 50% and 100% |
 
 ### Open items
+
+A12 below, and the hand-made budget (A13).
+
 
 **A12. Get Gemini billed (blocks the voice spike, ticket 09).** The console says it plainly: *"Free Trial Welcome credit no longer applies to Gemini platform usage. Upgrade to a paid billing account."* While the project sits on a **trial** billing account, Gemini on Vertex won't run, whatever credits are attached. So the hackathon $100 only helps once it sits on a **non-trial** account. Signed in as `bhaaratnext@gmail.com`:
 
@@ -96,34 +99,51 @@ Sources: [Google Cloud free trial](https://cloud.google.com/free), [free trial d
 
 ---
 
-## Part B — Claude: CLI and Terraform (can start now; Vertex smoke checks wait for A12)
+## Part B — Claude: CLI and Terraform (✅ applied 30 Nov; Vertex smoke waits for A12)
 
 Claude runs this from the main session, not from parallel agents, because it needs your credentials and your approval before each `terraform apply`. It is ticket **08**.
 
-**B1. Bootstrap (gcloud).** Create the Terraform state bucket `gs://<project>-tfstate` (versioned, us-central1) and turn on the minimum APIs Terraform needs (serviceusage, cloudresourcemanager, iam).
+**Live now:**
 
-**B2. Terraform (`infra/terraform/`, a single `demo` environment).** Claude writes this, runs `terraform plan`, shows you the diff, and applies after your OK.
+- Cloud Run `sarathi-api`: `https://sarathi-api-330634260595.us-central1.run.app`, with `/health` → 200.
+- Firestore `(default)` in us-central1 (ADR-0006 accepted).
+- Firebase Android app `in.sarathi.app` with `apps/mobile/lib/firebase_options.dart`.
+- `terraform plan` shows no drift.
 
-| File           | Resources                                                                                                                                                                                                                                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apis.tf`      | Turns on Run, Cloud Build, Artifact Registry, Vertex AI, Firestore, Firebase, Firebase Storage, Storage, Secret Manager, Cloud Scheduler, Text-to-Speech, FCM, IAM Credentials, Identity Toolkit, Logging, Monitoring, Billing Budgets, App Distribution                                                           |
-| `iam.tf`       | Service account `sarathi-api` with Vertex AI User, Datastore User, Storage Object Admin (bucket-scoped), Secret Accessor, Firebase Messaging Admin, Firebase Auth Admin (custom claims), Log Writer, Trace Agent. Service account `scheduler-invoker` with Run Invoker on the service.                              |
-| `firestore.tf` | The `(default)` Firestore database in native mode, in the location from ADR-0006, plus composite indexes from HLD §9.1                                                                                                                                                                                         |
-| `storage.tf`   | Bucket `<project>-media` (us-central1, uniform access, 30-day lifecycle on `uploads/`), linked to Firebase Storage                                                                                                                                                                                              |
-| `secrets.tf`   | Secrets `datagov-api-key`, `weather-api-key` and `admin-token`. `admin-token` is generated by Terraform; Claude adds the other values with `gcloud secrets versions add`, so they never sit in `.tf` files.              |
-| `registry.tf`  | Artifact Registry Docker repo `sarathi`                                                                                                                                                                                                                                                                         |
-| `run.tf`       | Cloud Run v2 service `sarathi-api`, configured as in HLD §17: timeout 3600 s, session affinity, `min_instances` variable (0 now, 1 on demo day), env vars and secret refs, public invoker (the app authenticates with Firebase tokens). `lifecycle.ignore_changes = [image]`, because deploys go through `gcloud run deploy --source`. |
-| `scheduler.tf` | Jobs `mandi-ingest` (05:15 and 20:30) and `briefing` (05:55), time zone Asia/Kolkata, OIDC with `scheduler-invoker`                                                                                                                                                                                            |
-| `budget.tf`    | Billing budget with alerts at $50 and $100 to the owner's email                                                                                                                                                                                                                                                 |
+**B1. Bootstrap ✅** `infra/setup.sh` turns on the APIs Terraform needs and creates the versioned state bucket `gs://sarathi-516213-tfstate`.
 
-**B3. Firebase (CLI).**
+**B2. Terraform ✅** (`infra/terraform/`, one `demo` environment, state prefix `demo`). Claude edits, runs `terraform plan -out=tfplan`, shows the diff, and applies only after your OK.
 
-1. `flutterfire configure` registers the Android app (`in.sarathi.app` ⚠ see Questions) and writes `firebase_options.dart`.
-2. `firebase deploy --only firestore:rules,storage` deploys the rules from `infra/` (ticket 07 writes them; Claude deploys).
+| File           | Resources |
+| -------------- | --------- |
+| `apis.tf`      | Run, Cloud Build, Artifact Registry, Vertex AI, Firestore, Firebase, Firebase Storage, Firebase Rules, Storage, Secret Manager, Cloud Scheduler, Text-to-Speech, FCM, IAM Credentials, Identity Toolkit, Logging, Monitoring, Cloud Trace, App Distribution |
+| `iam.tf`       | Service account `sarathi-api` with Vertex AI User, Datastore User, Firebase Auth Admin (custom claims), FCM Admin, Log Writer, Metric Writer and Trace Agent. Service account `scheduler-invoker`. The `developers` list may impersonate `sarathi-api` (local dev, `infra/smoke.sh`). |
+| `firestore.tf` | The `(default)` database, native mode, us-central1, delete-protected. Indexes and the drafts TTL live in `infra/firestore.indexes.json` (ticket 07). |
+| `storage.tf`   | Bucket `sarathi-516213-media` (uniform access, public access blocked, 30-day expiry on `uploads/`), linked to Firebase Storage; `sarathi-api` has Object Admin on it only |
+| `secrets.tf`   | `admin-token` (generated by Terraform), `datagov-api-key` and `weather-api-key` (values added with `gcloud`, never in `.tf`); `sarathi-api` may read each |
+| `registry.tf`  | Artifact Registry Docker repo `sarathi`, keeping the 10 newest images |
+| `build.tf`     | Service account `cloud-build` and bucket `sarathi-516213-build` for `make deploy`. The default compute account has no roles in this project. |
+| `run.tf`       | Cloud Run v2 `sarathi-api` as in HLD §17: timeout 3600 s, session affinity, concurrency 20, `min_instances` (0 now, 1 from 5 Dec), max 3, CPU always on, env from `app_env`, secrets from `secret_env`, public invoker. The image is ignored, because deploys own it. |
+| `scheduler.tf` | `mandi-ingest-morning` (05:15), `mandi-ingest-evening` (20:30) and `briefing` (05:55) IST, with OIDC as `scheduler-invoker`, audience = the service URL. Created **paused** (`jobs_paused = true`) until tickets 11 and 16 ship the endpoints. |
 
-**B4. First deploy.** Run `make deploy` to ship ticket 01's hello-world server. `curl /healthz` returns 200, which proves the pipeline end to end.
+Budget: by hand (A13), not in Terraform.
 
-**B5. Ongoing.** Every infra change goes through `terraform plan` → your OK → `apply`. Deploys are `make deploy` from `main` only. Set `min_instances = 1` on 5 Dec evening.
+**B3. Firebase.**
+
+1. ✅ `flutterfire configure` registered `in.sarathi.app` (`1:330634260595:android:0ef4b16af8873d09703a06`).
+2. ✅ `firebase.json` and `.firebaserc` sit at the repo root. The emulator ports are auth 9099, firestore 8081 (8080 is the server) and storage 9199.
+3. Once ticket 07 lands, Claude runs `firebase deploy --only firestore,storage` to deploy the rules and indexes from `infra/`.
+4. Before phone login works on a device, add the SHA-1 and SHA-256 fingerprints to the Firebase Android app (ticket 25 comment).
+
+**B4. First deploy ✅** `make deploy` runs `infra/deploy.sh`: Cloud Build runs as `cloud-build`, the image is tagged with the git SHA, then `gcloud run deploy --image` and a `/health` check. It is `/health`, not `/healthz`, because Cloud Run reserves paths ending in `z`.
+
+**B5. Ongoing.**
+
+- Every infra change goes through `terraform plan` → your OK → `apply`.
+- Deploys are `make deploy` from `main`.
+- On 5 Dec evening, set `min_instances = 1`.
+- When tickets 11 and 16 land, set `jobs_paused = false`.
+- After A12, run `infra/smoke.sh`: it calls Vertex `gemini-3.8-flash` and reads a secret as `sarathi-api`.
 
 ---
 
@@ -193,7 +213,7 @@ flowchart LR
 | Wave | Dates            | Tickets (parallel within a wave)                                                       | Exit check                                                                                    |
 | ---- | ---------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | 0    | 29 Nov           | Part A; **01**, **02**; start **15a**, **23a**                                         | `make test` green on empty server; `flutter run` shows a blank app on the emulator             |
-| 1    | 29–30 Nov        | **03★**, **04**, **06**, **08★**, then **05**                                          | Fixtures validate on both sides; ledger golden tests pass; `/healthz` live on Cloud Run        |
+| 1    | 29–30 Nov        | **03★**, **04**, **06**, **08★**, then **05**                                          | Fixtures validate on both sides; ledger golden tests pass; `/health` live on Cloud Run        |
 | 2    | 30 Nov–1 Dec     | **09★**, **07**, **11**, **18**, **19**                                                | Hindi talk round trip from laptop CLI via Cloud Run; app plays audio from a fake server; 90 days of prices in Firestore |
 | 3    | 1–3 Dec          | **10**, then **12**, **13**, **15**, **17**, **20**                                    | Voice: "आज सोयाबीन का भाव?" → `price_today` card; "रामू को 500 दिए" → confirm → saved           |
 | 4    | 3–4 Dec          | **14**, **16**, **21**, **22**, **23**, **25**                                          | Full PRD §8 script runs on the demo phone, rough edges allowed                                 |
@@ -236,7 +256,7 @@ flowchart LR
 
 ## Questions for you
 
-1. **Which HLD recommendations do you disagree with?** You said "most". This plan assumes all of D-1 to D-12. ADR-0006 (Firestore in us-central1) is marked *proposed* until you confirm, because it is the one that's hard to undo.
-2. **Tickets: local files or GitHub Issues?** They are local files in `.scratch/` now. Once A9 is done, Claude can publish them as GitHub Issues with native blocking links, which gives both of you one board.
-3. **Android package name.** The default is `in.sarathi.app`. It is permanent once registered in Firebase and the Play Store.
-4. **Who owns billing (A1)?** That person receives the budget alerts.
+1. **Which HLD recommendations do you disagree with?** This plan assumes all of D-1 to D-12. ADR-0006 is now accepted; the Firestore database exists in us-central1.
+2. **Tickets: local files or GitHub Issues?** They are local files in `.scratch/` now. Claude can publish them as GitHub Issues with native blocking links, which gives both of you one board.
+
+*Resolved 30 Nov:* the Android package is `in.sarathi.app` (registered in Firebase); billing is owned by bhaaratnext, who also creates the budget.

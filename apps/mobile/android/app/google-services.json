@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "330634260595",
+    "project_id": "sarathi-516213",
+    "storage_bucket": "sarathi-516213.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:330634260595:android:0ef4b16af8873d09703a06",
+        "android_client_info": {
+          "package_name": "in.sarathi.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCMhsa-4l-OlXjBPixbDveg37tDUpB8T2w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
