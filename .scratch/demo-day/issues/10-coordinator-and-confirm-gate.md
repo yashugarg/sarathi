@@ -14,11 +14,11 @@
 
 Include a stub Agent with one Tool so the whole path is testable before the real Agents land.
 
-**Blocked by:** 07, 09
+**Blocked by:** 07a, 09a (the real model in 09b is not needed: build and test against `FakeVoiceProvider`)
 
 **Status:** ready-for-agent
 
-**Owns:** `server/sarathi/coordinator/`, `server/sarathi/coordinator/persona.md`
+**Owns:** `server/sarathi/coordinator/` (including `persona.<locale>.md`), `server/sarathi/domain/confirm.py`, `server/sarathi/i18n/*/confirm.yaml`
 
 **Refs:** HLD §7.2–7.4, §9.2; ADR-0003, ADR-0005; PRD V-3, V-5, V-7, R-7, X-1, X-2
 

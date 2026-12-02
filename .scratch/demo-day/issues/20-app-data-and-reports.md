@@ -14,7 +14,7 @@
 - An offline banner with "as of" times.
 - Voice `navigate` handling to these screens (R-7).
 
-**Blocked by:** 07, 19
+**Blocked by:** 19, 07b (Firestore paths and seed). Start the repositories and screens against the HLD §9.1 paths and the emulator as soon as 19 merges; real data arrives once 07b is deployed.
 
 **Status:** ready-for-agent
 

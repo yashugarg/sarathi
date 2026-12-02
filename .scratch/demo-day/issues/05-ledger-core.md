@@ -10,7 +10,7 @@
 
 Yearly Terms balance = agreed − paid (D-6). Voided Entries are ignored.
 
-**Blocked by:** 04
+**Blocked by:** 04 (merge only). Start alongside 04 using plain `int` paise; rebase on 04 and use its paise type before merging.
 
 **Status:** ready-for-agent
 

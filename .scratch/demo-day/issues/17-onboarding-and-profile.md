@@ -7,7 +7,7 @@
 - Basic consent: a spoken-and-shown notice that discloses US processing, recorded on the farmer doc (O-4 basic).
 - `notice` Cards that ask the app to request mic, camera and notification permissions in context (O-3).
 
-**Blocked by:** 10
+**Blocked by:** 10, 04 (bigha conversion)
 
 **Status:** ready-for-agent
 

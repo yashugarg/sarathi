@@ -12,7 +12,7 @@
 
 Spike the playback package on a real phone first and record the pick in Comments.
 
-**Blocked by:** 02, 03
+**Blocked by:** 03 for `core/live/`. Start `core/audio/` and the playback spike on a real phone right away; they don't touch the protocol.
 
 **Status:** ready-for-agent
 
@@ -22,5 +22,5 @@ Spike the playback package on a real phone first and record the pick in Comments
 
 - [ ] Unit: the state machine covers every transition in HLD §6.2 (fake channel); `interrupted` flushes the player
 - [ ] Integration (`FakeLiveServer`): orb tap → `session.start` → scripted audio plays → captions shown → `session.end` after 60 s of silence
-- [ ] On a real phone against the dev server (ticket 09): talk round trip works on speakerphone without self-interruption, or the half-duplex fallback is on by default, with the finding in Comments
+- [ ] On a real phone against the dev server (tickets 09a/09b): talk round trip works on speakerphone without self-interruption, or the half-duplex fallback is on by default, with the finding in Comments
 - [ ] WebSocket drop → reconnect up to 3 times → degraded state with the Hindi message

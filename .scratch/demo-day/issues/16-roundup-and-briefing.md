@@ -8,7 +8,7 @@
 - `POST /v1/briefings/today` (get or generate).
 - FCM data message `prices_updated` after mandi ingest (for widgets).
 
-**Blocked by:** 12, 14, 15
+**Blocked by:** 10, 06. Build and test the Roundup against fake `summary_today()` providers; 12, 14 and 15 each register their real one with one line. The "real run" criterion waits on them and on ticket 21 for the phone side.
 
 **Status:** ready-for-agent
 

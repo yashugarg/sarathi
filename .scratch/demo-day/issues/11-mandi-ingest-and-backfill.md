@@ -10,7 +10,7 @@ Variety rule from HLD §11: a preferred variety order per crop in `mandis_mp.yam
 
 First, settle where 90 days of history comes from (HLD §11; Part A7). If there's no API, import the Agmarknet CSV export.
 
-**Blocked by:** 06, 07
+**Blocked by:** 06, 07a. The real-project backfill criterion needs GCP credentials and the data.gov.in key (Yashu).
 
 **Status:** ready-for-agent
 

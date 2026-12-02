@@ -8,7 +8,7 @@
 
 This is the first full vertical slice: a spoken price question → a Card on the phone.
 
-**Blocked by:** 10, 11
+**Blocked by:** 10. Tool tests use the in-memory store with hand-written Price series; the live smoke criterion also needs 11 (data in Firestore).
 
 **Status:** ready-for-agent
 

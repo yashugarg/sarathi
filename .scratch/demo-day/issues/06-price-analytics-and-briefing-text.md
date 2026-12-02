@@ -15,7 +15,7 @@ Also the Briefing text renderer: facts + locale → template from `sarathi/i18n/
 
 **Status:** ready-for-agent
 
-**Owns:** `server/sarathi/domain/prices.py`, `server/sarathi/domain/briefing.py`, their tests
+**Owns:** `server/sarathi/domain/prices.py`, `server/sarathi/domain/briefing.py`, `server/sarathi/i18n/*/briefing.yaml`, their tests
 
 **Refs:** PRD M-1, M-2, M-3, M-6, M-9, H-21, P-1; HLD §10.2, §13
 

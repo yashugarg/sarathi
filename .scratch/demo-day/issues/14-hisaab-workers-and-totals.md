@@ -9,7 +9,7 @@
 - Cards `season_summary`, `month_totals` and `entry_list`;
 - Hisaab `summary_today()` (top Balances due) for the Roundup.
 
-**Blocked by:** 12, 13
+**Blocked by:** 13 (same package). Follow the `summary_today()` shape 12 sets if it has merged; otherwise agree it in the PR.
 
 **Status:** ready-for-agent
 

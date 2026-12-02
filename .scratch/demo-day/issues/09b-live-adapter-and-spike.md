@@ -1,13 +1,11 @@
-# 09: Voice gateway and spike
+# 09b: Live adapter and spike ★
 
-**What to build:** the real-time path, with one dummy Tool:
+**What to build:**
 
-- the `VoiceProvider` interface and `FakeVoiceProvider`;
-- the ADK `run_live` adapter for Vertex Gemini Live: Hindi persona stub, transcription in and out, session resumption, context compression, and a voice from config;
-- the WebSocket endpoint `/v1/live`: Firebase ID-token auth, binary audio relay, JSON events per `protocol/`, `interrupted` passthrough, and 60 s idle close;
+- the ADK `run_live` adapter for Vertex Gemini Live behind 09a's `VoiceProvider`: Hindi persona stub, transcription in and out, session resumption, context compression, and a voice from config;
 - `server/tools/live_cli.py`, which streams laptop mic audio to the WebSocket and plays the replies.
 
-Run the day-1 spike and record the results in this ticket's Comments:
+Run the spike and record the results in this ticket's Comments:
 
 - D-1: which model works;
 - latency to first audio from India;
@@ -16,16 +14,16 @@ Run the day-1 spike and record the results in this ticket's Comments:
 - how output transcription renders Hindi numbers, as digits or as words (HLD §9.4);
 - whether hold-to-talk works (automatic VAD off plus activity start/end).
 
-**Blocked by:** 03, 08
+**Blocked by:** 09a, 08, Part A12 (Gemini billing). *If billing is still stuck, run the spike on the Gemini Developer API free tier with synthetic data only (`GOOGLE_GENAI_USE_VERTEXAI=FALSE`).*
 
-**Status:** ready-for-human (main session; needs GCP credentials and listening by a human)
+**Status:** ready-for-human (Yashu's main session; needs GCP credentials and a human listening)
 
-**Owns:** `server/sarathi/gateway/` (WebSocket), `server/sarathi/voice/`, `server/tools/live_cli.py`
+**Owns:** `server/sarathi/voice/adk_live.py` (and any other `voice/` module except the 09a files), `server/tools/live_cli.py`
 
 **Refs:** HLD §7.2, §8, §15.2, §21 items 1–3 and 5; ADR-0002; PRD V-1, V-2, V-8, V-12; NF-3
 
-- [ ] Integration test with `FakeVoiceProvider`: audio frames in → scripted audio, captions and a Tool call out, in protocol order
 - [ ] Live test (`-m live`): Hindi "नमस्ते" round trip via Cloud Run; the dummy Tool `get_time` is called and its answer spoken
 - [ ] Barge-in: speaking over the reply yields `interrupted` within 500 ms (manual check, noted)
 - [ ] Median time to first audio recorded over 10 tries from India (target ≤ 1.5 s)
 - [ ] Model choice written to settings and to Comments; hold-to-talk feasibility noted
+- [ ] The 09a integration tests still pass unchanged (the adapter fits the interface, not the other way round)

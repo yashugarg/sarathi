@@ -33,5 +33,5 @@ Also write 15–20 short scripts for audio recording (ticket 23 records them).
 **Refs:** PRD NF-16, NF-19, V-5, H-1, H-5; HLD §18
 
 - [ ] ≥ 90 cases in total, ≥ 20% of them expecting a clarify
-- [ ] Every expected arg is consistent with `seed/demo_farmer.yaml` names (or that file's planned names, if ticket 07 isn't merged yet)
+- [ ] Every expected arg is consistent with `seed/demo_farmer.yaml` names (or that file's planned names, if ticket 07b isn't merged yet)
 - [ ] A schema validation test over the YAML files passes

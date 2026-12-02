@@ -23,5 +23,5 @@
 
 ## Comments
 
-- 30 Nov: Terraform applied (state `gs://sarathi-516213-tfstate/demo`); `make deploy` ships `server/` and `/health` is live. Scheduler jobs are created **paused** (`jobs_paused`) until tickets 11 and 16 add their endpoints; Firestore indexes and the drafts TTL go in `infra/firestore.indexes.json` (ticket 07), deployed with `firebase deploy --only firestore`.
+- 30 Nov: Terraform applied (state `gs://sarathi-516213-tfstate/demo`); `make deploy` ships `server/` and `/health` is live. Scheduler jobs are created **paused** (`jobs_paused`) until tickets 11 and 16 add their endpoints; Firestore indexes and the drafts TTL go in `infra/firestore.indexes.json` (ticket 07b), deployed with `firebase deploy --only firestore`.
 - Left: run `infra/smoke.sh` after A12; add the data.gov.in key (`gcloud secrets versions add datagov-api-key --data-file=-`), then uncomment `DATAGOV_API_KEY` in `terraform.tfvars` and apply; budget by hand.

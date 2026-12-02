@@ -17,13 +17,13 @@
    - Firebase test phone numbers for CI and rehearsals;
    - bootstrap and sample-copy rate-limited per uid.
 
-**Blocked by:** 07, 20
+**Blocked by:** 07b, 20
 
 **Status:** ready-for-agent (the console steps in Part A4 come first: Phone provider, SHA fingerprints, test numbers, SMS region policy)
 
 **Owns:** `apps/mobile/lib/features/auth/`, the `/v1/me/*` routes in `server/sarathi/gateway/`, `server/sarathi/admin/sample_farm.py` (seed copy), router redirect for unauthenticated users
 
-**Refs:** PRD O-1, O-6, O-2; HLD §16; tickets 07 (seed), 17 (onboarding), 20 (listeners)
+**Refs:** PRD O-1, O-6, O-2; HLD §16; tickets 07b (seed), 17 (onboarding), 20 (listeners)
 
 - [ ] Fresh install on a real phone with a real SIM: number → OTP auto-read → sample farm → Home shows the sample's numbers within 10 s of OTP entry
 - [ ] The same flow with a Firebase test number passes in `integration_test` (CI)
