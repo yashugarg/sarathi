@@ -1,0 +1,96 @@
+id: wheat_black_rust
+crop: wheat
+category: disease
+kb_version: 1
+names:
+  hi: काला रतुआ
+  hi_aliases: [तना रतुआ, काली गेरुई, स्टेम रस्ट]
+  en: Black rust
+  en_aliases: [Stem rust]
+  scientific: Puccinia graminis f. sp. tritici
+causal_agent: Fungus whose spores travel on wind. It likes warm, humid weather late in the season.
+stages: [jointing, booting, heading_flowering, grain_fill]
+symptoms:
+  - Dark reddish-brown to black elongated pustules on stems, leaf sheaths, both sides of leaves and sometimes the ear.
+  - Before the pustules open, the spots feel rough; after, the skin of the stem or leaf looks torn and ragged.
+  - Pustules are separate and scattered at first, and join up in heavy attack.
+  - Heavy attack weakens stems, shrivels grain and can cause large yield loss if early.
+look_alikes:
+  - problem_id: wheat_brown_rust
+    label: Brown rust
+    how_to_tell_apart: Brown rust pustules are smaller, round and orange-brown, mostly on the upper leaf surface, and not on stems.
+  - problem_id: wheat_yellow_rust
+    label: Yellow rust
+    how_to_tell_apart: Yellow rust gives bright yellow stripes along the leaf veins in cool weather.
+  - problem_id: null
+    label: Normal ripening or late-season dark leaf spots
+    how_to_tell_apart: No powdery rusty dust comes off on the fingers.
+thresholds: Scout the stems and flag leaves often from jointing. No numeric threshold is given in the sources read.
+remedies:
+  chemical:
+    - generic_name: Propiconazole 25% EC
+      application: foliar_spray
+      dose_per_acre: about 200 ml
+      dose_per_litre: 0.67 ml
+      water_per_acre: 300 litres
+      dose_basis: CIB&RC 500 ml per hectare in 750 litres per hectare, divided by 2.471. NIPHM gives 200 ml in 300 litres per acre.
+      timing: Spray when black rust is confirmed, before the ear head comes out if possible. Second spray and interval are not given in the CIB&RC list; follow the label and local advice.
+      phi_days: 30
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Propiconazole 25% EC, wheat, stem rust (P. graminis f. sp. tritici), 125 g a.i./ha = 500 ml/ha, 750 L water/ha, waiting period 30 days."
+      verified: true
+      gaps: []
+      flags:
+        - "ICAR-IIWBR advisories quote 1 ml per litre; the per-litre figure depends on spray volume."
+    - generic_name: Kresoxim-methyl 44.3% SC
+      application: foliar_spray
+      dose_per_acre: about 200 ml
+      dose_per_litre: 1 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 500 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: At first appearance of rust. Interval is not given in the CIB&RC list; follow the label.
+      phi_days: 34
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Kresoxim-methyl 44.3% SC, wheat, rust and leaf blight, 250 g a.i./ha = 500 ml/ha, 500 L water/ha, waiting period 34 days. The row names rust generally."
+      verified: true
+      gaps: []
+      flags:
+        - "CIB&RC row says 'rust' without naming the species."
+  organic_ipm:
+    available: true
+    options:
+      - Grow rust-resistant varieties recommended for the zone and avoid very late sowing.
+      - Avoid excess nitrogen and destroy volunteer wheat and infected debris.
+      - Use mixed cropping and crop rotation (NIPHM wheat package, rust section).
+      - There is no proven organic spray for an active rust outbreak in the sources read.
+escalate:
+  when:
+    - Black pustules are on stems of many plants, or there is a rapid spread.
+    - The farmer cannot tell black rust from brown or yellow rust.
+    - Rust is confirmed late and the farmer is unsure about the waiting period before harvest.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Wheat
+    url: https://niphm.gov.in/IPMPackages/Wheat.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Black rust symptoms; propiconazole 200 ml in 300 litres per acre; cultural controls.
+  - title: CIB&RC Major Uses of Pesticides, Fungicides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+review:
+  status: draft
+  flags:
+    - "Agronomist to confirm how common black rust is in Malwa in recent years and the advisable number of sprays."

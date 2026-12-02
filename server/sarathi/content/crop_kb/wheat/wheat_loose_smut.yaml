@@ -1,0 +1,114 @@
+id: wheat_loose_smut
+crop: wheat
+category: disease
+kb_version: 1
+names:
+  hi: कंडुआ
+  hi_aliases: [खुला कंडुआ, ढीला कंडवा, लूज स्मट, काली बाली]
+  en: Loose smut
+  scientific: Ustilago tritici (U. segetum var. tritici)
+causal_agent: Seed-borne fungus. It lives inside the seed embryo, so infected seed gives infected plants. It spreads at flowering when spores land on healthy flowers.
+stages: [pre_sowing, heading_flowering]
+symptoms:
+  - At ear emergence, the whole ear is replaced by a mass of black powdery spores, at first hidden by a thin grey skin.
+  - The skin soon breaks and wind blows the spores away, leaving only the bare central stalk of the ear.
+  - Infected plants may come out a little earlier than healthy ones, and leaves above the ear may yellow near the tip.
+  - Only a few ears per field at first; every ear of an infected plant is usually affected.
+  - Nothing can be done to save an infected ear; the disease is carried to next year's seed.
+look_alikes:
+  - problem_id: null
+    label: Karnal bunt and hill bunt
+    how_to_tell_apart: Ears look normal outside; only some grains are turned to black powder with a fishy smell when crushed.
+  - problem_id: null
+    label: Flag smut
+    how_to_tell_apart: Black streaks in leaves and sheaths; plants are stunted and twisted, not ears.
+  - problem_id: wheat_aphid
+    label: Aphid or sooty mould
+    how_to_tell_apart: Black coating is on the surface and sticky, with insects visible; smut is dry black powder in place of grains.
+thresholds: null
+remedies:
+  chemical:
+    - generic_name: Carboxin 37.5% + Thiram 37.5% WS
+      application: seed_treatment
+      dose_per_kg_seed: 3 g
+      dose_basis: CIB&RC seed-treatment row (2.25 g a.i. = 3.0 g per kg seed); NIPHM gives 3.0 g per kg.
+      timing: Treat seed before sowing with a slurry (about 10 ml water per kg seed) and dry in shade. Treatment of this season's seed does not cure plants that already carry the fungus inside, so it protects only next sowing.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Carboxin 37.5% + Thiram 37.5% WS, wheat, loose smut and other seed- and early-soil-borne diseases, 2.25 g a.i. = 3.0 g per kg seed."
+      verified: true
+      gaps: []
+      flags: []
+    - generic_name: Carbendazim 50% WP
+      application: seed_treatment
+      dose_per_kg_seed: 2 g
+      dose_basis: CIB&RC wet-slurry seed treatment, 1 g a.i. = 2 g product per kg seed, 1 litre water per 10 kg seed.
+      timing: Treat seed before sowing and dry in shade.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Carbendazim 50% WP, wheat, loose smut, 1 g a.i. = 2 g per kg seed, 1 litre per 10 kg seed (wet slurry). NIPHM also gives 2 g per kg."
+      verified: true
+      gaps: []
+      flags: []
+    - generic_name: Tebuconazole 5.4% w/w FS
+      application: seed_treatment
+      dose_per_kg_seed: 0.3 ml
+      dose_basis: CIB&RC seed-dresser row, 0.18 g a.i. = 3.0 ml per 10 kg seed.
+      timing: Treat seed before sowing.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Tebuconazole 5.4% w/w FS, wheat, loose smut and flag smut, 0.18 g a.i. = 3.0 ml per 10 kg seed, seed dresser."
+      verified: true
+      gaps: []
+      flags:
+        - "Very small volume per kg; farmer must measure carefully. Label dilution not captured."
+  organic_ipm:
+    available: true
+    options:
+      - Use certified, disease-free seed, and do not save seed from a field that had smutted ears.
+      - Before ear emergence, pull out plants with yellowing boot-leaf tips, put them into a bag and destroy them, so spores do not blow to healthy ears (NIPHM).
+      - "Solar seed treatment in hot summer months: soak seed in cold water in the morning, spread in hot sun from 8 am to noon, then dry in the afternoon (NIPHM). Take care not to damage germination."
+      - "Seed treatment with Pseudomonas fluorescens 1.75% WP at 5 g per kg seed, or Trichoderma viride at 4 g per kg seed (CIB&RC bio-fungicide list, wheat loose smut)."
+      - Choose resistant or tolerant varieties.
+escalate:
+  when:
+    - More than a few ears per acre show black powder, and seed was saved from this field.
+    - The farmer is unsure whether it is loose smut, Karnal bunt or flag smut.
+    - A seed production plot is affected.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Wheat
+    url: https://niphm.gov.in/IPMPackages/Wheat.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Loose smut cultural and seed-treatment controls.
+  - title: CIB&RC Major Uses of Pesticides, Fungicides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+  - title: CIB&RC Major Uses of Pesticides, Bio-fungicides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/3.%20bio%20fungicides%20MUP%20as%20on%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+review:
+  status: draft
+  flags:
+    - "Tebuconazole 2% DS rate (0.2 kg per 10 kg seed in CIB&RC and NIPHM) looks high compared with the FS rate; left out until an agronomist confirms."
+    - "Biological dose units (g per kg seed) read from a wrapped table; Pseudomonas 5 g/kg and Trichoderma 4 g/kg to be confirmed on the label."

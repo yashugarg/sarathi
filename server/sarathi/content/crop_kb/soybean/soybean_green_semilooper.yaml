@@ -1,0 +1,119 @@
+id: soybean_green_semilooper
+crop: soybean
+category: pest
+kb_version: 1
+names:
+  hi: हरी अर्धकुंडलक इल्ली
+  hi_aliases: [सेमीलूपर, हरी सेमीलूपर, अर्ध कुंडलिक इल्ली]
+  en: Green semilooper
+  scientific: Chrysodeixis acuta (also Gesonia gemma, Diachrysia orichalcea)
+causal_agent: Caterpillars of noctuid moths that eat soybean leaves, flowers and young pods.
+stages: [vegetative, flowering, pod_fill]
+symptoms:
+  - Green caterpillars with white lines along the body that arch their backs and loop when they walk (like an inchworm); only three pairs of fleshy legs at the rear.
+  - Ragged holes in leaves, leaving veins; in heavy attack only the veins and stalks remain.
+  - Feeding on flowers and green pods in the pod stage, and loss of leaf area during flowering.
+  - Dark green droppings on the lower leaves and the ground below.
+look_alikes:
+  - problem_id: soybean_tobacco_caterpillar
+    label: Tobacco caterpillar
+    how_to_tell_apart: Stout, does not loop, with dark spots on the sides; young larvae feed in groups that scrape the leaf into papery patches.
+  - problem_id: null
+    label: Helicoverpa pod borer
+    how_to_tell_apart: Bores into pods and eats seeds; body has stripes and pale and dark bands, and it does not loop.
+  - problem_id: null
+    label: Leaf-eating beetles (blue beetle, weevils)
+    how_to_tell_apart: Small round holes made by beetles seen on the plant; no caterpillars.
+thresholds: Act when 2 larvae per metre row are found at flowering (NIPHM economic threshold). In the NIPHM schedule, when 4 to 6 small larvae per metre row are seen and humidity is above 75 percent, Bt is preferred.
+remedies:
+  chemical:
+    - generic_name: Chlorantraniliprole 18.5% SC
+      application: foliar_spray
+      dose_per_acre: about 60 ml
+      dose_per_litre: 0.3 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 150 ml per hectare in 500 to 750 litres per hectare, divided by 2.471; per litre assumes 500 litres per hectare.
+      timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 22
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Chlorantraniliprole 18.50% SC, soybean, green semilooper / stem fly / girdle beetle / tobacco caterpillar, 30 g a.i./ha = 150 ml/ha, 500 to 750 L water/ha, waiting period 22 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read."
+    - generic_name: Indoxacarb 15.8% EC
+      application: foliar_spray
+      dose_per_acre: about 135 ml
+      dose_per_litre: 0.67 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 333 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 31
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Indoxacarb 15.80% EC, soybean, green semilooper (Chrysodeixis acuta) and stem fly, 30 g a.i./ha = 333 ml/ha, 500 L water/ha, waiting period 31 days."
+      verified: true
+      gaps: []
+      flags:
+        - "The pest list for this row wraps over several lines in the PDF; the pest names were read from adjacent lines."
+    - generic_name: Emamectin benzoate 1.9% EC
+      application: foliar_spray
+      dose_per_acre: about 170 ml
+      dose_per_litre: 0.85 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 425 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 20
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Emamectin benzoate 1.90% EC, soybean, green semilooper, pod borer, girdle beetle and tobacco caterpillar, 8.08 g a.i./ha = 425 ml/ha, 500 L water/ha, waiting period 20 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read."
+  organic_ipm:
+    available: true
+    options:
+      - "Spray Bacillus thuringiensis var. kurstaki (serotype H-39, 3b, strain Z-52) at 0.75 kg per hectare (about 300 g per acre) in 200 litres of water per acre. CIB&RC lists it for soybean semilooper; NIPHM advises it when humidity is above 75 percent and larvae are small."
+      - Hand-pick larvae in small fields and destroy them.
+      - Conserve natural enemies (spiders, predatory bugs, parasitic wasps) by avoiding unnecessary broad-spectrum sprays.
+      - "Choose varieties listed by the ICAR package as less affected: NRC 7, NRC 37, Pusa 16, Pusa 20, Pusa 24, JS 93-05, JS 97-52, MAUS 47."
+escalate:
+  when:
+    - More than 2 larvae per metre row at flowering and the crop is already losing a lot of leaf.
+    - Larvae are feeding on flowers and pods and the farmer is unsure which caterpillar it is.
+    - Plants are being stripped to veins across much of the field.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
+    url: https://niphm.gov.in/IPMPackages/Soyabean.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Pest of national significance, threshold 2 larvae per metre at flowering, Bt advice, tolerant varieties.
+  - title: CIB&RC Major Uses of Pesticides, Insecticides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+  - title: CIB&RC Major Uses of Pesticides, Bio-insecticides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/MUP%20%28bio%20insecticide%29%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Bt kurstaki on soybean (Spodoptera, Heliothis, Spilosoma, semilooper, leaf miner), 0.75 kg per hectare in 500 to 750 litres.
+review:
+  status: draft
+  flags:
+    - "NIPHM also lists quinalphos 25 EC at 1000 ml/ha for defoliators; not included because the CIB&RC row for quinalphos on soybean names leaf weevil only."
+    - "Bt dose is per hectare in the CIB&RC list; the per-acre figure is a calculation. Strain and product potency vary by brand; follow the label."
+    - "Hindi alias list includes common farmer terms; agronomist or field staff to confirm regional usage."

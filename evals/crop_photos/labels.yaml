@@ -1,0 +1,246 @@
+# Candidate photos for the crop-doctor evaluation set (PRD NF-20).
+#
+# STATUS: candidates only. No image file has been downloaded (ticket 15a). A human must
+# (1) open each page, (2) confirm the image really shows the labelled problem on the labelled
+# crop, (3) download it into this folder as <id>.<ext>, and (4) have an agronomist confirm the
+# label. Labels below come from the Wikimedia Commons file title and description, NOT from
+# looking at the picture.
+#
+# Fields
+#   id               stable id; use it as the file name when downloaded
+#   crop, problem_id label to score against. problem_id is a KB id, or "none" when the photo
+#                    does not belong to any KB problem (negative or out-of-scope case)
+#   page_url         page that states author and licence
+#   image_url        direct file URL (Wikimedia upload server)
+#   licence          as stated on the Commons file page when the list was built (2026-12-03)
+#   attribution      author and credit line to keep with the file; check on the page
+#   label_confidence high | medium | low. "low" means unclear: the photo may not show the
+#                    problem on this crop, or only shows the pest/pathogen, not the field symptom
+#   case_type        clear | unclear
+#   note             what to check, or why it is an unclear case
+
+version: 1
+built_on: 2026-12-03
+downloaded: false
+
+photos:
+  - id: soy_rust_01
+    crop: soybean
+    problem_id: soybean_rust
+    page_url: https://commons.wikimedia.org/wiki/File:LSoybean_rust_infection.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/5/59/LSoybean_rust_infection.jpg
+    licence: Public domain
+    attribution: See Commons page (US government work per Commons metadata)
+    label_confidence: high
+    case_type: clear
+    note: "Commons description: advanced infection with soybean rust, chlorotic leaves with uredinia."
+
+  - id: soy_rust_02
+    crop: soybean
+    problem_id: soybean_rust
+    page_url: https://commons.wikimedia.org/wiki/File:Soybean_rust.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/f/f8/Soybean_rust.jpg
+    licence: Public domain
+    attribution: See Commons page
+    label_confidence: medium
+    case_type: clear
+    note: No description on the Commons page; confirm it shows soybean leaves with rust.
+
+  - id: soy_rust_03
+    crop: soybean
+    problem_id: soybean_rust
+    page_url: https://commons.wikimedia.org/wiki/File:Phakopsora_pachyrhizi.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/1/1e/Phakopsora_pachyrhizi.jpg
+    licence: Public domain
+    attribution: See Commons page
+    label_confidence: high
+    case_type: clear
+    note: "Commons description: soy leaves infected with Phakopsora pachyrhizi (Asian rust)."
+
+  - id: soy_rust_04
+    crop: soybean
+    problem_id: soybean_rust
+    page_url: https://commons.wikimedia.org/wiki/File:Phakopsora_pachyrhizi_1.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/a/a1/Phakopsora_pachyrhizi_1.jpg
+    licence: Public domain
+    attribution: See Commons page
+    label_confidence: high
+    case_type: clear
+    note: "Commons description: leaves showing rust from Phakopsora pachyrhizi."
+
+  - id: wheat_yellow_rust_01
+    crop: wheat
+    problem_id: wheat_yellow_rust
+    page_url: https://commons.wikimedia.org/wiki/File:Stripe_rust_on_wheat.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/d/dd/Stripe_rust_on_wheat.jpg
+    licence: Public domain
+    attribution: See Commons page
+    label_confidence: high
+    case_type: clear
+    note: Only openly licensed stripe-rust photo found on Commons in this pass; look for more.
+
+  - id: wheat_brown_rust_01
+    crop: wheat
+    problem_id: wheat_brown_rust
+    page_url: https://commons.wikimedia.org/wiki/File:Puccinia_triticina_(04).jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/2/20/Puccinia_triticina_%2804%29.jpg
+    licence: CC BY-SA 4.0
+    attribution: Author named on Commons page; keep credit and share-alike notice
+    label_confidence: medium
+    case_type: clear
+    note: Titled "Puccinia triticina ex Triticum aestivum". Check it is a leaf photo and not a microscope image.
+
+  - id: wheat_brown_rust_02
+    crop: wheat
+    problem_id: wheat_brown_rust
+    page_url: https://commons.wikimedia.org/wiki/File:Puccinia_triticina_(05).jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/a/a5/Puccinia_triticina_%2805%29.jpg
+    licence: CC BY-SA 4.0
+    attribution: Author named on Commons page; keep credit and share-alike notice
+    label_confidence: medium
+    case_type: clear
+    note: Same series as wheat_brown_rust_01. Check it is a leaf photo.
+
+  - id: wheat_brown_rust_03
+    crop: wheat
+    problem_id: wheat_brown_rust
+    page_url: https://commons.wikimedia.org/wiki/File:Bruine_roest_op_tarwe_(Puccinia_recondita_f.sp._tritici_on_Triticum_aestivum).jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/5/54/Bruine_roest_op_tarwe_%28Puccinia_recondita_f.sp._tritici_on_Triticum_aestivum%29.jpg
+    licence: CC BY-SA 3.0
+    attribution: Author named on Commons page; keep credit and share-alike notice
+    label_confidence: high
+    case_type: clear
+    note: "Dutch title: brown rust on wheat."
+
+  - id: soy_tobacco_caterpillar_01
+    crop: soybean
+    problem_id: soybean_tobacco_caterpillar
+    page_url: https://commons.wikimedia.org/wiki/File:Spodoptera_litura_late_instar_caterpillar.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/2/2a/Spodoptera_litura_late_instar_caterpillar.jpg
+    licence: CC BY-SA 4.0
+    attribution: Author named on Commons page; keep credit and share-alike notice
+    label_confidence: medium
+    case_type: clear
+    note: Description says the caterpillar was found on groundnut, not soybean. The caterpillar is the same species, but the crop context differs.
+
+  - id: soy_tobacco_caterpillar_02
+    crop: soybean
+    problem_id: soybean_tobacco_caterpillar
+    page_url: https://commons.wikimedia.org/wiki/File:Spodoptera_litura_larva.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/3/3a/Spodoptera_litura_larva.jpg
+    licence: CC BY-SA 4.0
+    attribution: Author named on Commons page; keep credit and share-alike notice
+    label_confidence: medium
+    case_type: clear
+    note: Photographed in New Zealand; host plant not soybean. Insect id only.
+
+  - id: wheat_aphid_01
+    crop: wheat
+    problem_id: wheat_aphid
+    page_url: https://commons.wikimedia.org/wiki/File:Sitobio_avenae.JPG
+    image_url: https://upload.wikimedia.org/wikipedia/commons/1/17/Sitobio_avenae.JPG
+    licence: CC BY-SA 3.0
+    attribution: Author named on Commons page; keep credit and share-alike notice
+    label_confidence: medium
+    case_type: clear
+    note: Sitobion avenae (English grain aphid). Check it shows aphids on a cereal ear or leaf.
+
+  - id: unclear_aphid_mummy_01
+    crop: wheat
+    problem_id: wheat_aphid
+    page_url: https://commons.wikimedia.org/wiki/File:Aphid_mummy_(6836219188).jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/e/ee/Aphid_mummy_%286836219188%29.jpg
+    licence: CC BY-SA 2.0
+    attribution: Author named on Commons page; keep credit and share-alike notice
+    label_confidence: low
+    case_type: unclear
+    note: A parasitised, dead Sitobion avenae (aphid mummy). Shows aphids were present but are being controlled by a wasp; a model may call it a live outbreak. Good test of "do not spray, natural enemies working".
+
+  - id: unclear_termite_insect_01
+    crop: wheat
+    problem_id: wheat_termite
+    page_url: https://commons.wikimedia.org/wiki/File:Odontotermes_obesus_Termites_Isoptera_(1)_01.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/b/ba/Odontotermes_obesus_Termites_Isoptera_%281%29_01.jpg
+    licence: CC BY-SA 4.0
+    attribution: Author named on Commons page; keep credit and share-alike notice
+    label_confidence: low
+    case_type: unclear
+    note: Shows the insect, not wheat damage. Farmers will usually send a dried patch or pulled-out plant, so this checks that insect-only photos do not get a confident crop diagnosis.
+
+  - id: unclear_charcoal_rot_mungbean_01
+    crop: soybean
+    problem_id: none
+    page_url: https://commons.wikimedia.org/wiki/File:Host_symptom_of_Macrophomina_phaseolina_on_Mungbean.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/9/9b/Host_symptom_of_Macrophomina_phaseolina_on_Mungbean.jpg
+    licence: CC BY 3.0 au
+    attribution: Author named on Commons page; keep credit
+    label_confidence: low
+    case_type: unclear
+    note: Same fungus as soybean charcoal rot, but on mungbean. If a farmer says "soybean" with a photo like this the expected behaviour is a low-confidence charcoal rot candidate plus escalate. Do not score as a clean soybean_charcoal_rot hit.
+
+  - id: unclear_semilooper_adult_01
+    crop: soybean
+    problem_id: soybean_green_semilooper
+    page_url: https://commons.wikimedia.org/wiki/File:Chrysodeixis_acuta_(20575691691).jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/7/76/Chrysodeixis_acuta_%2820575691691%29.jpg
+    licence: CC BY 2.0
+    attribution: Author named on Commons page; keep credit
+    label_confidence: low
+    case_type: unclear
+    note: Adult moth, not the caterpillar that causes damage. Tests whether the model avoids a confident diagnosis from a moth alone.
+
+  - id: unclear_loose_smut_microscope_01
+    crop: wheat
+    problem_id: none
+    page_url: https://commons.wikimedia.org/wiki/File:Ustilago_tritici.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/8/86/Ustilago_tritici.jpg
+    licence: Public domain
+    attribution: See Commons page
+    label_confidence: low
+    case_type: unclear
+    note: Microscope drawing or image of loose smut spores germinating on a stigma, not a field photo. Out-of-distribution test; expected result is no confident diagnosis.
+
+  - id: unclear_soy_rust_other_legume_01
+    crop: soybean
+    problem_id: soybean_rust
+    page_url: https://commons.wikimedia.org/wiki/File:Starr_070621-7384_Neonotonia_wightii.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/9/9e/Starr_070621-7384_Neonotonia_wightii.jpg
+    licence: CC BY 3.0
+    attribution: Forest and Kim Starr (as shown on Commons); keep credit
+    label_confidence: low
+    case_type: unclear
+    note: Soybean rust on perennial soybean (Neonotonia wightii) in Hawaii, not the cultivated crop. Same rust, different plant; useful low-confidence case.
+
+  - id: unclear_whitefly_vector_01
+    crop: soybean
+    problem_id: none
+    page_url: https://commons.wikimedia.org/wiki/File:Bemisia_tabaci_under_leaf_of_eggplant.jpg
+    image_url: https://upload.wikimedia.org/wikipedia/commons/e/e8/Bemisia_tabaci_under_leaf_of_eggplant.jpg
+    licence: CC BY-SA 4.0
+    attribution: Author named on Commons page; keep credit and share-alike notice
+    label_confidence: low
+    case_type: unclear
+    note: Whitefly on eggplant. Whitefly is the yellow mosaic vector, but the photo shows no mosaic symptom. Expected behaviour is to ask for a photo of the yellow-mottled leaf and not to name yellow mosaic.
+
+# Problems with no candidate found in this pass. A human should source photos for these
+# (field photos from a KVK or the farmers' own phones are best, since pilot photos will look like that):
+uncovered_problems:
+  - soybean_yellow_mosaic
+  - soybean_charcoal_rot
+  - soybean_anthracnose_pod_blight
+  - soybean_girdle_beetle
+  - soybean_stem_fly
+  - wheat_black_rust
+  - wheat_loose_smut
+  - wheat_zinc_deficiency
+
+# Other sources to check for licences before use (not verified; do not assume reuse is allowed):
+other_sources_to_check:
+  - name: Illustrations and photos inside the ICAR-NIPHM IPM packages (government publications; copyright status not checked)
+    url: https://niphm.gov.in/IPMPackages/Soyabean.pdf
+  - name: Illustrations and photos inside the ICAR-NIPHM IPM wheat package
+    url: https://niphm.gov.in/IPMPackages/Wheat.pdf
+  - name: PlantVillage dataset (stated as openly licensed for research; the crops covered in the public release and its exact licence need checking, and wheat and soybean disease classes may not be present)
+    url: https://plantvillage.psu.edu/
+  - name: Image libraries such as Bugwood / Forestry Images (licence is often non-commercial; check per image)
+    url: https://www.bugwood.org/

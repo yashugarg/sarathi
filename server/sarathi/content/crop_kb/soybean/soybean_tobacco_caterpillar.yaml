@@ -1,0 +1,119 @@
+id: soybean_tobacco_caterpillar
+crop: soybean
+category: pest
+kb_version: 1
+names:
+  hi: तम्बाकू की इल्ली
+  hi_aliases: [तंबाकू इल्ली, स्पोडोप्टेरा इल्ली, पत्ती खाने वाली इल्ली, तम्बाकू सुंडी]
+  en: Tobacco caterpillar
+  en_aliases: [Leaf-eating caterpillar, Spodoptera]
+  scientific: Spodoptera litura
+causal_agent: Caterpillars of the tobacco cutworm moth. The female lays egg masses covered with brown hair on the underside of leaves.
+stages: [vegetative, flowering, pod_fill]
+symptoms:
+  - Clusters of eggs under leaves covered with brown hair-like scales, seen in July to September.
+  - Young caterpillars stay together and scrape the green from the underside of the leaf, leaving papery, whitish patches.
+  - Older caterpillars spread over the field, eat large ragged holes in leaves, and also feed on flowers and pods; they hide in soil or under clods in the day.
+  - Caterpillars are stout, dull green to brown or blackish, with dark spots on the sides, and do not loop.
+  - Heavy attack leaves bare stalks and green pods with holes.
+look_alikes:
+  - problem_id: soybean_green_semilooper
+    label: Green semilooper
+    how_to_tell_apart: Semilooper is slender, green, and loops when it walks; tobacco caterpillar is stout, spotted, and crawls straight.
+  - problem_id: null
+    label: Bihar hairy caterpillar
+    how_to_tell_apart: Densely covered with long hairs, feeds in groups and moves across the field; tobacco caterpillar has a smooth body.
+  - problem_id: null
+    label: Helicoverpa pod borer
+    how_to_tell_apart: Bores holes in pods and eats seeds; striped body.
+thresholds: Act when 4 larvae per metre row are found at flowering (NIPHM economic threshold).
+remedies:
+  chemical:
+    - generic_name: Chlorantraniliprole 18.5% SC
+      application: foliar_spray
+      dose_per_acre: about 60 ml
+      dose_per_litre: 0.3 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 150 ml per hectare in 500 to 750 litres per hectare, divided by 2.471; per litre assumes 500 litres per hectare.
+      timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 22
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Chlorantraniliprole 18.50% SC, soybean, green semilooper / stem fly / girdle beetle / tobacco caterpillar, 30 g a.i./ha = 150 ml/ha, 500 to 750 L water/ha, waiting period 22 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read."
+    - generic_name: Indoxacarb 14.5% SC
+      application: foliar_spray
+      dose_per_acre: about 135 ml
+      dose_per_litre: 0.67 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 333 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: When the threshold is crossed, preferably in the evening when larvae feed. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 36
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Indoxacarb 14.50% SC, soybean, tobacco caterpillar (Spodoptera litura), 50 g a.i./ha = 333 ml/ha, 500 L water/ha, waiting period 36 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Evening timing is general practice, not from the CIB&RC list."
+    - generic_name: Emamectin benzoate 1.9% EC
+      application: foliar_spray
+      dose_per_acre: about 170 ml
+      dose_per_litre: 0.85 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 425 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 20
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Emamectin benzoate 1.90% EC, soybean, green semilooper, pod borer, girdle beetle and tobacco caterpillar, 8.08 g a.i./ha = 425 ml/ha, 500 L water/ha, waiting period 20 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read."
+  organic_ipm:
+    available: true
+    options:
+      - Collect and destroy egg masses and the groups of young caterpillars on leaves by hand, early in the morning.
+      - Sow castor as a trap crop around the field and remove the caterpillars that collect on it (NIPHM IPM package).
+      - "Spray Bacillus thuringiensis var. kurstaki (serotype H-39, 3b, strain Z-52) at 0.75 kg per hectare (about 300 g per acre) in 200 litres of water per acre when larvae are small (CIB&RC bio-insecticide list: soybean Spodoptera)."
+      - Install pheromone traps to watch moth arrival and conserve natural enemies.
+escalate:
+  when:
+    - More than 4 larvae per metre row at flowering, or the field is being stripped fast.
+    - Caterpillars are moving in large groups from a neighbouring field.
+    - The farmer is unsure which caterpillar it is, or a recent spray did not work.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
+    url: https://niphm.gov.in/IPMPackages/Soyabean.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Threshold 4 larvae per metre at flowering, castor trap crop, Bt, manual removal.
+  - title: CIB&RC Major Uses of Pesticides, Insecticides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+  - title: CIB&RC Major Uses of Pesticides, Bio-insecticides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/MUP%20%28bio%20insecticide%29%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+review:
+  status: draft
+  flags:
+    - "Insecticide resistance in Spodoptera litura is widely reported; agronomist to advise on rotation of modes of action."
+    - "Egg-mass and larval description is standard entomology wording, not copied from a single cited page."

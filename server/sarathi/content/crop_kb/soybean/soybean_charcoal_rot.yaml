@@ -1,0 +1,104 @@
+id: soybean_charcoal_rot
+crop: soybean
+category: disease
+kb_version: 1
+names:
+  hi: चारकोल रॉट
+  hi_aliases: [कोयला सड़न, चारकोल सड़न, जड़ व तना सड़न]
+  en: Charcoal rot
+  en_aliases: [Macrophomina root and stem rot, dry root rot]
+  scientific: Macrophomina phaseolina (Rhizoctonia bataticola)
+causal_agent: Soil- and seed-borne fungus. It is worst when the crop is stressed by heat or dry spells during flowering and pod filling.
+stages: [seedling, flowering, pod_fill]
+symptoms:
+  - Plants wilt and dry in scattered patches in mid to late season, often after a hot, dry spell. Dead leaves stay on the plant.
+  - The lower stem and top of the root turn silvery grey or ashy.
+  - If the bark is peeled or the stem is split near the base, many tiny black dots (like charcoal dust) show in the tissue.
+  - Roots are rotted and dry, and the plant pulls out easily.
+  - Seedlings can show dark sunken lesions at the soil line and die.
+look_alikes:
+  - problem_id: null
+    label: Collar rot (Sclerotium rolfsii)
+    how_to_tell_apart: White cottony threads and round mustard-seed-like tan or brown balls on the stem at the soil line, usually after wet weather in the first weeks, whereas charcoal rot shows tiny black dots inside a grey stem in hot dry weather.
+  - problem_id: soybean_stem_fly
+    label: Stem fly damage
+    how_to_tell_apart: Stem fly leaves a small hole near the base and a reddish-brown tunnel in the split stem, but no black dots.
+  - problem_id: soybean_girdle_beetle
+    label: Girdle beetle damage
+    how_to_tell_apart: Girdle beetle leaves two ring cuts on the stem or leaf stalk, and only the part above the ring wilts.
+  - problem_id: null
+    label: Drought wilting
+    how_to_tell_apart: Plants recover at night or after irrigation or rain and the root is firm and white inside.
+thresholds: null
+remedies:
+  chemical:
+    - generic_name: Carbendazim 12% + Mancozeb 63% WP
+      application: seed_treatment
+      dose_per_kg_seed: 3 g
+      dose_basis: CIB&RC seed-treatment row, 3 g per kg seed (2.25 g a.i.).
+      timing: Treat seed before sowing. This protects seedlings only. There is no spray that cures charcoal rot in a standing crop.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Carbendazim 12% + Mancozeb 63% WP, soybean seed treatment, collar rot / charcoal rot / seedling rot, 2.25 g a.i. = 3.0 g per kg seed."
+      verified: true
+      gaps: []
+      flags:
+        - "Registered for the pair, but efficacy of seed treatment against charcoal rot later in the season is limited (US extension sources); agronomist to confirm."
+    - generic_name: Carboxin 37.5% + Thiram 37.5% WS
+      application: seed_treatment
+      dose_per_kg_seed: 3 g
+      dose_basis: CIB&RC seed-treatment row, 3 g per kg seed (2.25 g a.i.); NIPHM gives the same 3 g per kg.
+      timing: Treat seed before sowing; make a slurry with about 10 ml water per kg seed and dry in shade.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Carboxin 37.5% + Thiram 37.5% WS, soybean seed treatment, collar rot / charcoal rot / other seedling diseases, 2.25 g a.i. = 3.0 g per kg seed, waiting period not required."
+      verified: true
+      gaps: []
+      flags: []
+  organic_ipm:
+    available: true
+    options:
+      - Seed treatment with Trichoderma viride at 8 to 10 g per kg seed together with the fungicide (ICAR Kharif Agro-Advisory 2025 for soybean), or alone if avoiding chemicals.
+      - Conserve soil moisture (broad bed and furrow or raised bed sowing, mulch) and give a protective irrigation in long dry spells, because stress makes the disease worse.
+      - Collect and destroy crop residue after harvest and do deep summer ploughing.
+      - Rotate with a non-host crop such as maize or sorghum, although the fungus survives in soil for a long time.
+      - "Choose varieties listed by the ICAR package as less affected: NRC 2, NRC 37, JS 71-05, JS 97-52, MACS 13, LSb 1."
+escalate:
+  when:
+    - Patches of dying plants are spreading, or more than about one in ten plants are affected.
+    - The farmer is unsure whether the problem is charcoal rot, collar rot or stem fly, because the action is different.
+    - It is before flowering and many seedlings are dying in a field that was not seed-treated.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
+    url: https://niphm.gov.in/IPMPackages/Soyabean.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Disease table (yield loss up to 77 percent, scouting mid to late flowering), seed treatment 3 g/kg, tolerant varieties.
+  - title: CIB&RC Major Uses of Pesticides, Fungicides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+  - title: ICAR Kharif Agro-Advisories for Farmers 2025
+    url: https://icar.org.in/sites/default/files/2025-10/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Carbendazim + mancozeb 3 g/kg with Trichoderma viride 8 to 10 g/kg seed for soybean.
+review:
+  status: draft
+  flags:
+    - "Symptom wording on microsclerotia and heat/drought stress is from university extension pages seen via search, not from an ICAR page; agronomist to confirm."
+    - "Trichoderma viride has no CIB&RC row for soybean charcoal rot in the lists read; it is cited from the ICAR advisory only."

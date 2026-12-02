@@ -1,0 +1,114 @@
+id: wheat_aphid
+crop: wheat
+category: pest
+kb_version: 1
+names:
+  hi: माहू
+  hi_aliases: [चेंपा, एफिड, माहो]
+  en: Wheat aphid
+  scientific: Sitobion avenae, S. miscanthi (also Rhopalosiphum padi)
+causal_agent: Small soft-bodied sap-sucking insects. They multiply fast in cold, cloudy weather and are worse in heavily fertilised, well-irrigated, lush crop.
+stages: [heading_flowering, grain_fill]
+symptoms:
+  - Clusters of small green (or dark) soft insects on the ear heads, flag leaf and young leaves, mostly after the ear emerges in Jan to March.
+  - Insects have a pair of small tubes (cornicles) at the rear and some have wings.
+  - Leaves yellow and curl; sticky honeydew and black sooty mould can form on leaves and ears.
+  - Heavy attack gives shrivelled, light grain; damage is worst in cloudy weather.
+look_alikes:
+  - problem_id: null
+    label: Thrips or other sucking bugs
+    how_to_tell_apart: Thrips are very thin and fast-moving, and aphids are plump, slow and in clusters.
+  - problem_id: wheat_yellow_rust
+    label: Rust (yellowing of leaves)
+    how_to_tell_apart: Rust gives powdery pustules; aphids give sticky leaves and visible insects.
+  - problem_id: null
+    label: Loose smut (ear damage)
+    how_to_tell_apart: Smut replaces the ear with black powder; aphids leave a normal ear covered with insects.
+thresholds: null
+remedies:
+  chemical:
+    - generic_name: Thiamethoxam 25% WG
+      application: foliar_spray
+      dose_per_acre: about 20 g
+      dose_per_litre: 0.1 g
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 50 g per hectare in 500 litres per hectare, divided by 2.471.
+      timing: At the first appearance of aphids, before heavy build-up. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 21
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Thiamethoxam 25% WG, wheat, aphid, 12.5 g a.i./ha = 50 g/ha, 500 L water/ha, waiting period 21 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read."
+    - generic_name: Beta-cyfluthrin 8.49% + Imidacloprid 19.81% OD
+      application: foliar_spray
+      dose_per_acre: about 160 ml
+      dose_per_litre: 0.8 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 400 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: At the first appearance of aphids. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 31
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Beta-cyfluthrin 8.49% + Imidacloprid 19.81% w/w OD, wheat, aphids, 36 + 84 g a.i./ha = 400 ml/ha, 500 L water/ha, waiting period 31 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read. Waiting period of 31 days is long for a spray at ear emergence; check against expected harvest."
+    - generic_name: Quinalphos 25% EC
+      application: foliar_spray
+      dose_per_acre: about 400 ml
+      dose_per_litre: 2 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 1000 ml per hectare in 500 to 1000 litres per hectare, divided by 2.471; NIPHM gives 400 ml in 200 to 400 litres per acre.
+      timing: At the first appearance of aphids.
+      phi_days: null
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Quinalphos 25% EC, wheat, aphid, 250 g a.i./ha = 1000 ml/ha, 500 to 1000 L water/ha, waiting period not stated."
+      verified: false
+      gaps: [phi_days]
+      flags:
+        - "Waiting period is blank in the CIB&RC row; do not recommend until the label or an agronomist supplies it."
+  organic_ipm:
+    available: true
+    options:
+      - Conserve natural enemies such as ladybird beetles, syrphid flies, lacewings and parasitic wasps (Aphidius); avoid early broad-spectrum sprays.
+      - Put up yellow sticky traps (about 4 to 5 per acre) to watch aphid numbers (NIPHM).
+      - Grow tall barrier crops such as maize or sorghum (or mustard) around the field to reduce aphid movement (NIPHM).
+      - Do not over-apply nitrogen, which makes the crop lush and attractive to aphids.
+      - Check the field weekly after ear emergence, especially in cloudy cold spells.
+escalate:
+  when:
+    - Aphids are on most ear heads and the crop is still at flowering or milk stage.
+    - Honeydew and sooty mould are widespread and weather is cloudy.
+    - The farmer is unsure about the waiting period before harvest for the product they hold.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Wheat
+    url: https://niphm.gov.in/IPMPackages/Wheat.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Aphid damage, natural enemies, sticky traps, barrier crops, quinalphos 400 ml per acre.
+  - title: CIB&RC Major Uses of Pesticides, Insecticides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+review:
+  status: draft
+  flags:
+    - "No economic threshold for wheat aphid was found in the sources read; agronomist to supply one (ICAR-IIWBR)."
+    - "Imidacloprid, dimethoate and other aphid options used locally were not found as wheat aphid rows in the CIB&RC insecticide list read."
