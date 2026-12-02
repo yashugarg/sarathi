@@ -7,11 +7,11 @@
 - `flutterfire configure`;
 - `make deploy` (`infra/deploy.sh`: Cloud Build as the `cloud-build` SA, then `gcloud run deploy --image`), shipping ticket 01's server.
 
-**Blocked by:** 01. The Vertex smoke criterion also needs Part A12 (Gemini billing); the budget needs A13's billing-account access, or a budget made by hand.
+**Blocked by:** 01 (done). The Vertex smoke criterion waits on Part A12 (Gemini billing); the budget is made by hand by the billing owner (A13).
 
 **Status:** in-progress (two criteria wait on humans: A12 billing for the Vertex smoke, and the hand-made budget)
 
-**Owns:** `infra/terraform/`, `infra/setup.sh`, `infra/deploy.sh`, the `deploy` target in `Makefile`
+**Owns:** `infra/terraform/`, `infra/{setup,deploy,smoke}.sh`, `firebase.json`, `.firebaserc`, the `deploy` target in `Makefile`
 
 **Refs:** HLD §4, §17; `infra/CLAUDE.md`
 

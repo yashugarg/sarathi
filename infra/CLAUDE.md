@@ -7,3 +7,11 @@ Terraform (single `demo` environment, state in `gs://<project>-tfstate`), Fireba
 - **Cloud Run image is owned by deploys:** `lifecycle { ignore_changes = [template[0].containers[0].image] }`. Deploy with `make deploy`.
 - **Region is `us-central1`** for compute, AI, storage and Firestore (ADR-0006). Scheduler time zone is `Asia/Kolkata`.
 - **Firestore rules:** clients read only their own `farmers/{farmer_id}` tree (by the `farmer_id` custom claim) plus shared price data, and write nothing. Storage rules allow writes to `uploads/{farmer_id}/` only, images ≤ 1 MB. Rules tests run in the emulator.
+
+## Current setup (30 Nov)
+
+- **Deploys:** `make deploy` → `infra/deploy.sh`. Cloud Build runs as the `cloud-build` service account with bucket `sarathi-516213-build`, because the default compute account has no roles here. The image is tagged with the git SHA, then `gcloud run deploy --image`, then a `/health` check. Cloud Run reserves paths ending in `z`, so it is `/health`, not `/healthz`.
+- **Env and secrets on Cloud Run** come from `terraform.tfvars`: plain values in `app_env`, Secret Manager refs in `secret_env`. Add a secret to `secret_env` only once it has a version, or the revision fails to start.
+- **Scheduler jobs** stay paused (`jobs_paused = true`) until `/internal/jobs/*` exists.
+- **`infra/smoke.sh`** calls Vertex and reads a secret as `sarathi-api`. The `developers` list may impersonate that account.
+- **Firebase CLI config** is `firebase.json` and `.firebaserc` at the repo root. Rules and indexes deploy with `firebase deploy --only firestore,storage`.

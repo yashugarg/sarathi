@@ -38,3 +38,9 @@ Register a tool with one line in its agent's `tools.py`. Each agent package hold
 - `tests/integration/` needs `make emulators`.
 - Mark real-model tests with `@pytest.mark.live`; they are skipped unless `-m live` is passed.
 - Golden ledger cases use literals taken from PRD examples (e.g. Ramu ₹500 peshgi → balance), never recomputed.
+
+## Scaffold notes
+
+- The health route is `GET /health`. Cloud Run's front end swallows paths ending in `z`.
+- Each field in `settings.py` maps to an upper-case env var with the same name (`LIVE_MODEL`, `SERVICE_URL`, …). Cloud Run sets these from `infra/terraform/terraform.tfvars`, so a new setting needs a matching entry there.
+- import-linter reduces external packages to their root (`google`), so "only `voice/` imports `google.adk`/`google.genai`" can't be a contract while `store/` uses `google.cloud`. Treat it as a review rule. Tighten it with a `forbidden` contract on `google.adk` once `voice/` lands.

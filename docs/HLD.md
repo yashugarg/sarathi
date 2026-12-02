@@ -875,10 +875,10 @@ Measure in the day-1 spike; the India ↔ us-central1 round trip is the fixed co
 | Cloud Run `sarathi-api` | us-central1. **Min instances 0 while developing, 1 from 5 Dec** (no cold start on stage), max 3. Request timeout **3600 s** (WS lifetime), session affinity on, concurrency 20, 1 vCPU / 1 GiB, CPU always allocated |
 | Build and deploy        | `make deploy` → `infra/deploy.sh`: `gcloud builds submit server/` as the `cloud-build` SA, then `gcloud run deploy sarathi-api --image`. Tag each demo build. Roll back with `gcloud run services update-traffic --to-revisions` |
 | Config                  | Env: `LIVE_MODEL`, `LIVE_VOICE`, `DIAG_MODEL`, `TTS_VOICE`, `MANDI_SOURCE=live\|snapshot`, `DEMO_FARMER_ID`, `TZ=Asia/Kolkata`. Secrets from Secret Manager                |
-| Scheduler               | `mandi-ingest` (15 5 \* \* \* and 30 20 \* \* \* IST), `briefing` (55 5 \* \* \* IST), with OIDC to the service                                                           |
+| Scheduler               | `mandi-ingest` (15 5 \* \* \* and 30 20 \* \* \* IST), `briefing` (55 5 \* \* \* IST), with OIDC to the service. Created paused (`jobs_paused` in Terraform) until their endpoints ship (tickets 11, 16) |
 | App build               | `flutter build apk --release --flavor demo` → Firebase App Distribution to 2 demo phones. The flavour points at the prod API. A `dev` flavour points at a local server through `adb reverse` |
 | CI (GitHub Actions)     | Server: ruff, pytest (domain golden tests, tool contract tests against `protocol/fixtures`), import-linter. App: `flutter analyze`, `flutter test`, APK build artefact. Deploy stays manual for demo week |
-| Local dev               | `make dev`: uvicorn with Firestore and Storage emulators and real Vertex (dev SA). The app's dev flavour points at the laptop. A Python CLI client (`server/tools/live_cli.py`) streams laptop mic audio to the WS to test the server without the app |
+| Local dev               | `make dev`: uvicorn against the Auth, Firestore and Storage emulators (`make emulators`; ports 9099, 8081, 9199) and real Vertex (impersonating `sarathi-api`). The app's dev flavour points at the laptop. A Python CLI client (`server/tools/live_cli.py`) streams laptop mic audio to the WS to test the server without the app |
 
 ### 17.1 Observability and cost (NF-21, at demo level)
 
@@ -954,7 +954,7 @@ Defaults are applied in this doc. Only the first five need an answer soon.
 
 ## 21. Verify on day 1
 
-1. The Vertex `gemini-3.8-live` model is accessible in us-central1 from our project. ADK `run_live` works with it: function tools, transcription, resumption, compression.
+1. The Vertex `gemini-3.8-live` model is accessible in us-central1 from our project (*30 Nov: listed in the us-central1 publisher catalogue, together with `gemini-3.8-flash`; calls wait on billing, Plan A12*). ADK `run_live` works with it: function tools, transcription, resumption, compression.
 2. The ADK event that marks a completed user turn, needed for the confirm gate (§9.2).
 3. Whether hold-to-talk works: disabling automatic VAD plus `activity_start/end` through ADK's `LiveRequestQueue`.
 4. Flutter PCM streaming playback with instant flush, plus AEC on the demo phones.

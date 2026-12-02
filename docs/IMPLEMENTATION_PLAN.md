@@ -210,6 +210,8 @@ flowchart LR
 
 ### C.3 Waves (target dates)
 
+**Status 2 Dec:** 01 ✅ done, 02 ✅ (emulator check left), 08 ✅ (smoke waits on A12). Wave 0–1 work is about two days behind. The frontier is **03★**, **04**, **06**, **15a** and **23a**. Keep wave 3's exit check on 3 Dec by running 04, 06, 15a and 23a in parallel with 03.
+
 | Wave | Dates            | Tickets (parallel within a wave)                                                       | Exit check                                                                                    |
 | ---- | ---------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | 0    | 29 Nov           | Part A; **01**, **02**; start **15a**, **23a**                                         | `make test` green on empty server; `flutter run` shows a blank app on the emulator             |
@@ -231,7 +233,7 @@ flowchart LR
 | 05  | Ledger core                                  | 04               | `server/sarathi/domain/{ledger,workers}.py`                   |
 | 06  | Price analytics and briefing text            | 01               | `server/sarathi/domain/{prices,briefing}.py`                  |
 | 07  | Store, rules and demo seed                   | 03, 05           | `server/sarathi/store/`, `server/sarathi/admin/`, `seed/`, `infra/*.rules`, `infra/firestore.indexes.json` |
-| 08  | Infra and deploy ★                           | 01 (+ Part A)    | `infra/terraform/`, `infra/*.sh`, `server/Dockerfile`         |
+| 08  | Infra and deploy ★                           | 01 (+ Part A)    | `infra/terraform/`, `infra/*.sh`, `firebase.json`             |
 | 09  | Voice gateway and spike ★                    | 03, 08           | `server/sarathi/{gateway,voice}/`, `server/tools/live_cli.py` |
 | 10  | Coordinator and confirm gate                 | 07, 09           | `server/sarathi/coordinator/`                                 |
 | 11  | Mandi ingest and backfill                    | 06, 07           | `server/sarathi/integrations/agmarknet.py`, `server/sarathi/jobs/mandi_*`, `server/sarathi/content/mandis_mp.yaml`, `seed/mandi_snapshot/` |
