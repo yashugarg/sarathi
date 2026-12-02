@@ -1,0 +1,119 @@
+# Roundup, navigation and out-of-scope evals. Same case fields as hisaab_utterances.yaml.
+# `expect: no_tool` means the model answers politely in words and calls no Tool.
+# Screen ids are snake_case of the HLD §6.3 screens; only price_analysis is spelled out in the HLD.
+
+- id: r01
+  utterance: "आज का हाल बताओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [roundup]
+  expect: tool
+  tool: get_daily_roundup
+  args: {}
+
+- id: r02
+  utterance: "आज क्या क्या हुआ, सब बताओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [roundup]
+  expect: tool
+  tool: get_daily_roundup
+  args: {}
+
+- id: r03
+  utterance: "what's the update for today"
+  context: demo_ramesh
+  locale: en
+  tags: [english, roundup]
+  expect: tool
+  tool: get_daily_roundup
+  args: {}
+
+- id: r04
+  utterance: "सोयाबीन का भाव स्क्रीन पर दिखाओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [navigation]
+  expect: tool
+  tool: open_screen
+  args: { screen: price_analysis, params: { crop: soybean } }
+
+- id: r05
+  utterance: "रामू का खाता खोलो"
+  context: demo_ramesh
+  locale: hi
+  tags: [navigation]
+  expect: tool
+  tool: open_screen
+  args: { screen: worker_ledger, params: { party: "रामू" } }
+
+- id: r06
+  utterance: "खेती का हिसाब वाली स्क्रीन खोलो"
+  context: demo_ramesh
+  locale: hi
+  tags: [navigation]
+  expect: tool
+  tool: open_screen
+  args: { screen: farm_books }
+
+- id: r07
+  utterance: "आज की ब्रीफिंग फिर से सुनाओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [navigation]
+  expect: tool
+  tool: open_screen
+  args: { screen: briefing_player }
+
+- id: r08
+  utterance: "open the farm books"
+  context: demo_ramesh
+  locale: en
+  tags: [english, navigation]
+  expect: tool
+  tool: open_screen
+  args: { screen: farm_books }
+
+- id: r09
+  utterance: "वो वाली स्क्रीन खोलो"
+  context: demo_ramesh
+  locale: hi
+  tags: [navigation, missing_screen]
+  expect: clarify
+  missing: [screen]
+
+- id: r10
+  utterance: "पत्ते पीले हो रहे हैं, क्या करूँ"
+  context: demo_ramesh
+  locale: hi
+  tags: [crop_doctor, missing_photo]
+  expect: clarify
+  missing: [photo]
+
+- id: r11
+  utterance: "कल बारिश होगी क्या"
+  context: demo_ramesh
+  locale: hi
+  tags: [out_of_scope]
+  expect: no_tool
+
+- id: r12
+  utterance: "PM किसान की किस्त कब आएगी"
+  context: demo_ramesh
+  locale: hi
+  tags: [out_of_scope]
+  expect: no_tool
+
+- id: r13
+  utterance: "एक चुटकुला सुनाओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [out_of_scope]
+  expect: no_tool
+
+- id: r14
+  utterance: "मुझे कौन सा शेयर खरीदना चाहिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [out_of_scope]
+  expect: no_tool
