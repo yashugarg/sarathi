@@ -1,0 +1,47 @@
+# Briefing and Insight templates (AD-10): facts in, sentence out, no model involved.
+# Information only: never wording that tells the farmer to sell or hold (M-9).
+greeting: "सुप्रभात {name} जी।"
+sentence: "{text}।"
+insight_line: "{trend}, {compare}"
+
+price:
+  today_multi: "{crop} का भाव ₹{price}, {mandi} सबसे ऊपर।"
+  today_single: "{mandi} में {crop} का भाव ₹{price}।"
+  yesterday_multi: "कल का भाव: {crop} ₹{price}, {mandi} सबसे ऊपर।"
+  yesterday_single: "कल का भाव: {mandi} में {crop} ₹{price}।"
+  older: "{crop} का आख़िरी भाव {date} का है, {mandi} में ₹{price}।"
+  missing: "{crop} का भाव अभी नहीं मिला।"
+
+trend:
+  up: "{crop} {period} में {pct}% ऊपर"
+  down: "{crop} {period} में {pct}% नीचे"
+  flat: "{crop} {period} में लगभग उतना ही"
+
+period:
+  "7": "एक हफ़्ते"
+  "30": "एक महीने"
+  "90": "तीन महीने"
+
+day:
+  today: "आज"
+  yesterday: "कल"
+  older: "{date} को"
+
+compare:
+  ahead_now: "{day} {best} {second} से ₹{gap} ज़्यादा"
+  ahead_past: "{day} {best} {second} से ₹{gap} ज़्यादा"
+  tie_now: "{day} {best} और {second} का भाव बराबर"
+  tie_past: "{day} {best} और {second} का भाव बराबर"
+  single_now: "{day} {best} में ₹{price}"
+  single_past: "{day} {best} में ₹{price}"
+
+date: "{day} {month}"
+months:
+  [जनवरी, फ़रवरी, मार्च, अप्रैल, मई, जून, जुलाई, अगस्त, सितंबर, अक्टूबर, नवंबर, दिसंबर]
+
+due:
+  farmer_owes: "{party} को ₹{amount} देना बाक़ी है।"
+  owed_to_farmer: "{party} से ₹{amount} लेना बाक़ी है।"
+
+follow_up:
+  photo: "{plot} की फ़ोटो भेजनी है।"

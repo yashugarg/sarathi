@@ -1,0 +1,47 @@
+# Briefing and Insight templates (AD-10): facts in, sentence out, no model involved.
+# Information only: never wording that tells the farmer to act on a price (M-9).
+greeting: "Good morning, {name}."
+sentence: "{text}."
+insight_line: "{trend}, {compare}"
+
+price:
+  today_multi: "{crop} is ₹{price}, highest at {mandi}."
+  today_single: "{crop} is ₹{price} at {mandi}."
+  yesterday_multi: "Yesterday's price: {crop} ₹{price}, highest at {mandi}."
+  yesterday_single: "Yesterday's price: {crop} ₹{price} at {mandi}."
+  older: "The last {crop} price was on {date}: ₹{price} at {mandi}."
+  missing: "No {crop} price is available yet."
+
+trend:
+  up: "{crop} up {pct}% {period}"
+  down: "{crop} down {pct}% {period}"
+  flat: "{crop} about the same {period}"
+
+period:
+  "7": "in a week"
+  "30": "in a month"
+  "90": "in 3 months"
+
+day:
+  today: "today"
+  yesterday: "yesterday"
+  older: "on {date}"
+
+compare:
+  ahead_now: "{day} {best} is ₹{gap} above {second}"
+  ahead_past: "{day} {best} was ₹{gap} above {second}"
+  tie_now: "{day} {best} and {second} are level"
+  tie_past: "{day} {best} and {second} were level"
+  single_now: "{day} {best} is ₹{price}"
+  single_past: "{day} {best} was ₹{price}"
+
+date: "{day} {month}"
+months:
+  [January, February, March, April, May, June, July, August, September, October, November, December]
+
+due:
+  farmer_owes: "You owe {party} ₹{amount}."
+  owed_to_farmer: "{party} owes you ₹{amount}."
+
+follow_up:
+  photo: "Photo pending for {plot}."

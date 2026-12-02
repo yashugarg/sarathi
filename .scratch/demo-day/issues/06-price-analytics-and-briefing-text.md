@@ -13,13 +13,24 @@ Also the Briefing text renderer: facts + locale → template from `sarathi/i18n/
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Owns:** `server/sarathi/domain/prices.py`, `server/sarathi/domain/briefing.py`, `server/sarathi/i18n/*/briefing.yaml`, their tests
 
 **Refs:** PRD M-1, M-2, M-3, M-6, M-9, H-21, P-1; HLD §10.2, §13
 
-- [ ] Golden series fixtures (hand-written, with gaps and missing days) → expected % change, high/low and direction literals
-- [ ] Ranking ties are stable; Stale price returns the last known date
-- [ ] Insight and Briefing strings match approved literals for 3 scenarios each, in both `hi` and `en`, including "कल का भाव" when the data is from yesterday
-- [ ] Phrasing gives information only, never "sell now" (M-9), and a test asserts no banned phrases
+- [x] Golden series fixtures (hand-written, with gaps and missing days) → expected % change, high/low and direction literals
+- [x] Ranking ties are stable; Stale price returns the last known date
+- [x] Insight and Briefing strings match approved literals for 3 scenarios each, in both `hi` and `en`, including "कल का भाव" when the data is from yesterday
+- [x] Phrasing gives information only, never "sell now" (M-9), and a test asserts no banned phrases
+
+## Comments
+
+Built `domain/prices.py` (price_today, trend 7/30/90, rank_mandis, check_sale, insight_facts) and `domain/briefing.py` (render_insight, render_briefing, load_templates) with `hi`/`en` `briefing.yaml`. 50 unit tests, 100% coverage on both modules; lint, import-linter and `make test` green.
+
+Decisions for a human to check:
+- Prices are integer paise per quintal. A move under 1% reads as `flat` (M-2 gives no threshold). Spoken % is the one-decimal value rounded to a whole number.
+- `check_sale` returns None when the mandi has no report on that exact day (no nearby-day fallback). HLD sketched a (crop, mandi, date) signature; the pure version takes the series.
+- `briefing.load_templates` reads the packaged YAML via importlib.resources, so `domain/` depends on PyYAML (added to pyproject). Callers pass names already localised (crop, mandi, party, plot); the briefing reads at most 2 dues and 2 follow-ups.
+- Ranking mixes dates if mandis last reported on different days; the briefing headlines the best price with its own date.
+- Hindi phrasing (e.g. "रामू को ₹2,400 देना बाक़ी है", "कल का भाव: ...") is mine and needs a native-speaker pass.
