@@ -1,6 +1,9 @@
 """get_daily_roundup through the Tool registry, against fake summary_today providers (V-6)."""
 
+import json
 from pathlib import Path
+
+import jsonschema
 
 from sarathi.coordinator.gate import ConfirmGate
 from sarathi.coordinator.registry import Agent, ToolContext, ToolRegistry
@@ -88,3 +91,10 @@ async def test_price_change_is_left_out_when_there_is_no_earlier_report():
         "best_mandi": INDORE.model_dump(),
         "modal_paise": 485000,
     }
+
+
+async def test_roundup_card_validates_against_the_protocol_schema():
+    schema = json.loads((Path(__file__).parents[4] / "protocol/cards.schema.json").read_text())
+    for agents in (fake_agents(), [Agent("mandi", Path(__file__), summary_today=first_report)], []):
+        card = (await call(agents)).card
+        jsonschema.validate(card.payload, {"$ref": "#/$defs/roundup", "$defs": schema["$defs"]})

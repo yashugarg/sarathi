@@ -37,7 +37,7 @@ class Env:
         self.store = store
         self.now = now
         agents = fake_agents()
-        deps = BriefingDeps(
+        self.deps = deps = BriefingDeps(
             store, lambda: agents, self.tts, self.audio, self.push, Verifier(), lambda: self.now
         )
         self.app = create_app(briefing=deps)
@@ -132,3 +132,26 @@ async def test_briefing_card_validates_against_the_protocol_schema(env):
     ]
     schema = json.loads((Path(__file__).parents[4] / "protocol/cards.schema.json").read_text())
     jsonschema.validate(card, {"$ref": "#/$defs/briefing", "$defs": schema["$defs"]})
+
+
+class BrokenTts:
+    async def synthesize(self, text, locale):
+        raise RuntimeError("tts quota")
+
+
+class BrokenAudio:
+    async def put(self, path, data):
+        raise RuntimeError("bucket gone")
+
+
+@pytest.mark.parametrize("broken", ["tts", "audio"])
+async def test_tts_or_storage_failure_degrades_to_a_text_only_briefing(env, broken):
+    if broken == "tts":
+        env.deps.tts = BrokenTts()
+    else:
+        env.deps.audio = BrokenAudio()
+    assert env.client.post("/internal/jobs/briefing").json() == {"farmers": ["demo_ramesh"]}
+    b = await env.store.get_briefing("demo_ramesh", "2026-12-03")
+    assert b.text == BRIEFING_HI and b.audio_path is None
+    assert len(await env.store.list_feed("demo_ramesh")) == 1
+    assert len(env.push.notifications) == 1
