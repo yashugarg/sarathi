@@ -55,8 +55,12 @@ async def generate_briefing(deps: BriefingDeps, farmer: Farmer, *, push: bool = 
     roundup = await build_roundup(deps.store, farmer, now, deps.agents(), locale)
     speak = roundup.speak(greeting=True)
     day = now.date().isoformat()
-    path = audio_path(farmer.id, day)
-    await deps.audio.put(path, await deps.tts.synthesize(speak, locale))
+    path: str | None = audio_path(farmer.id, day)
+    try:
+        await deps.audio.put(path, await deps.tts.synthesize(speak, locale))
+    except Exception:  # NF-8: the farmer still gets the text; the app plays no audio
+        log.exception("briefing audio failed", extra={"farmer": farmer.id, "date": day})
+        path = None
     briefing = Briefing(
         date=now.date(),
         facts=roundup.share(),
