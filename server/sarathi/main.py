@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
-from sarathi.agents.hisaab.routes import build_router as hisaab_routes
 from sarathi.admin.routes import router as admin_router
+from sarathi.agents.hisaab.routes import build_router as hisaab_routes
 from sarathi.coordinator.coordinator import Coordinator
 from sarathi.gateway.live import LiveDeps, build_live_router
 from sarathi.integrations.fcm import FcmPush

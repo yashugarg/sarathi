@@ -7,7 +7,7 @@ from sarathi.agents import hisaab
 from sarathi.coordinator.coordinator import Coordinator, Timing
 from sarathi.gateway.live import LiveDeps
 from sarathi.main import create_app
-from sarathi.voice import Caption, ToolCall
+from sarathi.voice import Caption, ToolCall, TurnComplete
 from sarathi.voice.fake import FakeVoiceProvider
 from tests.unit.agents.hisaab.support import FARMER, seeded_store
 from tests.unit.coordinator.support import Clock, FakeVerifier
@@ -43,6 +43,9 @@ def recv(ws, n):
     return [ws.receive_json() for _ in range(n)]
 
 
+READBACK = [Caption("sarathi", "रामू को चार सौ रुपये पेशगी, सही है?", True), TurnComplete()]
+
+
 def call(cid, name, **args):
     return ToolCall(cid, name, args)
 
@@ -65,10 +68,11 @@ async def test_draft_clarify_amend_amend_400_confirm_makes_one_entry_of_400(env)
         call("c2", "hisaab_amend", kind="labour_advance"),
         Caption("farmer", "नहीं, 400 था", True),
         call("c3", "hisaab_amend", amount_rupees=400),
+        *READBACK,
         Caption("farmer", "हाँ", True),
         call("c4", "hisaab_confirm"),
     ]
-    session, msgs = run(env, script, 3 + 3 + 1 + 3 + 1 + 3)
+    session, msgs = run(env, script, 3 + 3 + 1 + 3 + 2 + 1 + 3)
 
     results = {cid: r for cid, _, r in session.tool_results}
     assert results["c1"]["missing"] == ["kind"] and results["c1"]["speak"] == "पेशगी या मजदूरी?"
@@ -91,9 +95,10 @@ async def test_draft_clarify_amend_amend_400_confirm_makes_one_entry_of_400(env)
 async def test_confirm_without_any_farmer_turn_is_refused_with_haan_bolie(env):
     script = [
         call("c1", "hisaab_draft", kind="labour_advance", party="रामू", amount_rupees=400),
+        *READBACK,
         call("c2", "hisaab_confirm"),
     ]
-    session, _ = run(env, script, 3 + 2)
+    session, _ = run(env, script, 3 + 2 + 2)
     result = session.tool_results[1][2]
     assert result["status"] == "needs_farmer_yes"
     assert result["speak"] == "हाँ बोलिए या बटन दबाइए"
@@ -103,10 +108,11 @@ async def test_confirm_without_any_farmer_turn_is_refused_with_haan_bolie(env):
 async def test_confirm_after_nahin_is_refused(env):
     script = [
         call("c1", "hisaab_draft", kind="labour_advance", party="रामू", amount_rupees=400),
+        *READBACK,
         Caption("farmer", "नहीं", True),
         call("c2", "hisaab_confirm"),
     ]
-    session, _ = run(env, script, 3 + 1 + 2)
+    session, _ = run(env, script, 3 + 2 + 1 + 2)
     assert session.tool_results[1][2]["status"] == "rejected"
     assert await env.store.list_entries(FARMER) == []
 
