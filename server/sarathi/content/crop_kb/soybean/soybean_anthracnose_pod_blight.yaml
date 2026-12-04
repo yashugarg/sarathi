@@ -1,0 +1,113 @@
+id: soybean_anthracnose_pod_blight
+crop: soybean
+category: disease
+kb_version: 1
+names:
+  hi: एन्थ्रेक्नोज (फली झुलसा)
+  hi_aliases: [पत्ती व फली झुलसा, तना झुलसा, एंथ्रेक्नोज]
+  en: Anthracnose and pod blight
+  scientific: Colletotrichum truncatum (C. dematium f. sp. truncatum)
+causal_agent: Seed-borne and residue-borne fungus. It spreads in warm, humid, rainy weather and is worse in dense crops.
+stages: [seedling, vegetative, flowering, pod_fill]
+symptoms:
+  - Irregular dark brown to black blotches on stems, leaf stalks and pods.
+  - On older stems and pods, tiny black dots (some with fine spines) can be seen in the dead patches.
+  - Leaves may curl, yellow and drop early; the crop looks scorched in patches.
+  - Infected pods dry early and seeds are small, shrivelled, or mouldy.
+  - Seedlings from infected seed can have dark sunken spots and die.
+look_alikes:
+  - problem_id: null
+    label: Myrothecium leaf spot
+    how_to_tell_apart: Round spots with a dark edge and rings, with black and green spore clusters in the middle, mostly on leaves.
+  - problem_id: null
+    label: Rhizoctonia aerial blight
+    how_to_tell_apart: Water-soaked brown patches with spider-web-like threads and small brown balls on leaves, after continuous rain.
+  - problem_id: soybean_rust
+    label: Rust
+    how_to_tell_apart: Rust gives small raised pustules, mostly under leaves, that give off powdery spores when rubbed, and does not blacken stems and pods.
+thresholds: null
+remedies:
+  chemical:
+    - generic_name: Thiophanate-methyl 70% WP
+      application: foliar_spray
+      dose_per_acre: about 300 to 400 g
+      dose_per_litre: 1.5 to 2 g
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 750 to 1000 g per hectare in 500 litres per hectare, divided by 2.471.
+      timing: At the first signs of pod blight at flowering and pod stage in humid weather. Number of sprays and interval are not given in the CIB&RC list; follow the label.
+      phi_days: 23
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Thiophanate-methyl 70% WP, soybean, anthracnose (pod blight), 525 to 700 g a.i./ha = 750 to 1000 g/ha, 500 L water/ha, waiting period 23 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Spray interval and maximum number of sprays not stated in the sources read."
+    - generic_name: Tebuconazole 25.9% EC
+      application: foliar_spray
+      dose_per_acre: about 250 ml
+      dose_per_litre: 1.25 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 625 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: At the first signs of pod blight at flowering and pod stage. Interval is not given in the CIB&RC list; follow the label.
+      phi_days: 14
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Tebuconazole 25.9% EC, soybean, anthracnose (pod blight), 0.1563 kg a.i./ha = 0.625 L/ha, 500 L water/ha, waiting period 14 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Spray interval and maximum number of sprays not stated in the sources read."
+    - generic_name: Carboxin 37.5% + Thiram 37.5% WS
+      application: seed_treatment
+      dose_per_kg_seed: 3 g
+      dose_basis: NIPHM IPM package, 3 g per kg seed, for anthracnose and pod blight.
+      timing: Treat seed before sowing to reduce seed-borne infection.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: *ppe_standard
+      registration:
+        status: not_found
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "CIB&RC row for this product on soybean lists collar rot, charcoal rot and other seedling diseases; anthracnose is not named."
+      verified: false
+      gaps: []
+      flags:
+        - "Recommended for anthracnose by the NIPHM IPM package, but the CIB&RC row does not name anthracnose. Do not speak as a registered use until an agronomist confirms."
+  organic_ipm:
+    available: true
+    options:
+      - Use clean, healthy seed from a field that did not have pod blight, and treat the seed.
+      - Avoid very dense sowing and keep rows open so the crop dries quickly after rain.
+      - Collect and destroy crop residue after harvest, deep plough in summer, and rotate crops.
+      - Choose varieties listed by the ICAR package as less affected, for example JS 80-21, PK 472, Pusa 37, NRC 12.
+escalate:
+  when:
+    - Pods are blackening in many plants during rainy weather.
+    - Symptoms were already visible at flowering and are moving up the plant.
+    - The farmer cannot separate it from rust, Myrothecium or Rhizoctonia blight.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
+    url: https://niphm.gov.in/IPMPackages/Soyabean.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Disease table (yield loss 16 to 25 percent), seed treatment, tolerant varieties.
+  - title: CIB&RC Major Uses of Pesticides, Fungicides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+review:
+  status: draft
+  flags:
+    - "Symptom descriptions are standard plant pathology wording consistent with the NIPHM package disease list; no photo-level source was read. Agronomist to confirm."
+    - "Number of sprays and interval for thiophanate-methyl and tebuconazole unconfirmed."

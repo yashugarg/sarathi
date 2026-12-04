@@ -1,0 +1,97 @@
+id: wheat_brown_rust
+crop: wheat
+category: disease
+kb_version: 1
+names:
+  hi: भूरा रतुआ
+  hi_aliases: [पत्ती का रतुआ, भूरी गेरुई, लीफ रस्ट]
+  en: Brown rust
+  en_aliases: [Leaf rust]
+  scientific: Puccinia triticina (P. recondita f. sp. tritici)
+causal_agent: Fungus whose spores travel on wind. It likes warmer (about 20 to 25 degrees C), humid weather with dew or rain.
+stages: [tillering, jointing, booting, heading_flowering, grain_fill]
+symptoms:
+  - Small round to slightly oval orange-brown pustules, scattered on the upper surface of leaf blades.
+  - Pustules do not usually join up and are not in straight stripes; orange-brown powder rubs off on fingers.
+  - Leaf sheaths, glumes and awns can occasionally be infected.
+  - Heavy infection makes leaves yellow and dry early and shrivels grain; losses up to about 30 percent are reported.
+look_alikes:
+  - problem_id: wheat_yellow_rust
+    label: Yellow rust
+    how_to_tell_apart: Yellow rust pustules are bright yellow, in clear stripes, and appear in cooler weather.
+  - problem_id: wheat_black_rust
+    label: Black rust
+    how_to_tell_apart: Black rust pustules are bigger, dark reddish-brown to black, on stems and both sides of leaves, and tear the surface.
+  - problem_id: null
+    label: Leaf blight or spot blotch
+    how_to_tell_apart: Brown oval blotches with a yellow edge but no powdery spore dust.
+thresholds: Scout often from tillering. No numeric threshold is given in the sources read.
+remedies:
+  chemical:
+    - generic_name: Propiconazole 25% EC
+      application: foliar_spray
+      dose_per_acre: about 200 ml
+      dose_per_litre: 0.67 ml
+      water_per_acre: 300 litres
+      dose_basis: CIB&RC 500 ml per hectare in 750 litres per hectare, divided by 2.471. NIPHM gives 200 ml in 300 litres per acre.
+      timing: Spray when brown rust is confirmed in the field, before the ear head comes out. Second spray and interval are not given in the CIB&RC list; follow the label and local advice.
+      phi_days: 30
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Propiconazole 25% EC, wheat, leaf rust / brown rust (Puccinia recondita f. sp. tritici), 125 g a.i./ha = 500 ml/ha, 750 L water/ha, waiting period 30 days."
+      verified: true
+      gaps: []
+      flags:
+        - "ICAR-IIWBR advisories quote 1 ml per litre; the per-litre figure depends on spray volume. Agronomist to confirm advisable spray volume."
+    - generic_name: Kresoxim-methyl 44.3% SC
+      application: foliar_spray
+      dose_per_acre: about 200 ml
+      dose_per_litre: 1 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 500 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: At first appearance of rust. Interval is not given in the CIB&RC list; follow the label.
+      phi_days: 34
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Kresoxim-methyl 44.3% SC, wheat, rust and leaf blight, 250 g a.i./ha = 500 ml/ha, 500 L water/ha, waiting period 34 days. The row names rust generally, not brown rust specifically."
+      verified: true
+      gaps: []
+      flags:
+        - "CIB&RC row says 'rust' without naming the species."
+  organic_ipm:
+    available: true
+    options:
+      - Grow rust-resistant varieties recommended for the zone and rotate varieties between years.
+      - Avoid excess nitrogen and waterlogging, and collect and destroy infected crop debris and volunteer wheat.
+      - Use mixed cropping and crop rotation (NIPHM wheat package, rust section).
+      - There is no proven organic spray for an active rust outbreak in the sources read.
+escalate:
+  when:
+    - Orange-brown pustules are on many plants or reach the flag leaf before or at ear emergence.
+    - The farmer cannot tell brown rust from yellow or black rust.
+    - Rust is confirmed late and the farmer is unsure about the waiting period before harvest.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Wheat
+    url: https://niphm.gov.in/IPMPackages/Wheat.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Brown rust symptoms and favourable conditions; propiconazole 200 ml in 300 litres per acre; cultural controls.
+  - title: CIB&RC Major Uses of Pesticides, Fungicides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+review:
+  status: draft
+  flags:
+    - "Mancozeb 75 WP and zineb 75 WP are also listed by CIB&RC for wheat brown and black rust, but the waiting period was not readable in the sources; left out."
+    - "Agronomist to confirm how many sprays are advisable in Malwa and whether the second spray interval should be stated."

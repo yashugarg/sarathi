@@ -1,0 +1,105 @@
+id: wheat_zinc_deficiency
+crop: wheat
+category: deficiency
+kb_version: 1
+names:
+  hi: जस्ते (ज़िंक) की कमी
+  hi_aliases: [जिंक की कमी, जस्ता की कमी]
+  en: Zinc deficiency
+  scientific: Zinc (Zn) nutrient deficiency
+causal_agent: Too little plant-available zinc in the soil. It is more common in sandy, alkaline or calcareous soils, soils high in phosphate, and fields cropped for many years without zinc.
+stages: [germination, tillering, jointing]
+symptoms:
+  - Pale yellow or whitish bands between the veins on young and middle leaves, while the veins stay green.
+  - Whitish-brown dead spots on middle-aged leaves that join up; in bad cases the middle of the leaf collapses and looks scorched.
+  - Plants are short with small leaves and few tillers.
+  - Symptoms appear in patches or uneven areas of the field, not on every plant at once.
+  - Weak stems that lodge, and delayed maturity in severe cases.
+look_alikes:
+  - problem_id: null
+    label: Nitrogen deficiency
+    how_to_tell_apart: Yellowing starts on the oldest (lower) leaves and is even along the whole leaf, with no bands or dead spots.
+  - problem_id: null
+    label: Iron or sulphur deficiency
+    how_to_tell_apart: Yellowing is on the youngest leaves; sulphur gives an even pale yellow, iron gives stripes only in young leaves, and neither gives dead spots.
+  - problem_id: wheat_yellow_rust
+    label: Yellow rust
+    how_to_tell_apart: Rust gives powdery yellow pustules in lines that rub off on fingers; zinc deficiency leaves nothing on the fingers.
+  - problem_id: null
+    label: Waterlogging or frost damage
+    how_to_tell_apart: Damage follows low spots in the field or a cold night, and usually affects the whole plant.
+thresholds: null
+remedies:
+  chemical:
+    - generic_name: Zinc sulphate heptahydrate (21% Zn), soil application
+      application: soil_application
+      dose_per_acre: about 10 kg
+      dose_basis: 25 kg per hectare from ICAR-published field trials on wheat, divided by 2.471.
+      timing: Best applied as a basal dose at or before sowing, and mixed in the soil. In a standing crop with symptoms, a foliar spray is the quicker option.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: &ppe_fert
+        - Wear gloves and a dust mask when handling zinc sulphate, and wash hands after.
+        - Do not mix with other chemicals in the spray tank unless the label says so.
+        - Keep away from children, food and feed.
+      registration:
+        status: not_applicable
+        source_url: https://epubs.icar.org.in/index.php/IJAgS/article/view/106621
+        basis: "Plant nutrient, not a pesticide under the Insecticides Act. Rate 25 kg/ha ZnSO4.7H2O soil application seen in an Indian Journal of Agricultural Sciences trial summary (IARI, wheat)."
+      verified: false
+      gaps: []
+      flags:
+        - "The 25 kg per hectare soil rate was seen in search-result summaries of ICAR journal trials, not read in a full ICAR-IIWBR or state package-of-practice document. Agronomist to confirm the recommended soil dose for Malwa soils, and whether a soil test is needed first."
+        - "Residual effect lasts for a few crops; repeat only after a soil test."
+    - generic_name: Zinc sulphate heptahydrate (21% Zn), foliar spray
+      application: foliar_spray
+      dose_per_acre: about 1 kg
+      dose_per_litre: 5 g
+      water_per_acre: 200 litres
+      dose_basis: 0.5 percent solution (5 g per litre) as used in ICAR-published trials; 5 g x 200 litres = 1 kg per acre.
+      timing: Spray at the first sign of deficiency in the standing crop, in the early morning or evening. A second spray can be used if symptoms continue; interval not confirmed.
+      phi_days: null
+      ppe: *ppe_fert
+      registration:
+        status: not_applicable
+        source_url: https://epubs.icar.org.in/index.php/IJAgS/article/view/108569
+        basis: "Plant nutrient, not a pesticide under the Insecticides Act. 0.5% ZnSO4.7H2O foliar spray seen in Indian Journal of Agricultural Sciences trial summaries (wheat, at anthesis)."
+      verified: false
+      gaps: [phi_days]
+      flags:
+        - "Concentration and timing seen only in search summaries of ICAR trials. Some extension advice adds lime (about 0.25 percent) to avoid leaf burn; not confirmed here. Agronomist to confirm."
+        - "Waiting period is not defined for a fertiliser; no source was read that gives one."
+  organic_ipm:
+    available: true
+    options:
+      - Apply well-rotted farmyard manure or compost, which improves zinc availability.
+      - Avoid over-use of phosphate fertiliser and avoid heavy lime or alkaline irrigation where possible.
+      - Get a soil test (Soil Health Card or KVK lab) before the next season to learn if zinc is low.
+      - Rotate with crops that respond to zinc and keep the field levelled to avoid patchy growth.
+escalate:
+  when:
+    - Symptoms cover large areas, or plants are dying rather than just pale.
+    - The farmer cannot tell zinc deficiency from other deficiencies or disease.
+    - No soil test has been done and the farmer wants to decide on zinc for next season.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Wheat
+    url: https://niphm.gov.in/IPMPackages/Wheat.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Zinc deficiency symptoms in wheat (nutrient deficiency section); foliar micronutrient applied when symptoms are observed.
+  - title: Indian Journal of Agricultural Sciences (ICAR), wheat zinc soil and foliar application trial
+    url: https://epubs.icar.org.in/index.php/IJAgS/article/view/106621
+    kind: primary
+    accessed: 2026-12-03
+    note: Seen via search summary only; soil application of ZnSO4.7H2O at 25 kg per hectare.
+  - title: Indian Journal of Agricultural Sciences (ICAR), wheat zinc foliar and soil trial
+    url: https://epubs.icar.org.in/index.php/IJAgS/article/view/108569
+    kind: primary
+    accessed: 2026-12-03
+    note: Seen via search summary only; 0.5 percent foliar spray at anthesis.
+review:
+  status: draft
+  flags:
+    - "This is the entry least backed by a full primary document. The doses came from search summaries of ICAR journal trials; ICAR-IIWBR and the Madhya Pradesh package of practice were not read. Agronomist review is essential."
+    - "Hindi names are descriptive; confirm what farmers in Malwa actually call this."

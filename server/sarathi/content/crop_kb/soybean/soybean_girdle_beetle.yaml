@@ -1,0 +1,135 @@
+id: soybean_girdle_beetle
+crop: soybean
+category: pest
+kb_version: 1
+names:
+  hi: गर्डल बीटल
+  hi_aliases: [तना छेदक भृंग, चक्र भृंग, गर्डल भृंग]
+  en: Girdle beetle
+  scientific: Obereopsis brevis
+causal_agent: A long-horned beetle. The adult cuts two parallel rings round the stem or leaf stalk and lays an egg between them. The grub then tunnels inside.
+stages: [vegetative, flowering]
+symptoms:
+  - Two close, parallel ring cuts (girdles) round a branch, leaf stalk or the main stem.
+  - The leaf, branch or top of the plant above the ring wilts, droops and dries.
+  - If the ring is low on the main stem, the whole plant above it dies.
+  - Splitting the stem below the ring shows a grub tunnel, and the stem may break.
+  - Dried drooping leaves appear in rows or patches, usually starting about a month after sowing and into flowering.
+look_alikes:
+  - problem_id: soybean_stem_fly
+    label: Stem fly
+    how_to_tell_apart: Stem fly has no ring cut; look for a small hole near the stem base and a reddish-brown tunnel in the split stem.
+  - problem_id: soybean_charcoal_rot
+    label: Charcoal rot
+    how_to_tell_apart: No ring cut; roots and lower stem turn grey with tiny black dots, plants pull out easily.
+  - problem_id: null
+    label: Drought or waterlogging wilt
+    how_to_tell_apart: Whole field wilts evenly and recovers, and no ring cuts are found.
+thresholds: Spray only when about 10 percent of plants show infestation at flowering (NIPHM economic threshold). If infestation first appears close to crop maturity, no spray is needed.
+remedies:
+  chemical:
+    - generic_name: Chlorantraniliprole 18.5% SC
+      application: foliar_spray
+      dose_per_acre: about 60 ml
+      dose_per_litre: 0.3 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 150 ml per hectare in 500 to 750 litres per hectare, divided by 2.471; per litre assumes 500 litres per hectare.
+      timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 22
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Chlorantraniliprole 18.50% SC, soybean, green semilooper / stem fly / girdle beetle / tobacco caterpillar, 30 g a.i./ha = 150 ml/ha, 500 to 750 L water/ha, waiting period 22 days. NIPHM also recommends 150 ml/ha."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read."
+    - generic_name: Thiacloprid 21.7% SC
+      application: foliar_spray
+      dose_per_acre: about 300 ml
+      dose_per_litre: 1.5 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 750 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 17
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Thiacloprid 21.70% SC, soybean, girdle beetle, 180 g a.i./ha = 750 ml/ha, 500 L water/ha, waiting period 17 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read."
+    - generic_name: Beta-cyfluthrin 8.49% + Imidacloprid 19.81% OD
+      application: foliar_spray
+      dose_per_acre: about 140 ml
+      dose_per_litre: 0.7 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 350 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 17
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Beta-cyfluthrin 8.49% + Imidacloprid 19.81% w/w OD, soybean, girdle beetle and semilooper, 31.5 + 73.5 g a.i./ha = 350 ml/ha, 500 L water/ha, waiting period 17 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read."
+    - generic_name: Thiamethoxam 30% FS
+      application: seed_treatment
+      dose_per_kg_seed: 6 ml
+      dose_basis: CIB&RC seed-treatment row (1.8 g a.i. per kg seed = 6 ml per kg seed) for stem fly, girdle beetle and whitefly.
+      timing: Treat seed just before sowing; it protects the early crop only.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Thiamethoxam 30% FS / WS, soybean, stem fly / girdle beetle / whitefly, 1.8 g a.i. per kg seed = 6 ml per kg seed."
+      verified: true
+      gaps: []
+      flags:
+        - "ICAR Kharif Agro-Advisory 2025 says 10 ml per kg seed for stem fly; CIB&RC says 6 ml. KB uses CIB&RC."
+  organic_ipm:
+    available: true
+    options:
+      - Pick and destroy girdled branches and plants early, below the lower ring, and destroy grubs inside (NIPHM IPM package).
+      - Sow dhaincha as a trap crop around the field (NIPHM).
+      - Sow on time and avoid very late sowing.
+      - "Choose varieties listed by the ICAR package as less affected: JS 71-05, NRC 7, JS 97-52, MAUS 32, Indira Soya 9."
+      - Conserve natural enemies such as spiders and predatory beetles by spraying only when the threshold is crossed.
+escalate:
+  when:
+    - More than about 10 in 100 plants show ring cuts at flowering.
+    - Ring cuts are on the main stem of many young plants.
+    - The farmer is unsure whether the wilting is girdle beetle, stem fly or root rot.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
+    url: https://niphm.gov.in/IPMPackages/Soyabean.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Threshold 10 percent infestation at flowering, trap crop, tolerant varieties, no spray when it appears near maturity.
+  - title: CIB&RC Major Uses of Pesticides, Insecticides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+  - title: ICAR Kharif Agro-Advisories for Farmers 2025
+    url: https://icar.org.in/sites/default/files/2025-10/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf
+    kind: primary
+    accessed: 2026-12-03
+review:
+  status: draft
+  flags:
+    - "NIPHM recommends triazophos 40 EC at 625 ml/ha for girdle beetle, but triazophos was not found in the CIB&RC list as on 30.09.2026. It is deliberately excluded. Agronomist to confirm its current status."
+    - "Profenofos 50 EC, ethion 50 EC, emamectin benzoate 1.9 EC and others are also listed for girdle beetle by CIB&RC and were left out only to keep the list short; agronomist may add."

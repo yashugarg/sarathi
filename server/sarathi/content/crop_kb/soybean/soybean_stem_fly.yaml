@@ -1,0 +1,119 @@
+id: soybean_stem_fly
+crop: soybean
+category: pest
+kb_version: 1
+names:
+  hi: तना मक्खी
+  hi_aliases: [स्टेम फ्लाई]
+  en: Soybean stem fly
+  scientific: Melanagromyza sojae
+causal_agent: A tiny black fly. The female lays eggs in young leaves. The maggot tunnels down the leaf stalk into the stem.
+stages: [seedling, vegetative]
+symptoms:
+  - Young plants wilt and the central shoot droops and dries ("dead heart"), often 10 to 15 days after emergence.
+  - A small hole near the base of the stem, and a swollen or cracked stem base.
+  - Splitting the stem lengthwise shows a reddish-brown or dark tunnel, sometimes with a small maggot or pupa.
+  - Many seedlings die in patches when attack is early; later attack gives weak plants that lodge and set few pods.
+  - Tiny punctures or mines can be seen on the first leaves.
+look_alikes:
+  - problem_id: soybean_girdle_beetle
+    label: Girdle beetle
+    how_to_tell_apart: Girdle beetle makes two clean ring cuts on the stem or leaf stalk, with the part above the ring wilting.
+  - problem_id: soybean_charcoal_rot
+    label: Charcoal rot and other root rots
+    how_to_tell_apart: Root and stem base are grey or rotten, with tiny black dots inside the stem, instead of a clean reddish tunnel.
+  - problem_id: null
+    label: Seedling damping-off or collar rot
+    how_to_tell_apart: Stem is soft and rotten at the soil line, often with white threads, rather than tunnelled.
+thresholds: null
+remedies:
+  chemical:
+    - generic_name: Thiamethoxam 30% FS
+      application: seed_treatment
+      dose_per_kg_seed: 6 ml
+      dose_basis: CIB&RC seed-treatment row (1.8 g a.i. per kg seed = 6 ml per kg seed) for soybean stem fly, girdle beetle and whitefly.
+      timing: Treat seed just before sowing; this is the main protection for the first weeks.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Thiamethoxam 30% FS / WS, soybean, stem fly / girdle beetle / whitefly, 1.8 g a.i. per kg seed = 6 ml per kg seed."
+      verified: true
+      gaps: []
+      flags:
+        - "ICAR Kharif Agro-Advisory 2025 and NIPHM say 10 ml per kg seed; CIB&RC says 6 ml. KB uses CIB&RC. Agronomist to reconcile."
+    - generic_name: Lambda-cyhalothrin 4.9% CS
+      application: foliar_spray
+      dose_per_acre: about 120 ml
+      dose_per_litre: 0.6 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 300 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: When stem fly damage is seen in young crop. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 31
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Lambda-cyhalothrin 4.90% CS, soybean, stem fly and semilooper, 15 g a.i./ha = 300 ml/ha, 500 L water/ha, waiting period 31 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read."
+    - generic_name: Chlorantraniliprole 47.85% SC
+      application: foliar_spray
+      dose_per_acre: about 20 ml
+      dose_per_litre: 0.1 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 50 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: When stem fly damage is seen in young crop. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 44
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Chlorantraniliprole 47.85% w/w SC, soybean, stem fly (Melanagromyza spp.) with girdle beetle, tobacco caterpillar, green semilooper, 30 g a.i./ha = 50 ml/ha, 500 L water/ha, waiting period 44 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Very low volume per acre; product strength differs from 18.5% SC, so the farmer must not mix up the two. Long 44-day waiting period."
+  organic_ipm:
+    available: true
+    options:
+      - Sow on time with the first good monsoon rain; late-sown crop suffers more stem fly.
+      - Pull out and destroy wilted seedlings with maggots or pupae in the stem, so they do not carry on to the rest of the crop.
+      - "Choose varieties the ICAR package lists as less affected: JS 335, PK 262, NRC 12, NRC 37, MACS 124, MAUS 2, MAUS 47."
+      - Conserve parasitic wasps and other natural enemies by avoiding unnecessary sprays.
+escalate:
+  when:
+    - Many seedlings are dying in the first two to three weeks after emergence.
+    - Stem damage is seen but the farmer cannot find the small hole or reddish tunnel and is unsure of the cause.
+    - Replanting is being considered because of seedling loss.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
+    url: https://niphm.gov.in/IPMPackages/Soyabean.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Major pest of national significance; less-affected varieties; seedling mortality guidance.
+  - title: CIB&RC Major Uses of Pesticides, Insecticides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+  - title: ICAR Kharif Agro-Advisories for Farmers 2025
+    url: https://icar.org.in/sites/default/files/2025-10/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Thiamethoxam 30 FS seed treatment for stem fly.
+review:
+  status: draft
+  flags:
+    - "No economic threshold for stem fly found in the sources read."
+    - "NIPHM says a spray at 10 to 15 days after germination may be used for heavy seedling mortality, but the product and dose in the extracted text are garbled (units given as litres per hectare); not used."
+    - "Symptom wording is standard entomology description, not copied from a single cited page."

@@ -1,0 +1,110 @@
+id: wheat_termite
+crop: wheat
+category: pest
+kb_version: 1
+names:
+  hi: दीमक
+  hi_aliases: [उदई]
+  en: Termites
+  scientific: Odontotermes obesus, Microtermes obesi
+causal_agent: Soil-living social insects. They eat roots and the base of stems, and dead plant matter, and are worse in light soil, dry spells and fields with raw (undecomposed) farmyard manure.
+stages: [pre_sowing, germination, tillering, grain_fill, maturity]
+symptoms:
+  - Plants dry up in patches or lines soon after sowing or later, and are pulled out very easily.
+  - Roots and the stem base are eaten hollow and filled with soil; earthen mud tubes and galleries on stems and at the soil surface.
+  - Damage near maturity gives white (empty) ear heads.
+  - Worse in unirrigated fields and where fresh, undecomposed farmyard manure was applied.
+look_alikes:
+  - problem_id: null
+    label: Cutworm or white grub
+    how_to_tell_apart: A fat curled grub or caterpillar is found in the soil near the cut plant, with no mud tubes.
+  - problem_id: null
+    label: Root rot or drought
+    how_to_tell_apart: No tunnels or mud tubes at the base, and the roots are rotten rather than eaten hollow.
+  - problem_id: null
+    label: Pink stem borer
+    how_to_tell_apart: A tunnel inside the stem above ground with a caterpillar, not soil-filled roots.
+thresholds: null
+remedies:
+  chemical:
+    - generic_name: Thiamethoxam 30% FS
+      application: seed_treatment
+      dose_per_kg_seed: 3.3 ml
+      dose_basis: CIB&RC seed-dresser row for wheat termites (1 g a.i. = 3.3 ml per kg seed).
+      timing: Treat seed just before sowing. It protects the early crop. Termite attack that starts later needs local advice.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Thiamethoxam 30% FS, wheat, termites, 1 g a.i. = 3.3 ml (per kg seed), used as seed dresser."
+      verified: true
+      gaps: []
+      flags:
+        - "NIPHM wheat package quotes '1.32 kg per 40 kg seed' for this product, which does not match the CIB&RC figure; CIB&RC figure used. The unit in the CIB&RC row (per kg of seed) was inferred from the seed-dresser use."
+    - generic_name: Chlorpyrifos 20% EC
+      application: seed_treatment
+      dose_per_kg_seed: 3 to 4 ml
+      dose_basis: CIB&RC termite-control note for wheat (3 to 4 ml per kg seed); NIPHM gives the same.
+      timing: Treat seed just before sowing and dry it in shade.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Chlorpyrifos 20% EC, termite control in cropped area, wheat 3 to 4 ml per kg seed, soil treatment 2 to 3 litres per hectare."
+      verified: true
+      gaps: []
+      flags:
+        - "Chlorpyrifos is under regulatory review in many countries; agronomist to confirm that it should still be recommended. The soil treatment (2 to 3 L per hectare) is not included because the method of application was not stated in the sources read."
+    - generic_name: Fipronil 0.3% GR
+      application: soil_application
+      dose_per_acre: about 8 kg
+      dose_basis: CIB&RC 20 kg per hectare, divided by 2.471.
+      timing: Apply to the soil at sowing. Method and depth are not stated in the CIB&RC list; follow the label.
+      phi_days: 91
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Fipronil 0.30% GR, wheat, termites, 0.06 kg a.i./ha = 20 kg/ha, waiting period 91 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Application method and timing are not stated in the CIB&RC list; the 91-day waiting period means it can only be used at or soon after sowing."
+  organic_ipm:
+    available: true
+    options:
+      - Do not use raw farmyard manure; apply only well-rotted manure (NIPHM).
+      - Do three deep summer ploughings about 10 days apart before the wheat season to reduce young termites (NIPHM).
+      - Avoid late sowing and give irrigation on time; damage is worse in dry soil.
+      - Destroy crop residues, dismantle termite mounds near the field and kill the queen (NIPHM).
+      - Apply neem cake at about 80 kg per acre before sowing (NIPHM).
+escalate:
+  when:
+    - Patches of plants are dying in the standing crop and pulling out easily, and the seed was not treated.
+    - Termite mounds are close to the field and damage is spreading.
+    - The farmer wants to drench a standing crop; the method and dose need local advice.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Wheat
+    url: https://niphm.gov.in/IPMPackages/Wheat.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Damage symptoms and cultural, mechanical and biological controls.
+  - title: CIB&RC Major Uses of Pesticides, Insecticides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+review:
+  status: draft
+  flags:
+    - "Imidacloprid and thiamethoxam seed-treatment rows for wheat are also in CIB&RC; omitted where units were unclear."
+    - "Neem cake and summer ploughing figures are from NIPHM and not cross-checked with an ICAR institute page."

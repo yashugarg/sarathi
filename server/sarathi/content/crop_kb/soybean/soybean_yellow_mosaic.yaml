@@ -1,0 +1,125 @@
+id: soybean_yellow_mosaic
+crop: soybean
+category: disease
+kb_version: 1
+names:
+  hi: पीला मोज़ेक
+  hi_aliases: [येलो मोज़ेक, पीला चितकबरा रोग]
+  en: Soybean yellow mosaic
+  en_aliases: [Yellow mosaic virus, YMV]
+  scientific: Mungbean yellow mosaic India virus (MYMIV), spread by whitefly Bemisia tabaci
+causal_agent: Virus carried from plant to plant by whitefly (Bemisia tabaci). It does not spread by touch or seed in the field.
+stages: [seedling, vegetative, flowering, pod_fill]
+symptoms:
+  - Small yellow patches or specks appear on young leaves, then spread into a bright yellow and green mottled pattern (mosaic).
+  - Later leaves can turn almost fully yellow; leaves may curl slightly and stay small.
+  - Affected plants are stunted, flower and set fewer pods; pods are small and seed is shrivelled.
+  - Tiny white flying insects (whitefly) sit on the underside of leaves and fly up when the plant is shaken.
+  - Usually starts in a few plants or one corner and spreads outward; plants infected early lose the most yield.
+look_alikes:
+  - problem_id: null
+    label: Soybean mosaic virus
+    how_to_tell_apart: Leaves are puckered, crinkled or blistered with green and light-green mottling, not bright yellow patches. It is carried in seed and by aphids, not whitefly.
+  - problem_id: null
+    label: Nutrient deficiency (sulphur, iron) or waterlogging
+    how_to_tell_apart: Yellowing is even over whole leaves or whole patches of field, with no bright yellow and green mottling and no whitefly.
+  - problem_id: null
+    label: Herbicide injury
+    how_to_tell_apart: Appears soon after a spray, with twisted or cupped leaves across the whole field rather than scattered plants.
+thresholds: null
+remedies:
+  chemical:
+    - generic_name: Thiamethoxam 30% FS
+      application: seed_treatment
+      dose_per_kg_seed: 6 ml
+      dose_basis: CIB&RC seed-treatment row (1.8 g a.i. per kg seed, 6 ml per kg seed) for soybean stem fly, girdle beetle and whitefly.
+      timing: Treat the seed just before sowing. It protects the young crop from whitefly for the early weeks only.
+      phi_days: null
+      phi_not_applicable: true
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Thiamethoxam 30% FS, soybean, stem fly / girdle beetle / whitefly, seed treatment 1.8 g a.i./kg = 6 ml/kg seed."
+      verified: true
+      gaps: []
+      flags:
+        - "The ICAR Kharif Agro-Advisory 2025 says 10 ml/kg seed for stem fly; CIB&RC says 6 ml/kg. KB uses the CIB&RC figure. Agronomist to reconcile."
+    - generic_name: Acetamiprid 25% + Bifenthrin 25% WG
+      application: foliar_spray
+      dose_per_acre: about 100 g
+      dose_per_litre: 0.5 g
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 250 g per hectare in 500 litres per hectare, divided by 2.471.
+      timing: First sprays when whitefly is seen in the crop, after pulling out infected plants. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 28
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Acetamiprid 25% + Bifenthrin 25% WG, soybean, whitefly / girdle beetle / semilooper / tobacco caterpillar, 125 g a.i./ha = 250 g/ha, 500 L water/ha, waiting period 28 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat spray interval not stated in the sources read."
+    - generic_name: Flonicamid 50% WG
+      application: foliar_spray
+      dose_per_acre: about 80 g
+      dose_per_litre: 0.4 g
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 200 g per hectare in 500 litres per hectare, divided by 2.471.
+      timing: When whitefly is seen. Repeat interval is not given in the CIB&RC list; follow the label.
+      phi_days: 35
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+        basis: "Flonicamid 50% WG, soybean, jassids / whitefly / aphids, 100 g a.i./ha = 200 g/ha, 500 L water/ha, waiting period 35 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat spray interval not stated in the sources read."
+      notes: Sprays only reduce whitefly. They do not cure plants that already show mosaic.
+  organic_ipm:
+    available: true
+    options:
+      - Pull out and destroy plants showing mosaic as soon as they are seen, early in the season, and bury or burn them away from the field.
+      - Install yellow sticky traps (about 4 to 5 per acre) just above the crop to catch whitefly and to watch their numbers.
+      - Remove weeds in and around the field that can hold the virus and whitefly.
+      - Prefer varieties listed by the ICAR package as yellow mosaic tolerant, for example PK 416, PK 472, PS 564, PK 1024, PK 1029, Pusa 37.
+      - Avoid late sowing, which exposes the crop to more whitefly.
+escalate:
+  when:
+    - More than a few scattered plants show mosaic, or it is spreading fast across the field before flowering.
+    - Many whiteflies are present and the farmer is unsure which product is registered for the crop stage.
+    - The farmer cannot tell whether it is yellow mosaic or a nutrient or herbicide problem.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Soybean (Ministry of Agriculture and Farmers Welfare)
+    url: https://niphm.gov.in/IPMPackages/Soyabean.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Disease table (yield loss 15 to 75 percent), rogueing, tolerant variety list, sticky traps.
+  - title: CIB&RC Major Uses of Pesticides, Insecticides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+  - title: ICAR Kharif Agro-Advisories for Farmers 2025
+    url: https://icar.org.in/sites/default/files/2025-10/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Yellow mosaic is checked by controlling whitefly and yellow sticky traps (statements for pulses and soybean).
+  - title: ICAR-IISR Indore FAQ (not opened; host did not resolve from the research machine, seen via search snippet only)
+    url: https://iisrindore.icar.gov.in/faq.html
+    kind: secondary
+    accessed: 2026-12-03
+review:
+  status: draft
+  flags:
+    - "The NSRI Indore advisory quoted in trade press (thiamethoxam 12.6% + lambda-cyhalothrin 9.5% ZC 125 ml/ha; beta-cyfluthrin + imidacloprid OD 350 ml/ha for whitefly) was not found in a primary document. CIB&RC lists those products for stem fly and girdle beetle, not whitefly, so they are not recommended here for this problem."
+    - "Agronomist to confirm the spray programme and repeat interval for whitefly in Malwa."

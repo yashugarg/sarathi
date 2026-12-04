@@ -1,0 +1,113 @@
+id: soybean_rust
+crop: soybean
+category: disease
+kb_version: 1
+names:
+  hi: सोयाबीन का रतुआ
+  hi_aliases: [गेरुआ, रस्ट, रतुआ रोग]
+  en: Soybean rust
+  scientific: Phakopsora pachyrhizi
+causal_agent: Fungus whose spores travel on wind. It spreads in cool, humid, cloudy, drizzly weather with long leaf wetness.
+stages: [flowering, pod_fill]
+symptoms:
+  - Small yellow-green or tan specks on the upper side of lower leaves, which become angular reddish-brown to tan spots.
+  - Tiny raised pustules, mostly on the underside of leaves, that release powdery tan or brown spores when rubbed.
+  - Spreads from lower to upper leaves; severe cases show yellowing, early leaf fall and early drying of the crop.
+  - Seeds in affected plants are small and light.
+look_alikes:
+  - problem_id: null
+    label: Bacterial pustule
+    how_to_tell_apart: Small raised bumps with a yellow halo on both sides of the leaf, but no powdery spore dust when rubbed.
+  - problem_id: null
+    label: Brown spot and frog-eye leaf spot
+    how_to_tell_apart: Spots are flat; frog-eye spots are round with a grey centre and a reddish-brown border, with no raised pustules.
+  - problem_id: soybean_anthracnose_pod_blight
+    label: Anthracnose
+    how_to_tell_apart: Anthracnose blackens stems and pods; rust is mainly on leaves.
+thresholds: Scout from flowering to pod filling. Spray when the first pustules are seen (NIPHM scouting window); no numeric threshold is given in the sources read.
+remedies:
+  chemical:
+    - generic_name: Hexaconazole 5% EC
+      application: foliar_spray
+      dose_per_acre: about 200 ml
+      dose_per_litre: 1 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 0.1% spray fluid (100 ml per 100 litres). Per-acre amount is calculated for 200 litres of spray per acre.
+      timing: Two to three sprays 10 to 15 days apart, starting at first symptoms (NIPHM IPM package).
+      phi_days: 30
+      ppe: &ppe_standard
+        - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
+        - Do not eat, drink or smoke while working with the chemical.
+        - Do not spray in hot or windy conditions or against the wind.
+        - Wash hands and bathe with soap after work and wash the clothes at once.
+        - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Hexaconazole 5% EC, soybean, rust, 0.005% a.i. = 0.1% product (100 ml per 100 L), spray volume as required, waiting period 30 days."
+      verified: true
+      gaps: []
+      flags:
+        - "CIB&RC gives concentration only, not litres per hectare; per-acre figure assumes 200 litres per acre."
+    - generic_name: Kresoxim-methyl 44.3% SC
+      application: foliar_spray
+      dose_per_acre: about 200 ml
+      dose_per_litre: 1 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 500 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: At the first symptoms. Interval is not given in the CIB&RC list; follow the label.
+      phi_days: 25
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Kresoxim-methyl 44.3% SC, soybean, rust, 250 g a.i./ha = 500 ml/ha, 500 L water/ha, waiting period 25 days."
+      verified: true
+      gaps: []
+      flags:
+        - "Repeat interval not stated in the sources read."
+    - generic_name: Picoxystrobin 22.52% SC
+      application: foliar_spray
+      dose_per_acre: about 160 ml
+      dose_per_litre: 0.8 ml
+      water_per_acre: 200 litres
+      dose_basis: CIB&RC 400 ml per hectare in 500 litres per hectare, divided by 2.471.
+      timing: At the first symptoms. Interval is not given in the CIB&RC list; follow the label.
+      phi_days: 25
+      ppe: *ppe_standard
+      registration:
+        status: registered
+        source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+        basis: "Picoxystrobin 22.52% w/w SC, soybean, rust (Phakopsora pachyrhizi) and leaf spot, 100 g a.i./ha = 400 ml/ha, 500 L water/ha, waiting period 25 days."
+      verified: true
+      gaps: []
+      flags:
+        - "PHI read from a wrapped table cell; agronomist or label check recommended."
+  organic_ipm:
+    available: true
+    options:
+      - Spray raw neem oil at 1% (10 ml per litre) at 30, 45 and 60 days after sowing as a preventive measure (NIPHM IPM package).
+      - "Choose varieties listed by the ICAR package as rust tolerant: PK 1024, PK 1029, JS 80-21, Indira Soya 9, MAUS 61-2."
+      - Scout lower leaves once a week from flowering, especially after cloudy drizzly spells, and check the underside of leaves.
+      - Collect and destroy volunteer soybean and crop residue after harvest.
+escalate:
+  when:
+    - Pustules are on upper leaves as well as lower leaves, or leaves are yellowing and falling early.
+    - Several days of cloudy, drizzly weather are forecast and the first pustules are already present.
+    - The farmer cannot tell rust from bacterial pustule or leaf spot.
+  contact: kcc_kvk
+sources:
+  - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
+    url: https://niphm.gov.in/IPMPackages/Soyabean.pdf
+    kind: primary
+    accessed: 2026-12-03
+    note: Disease table (yield loss 30 to 100 percent, scouting flowering to pod filling), hexaconazole 100 ml per 100 litres, neem oil, tolerant varieties.
+  - title: CIB&RC Major Uses of Pesticides, Fungicides (as on 30.09.2026)
+    url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
+    kind: primary
+    accessed: 2026-12-03
+review:
+  status: draft
+  flags:
+    - "NIPHM says rust is regular in Maharashtra, Karnataka and NE hills, and occasional in MP. Agronomist to confirm how common it is in Malwa."
+    - "Symptom wording is standard plant pathology description, not copied from a single cited page."
