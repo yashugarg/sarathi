@@ -233,11 +233,10 @@ async def get_price_trend(ctx: ToolContext, args: TrendArgs) -> ToolResult:
         days=days,
         pct=_pct_text(ctx, result.pct_change),
     )
-    start = ctx.today - timedelta(days=days)
     points = [
         {"date": p.date.isoformat(), "modal_paise": p.modal_paise}
         for p in loaded.points(mandi_id)
-        if start <= p.date <= ctx.today
+        if result.start_date <= p.date <= ctx.today  # the baseline the % and low come from
     ]
     card = Card(
         "price_trend",
@@ -246,7 +245,8 @@ async def get_price_trend(ctx: ToolContext, args: TrendArgs) -> ToolResult:
             "mandi": _named(loaded.mandis[mandi_id]),
             "window_days": days,
             "direction": result.direction,
-            "change_pct": result.pct_change,
+            # a flat trend is under 1%: never show a rounded 1.0 beside "flat"
+            "change_pct": 0.0 if result.direction == "flat" else result.pct_change,
             "high": {"paise": result.high_paise, "date": result.high_date.isoformat()},
             "low": {"paise": result.low_paise, "date": result.low_date.isoformat()},
             "points": points,
