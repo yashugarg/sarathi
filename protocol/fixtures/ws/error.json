@@ -1,0 +1,8 @@
+{
+  "type": "error",
+  "id": "s-007",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "code": "upstream_unavailable",
+  "message": "अभी जवाब नहीं मिल रहा, फिर से पूछिए",
+  "recoverable": true
+}

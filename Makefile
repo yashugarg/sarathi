@@ -16,6 +16,10 @@ test-int: ## Integration tests (needs `make emulators`)
 lint: ## ruff check, ruff format --check, import-linter
 	cd $(SERVER) && uv run ruff check . && uv run ruff format --check . && uv run lint-imports
 
+test-rules: ## Firestore and Storage rules tests (starts emulators)
+	mkdir -p infra/rules-tests/.copy && cp infra/firestore.rules infra/storage.rules infra/rules-tests/.copy/
+	cd infra/rules-tests && firebase emulators:exec --only firestore,storage --project sarathi-rules-test "npm test"
+
 emulators: ## Start Auth, Firestore and Storage emulators
 	firebase emulators:start --only auth,firestore,storage --project sarathi-516213
 
@@ -28,4 +32,4 @@ evals: ## Run evals (stub)
 reset-demo: ## Reset demo farmer data (stub)
 	@echo "not implemented yet"; exit 1
 
-.PHONY: help dev test test-int lint emulators deploy evals reset-demo
+.PHONY: test-rules help dev test test-int lint emulators deploy evals reset-demo

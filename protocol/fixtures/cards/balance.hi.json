@@ -1,0 +1,18 @@
+{
+  "type": "card",
+  "id": "s-balance",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-bal-01",
+  "card_type": "balance",
+  "payload": {
+    "speak": "रामू का दो हज़ार चार सौ रुपये (₹2,400) बाकी है।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "ledger",
+    "party_id": "party_ramu",
+    "party_name": "रामू",
+    "terms_kind": "daily",
+    "earned_paise": 1200000,
+    "paid_paise": 960000,
+    "balance_paise": 240000
+  }
+}

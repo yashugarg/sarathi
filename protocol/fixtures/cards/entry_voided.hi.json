@@ -1,0 +1,16 @@
+{
+  "type": "card",
+  "id": "s-entry_voided",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-void-01",
+  "card_type": "entry_voided",
+  "payload": {
+    "speak": "रामू की चार सौ रुपये (₹400) की पेशगी हटा दी।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "ledger",
+    "entry_id": "entry-01",
+    "kind": "labour_advance",
+    "amount_paise": 40000,
+    "party_name": "रामू"
+  }
+}

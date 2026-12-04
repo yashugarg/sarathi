@@ -11,3 +11,5 @@ __pycache__/
 tfplan
 .DS_Store
 .scratch/**/tmp
+node_modules/
+*-debug.log

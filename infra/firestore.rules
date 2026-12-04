@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// HLD §16: clients read their own farmers/{f} tree (by the farmer_id claim) and shared price data.
+// The server (Admin SDK) bypasses rules and is the only writer (ADR-0004), so nothing is writable here.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /farmers/{farmerId}/{document=**} {
+      allow read: if signedIn() && request.auth.token.get('farmer_id', null) == farmerId;
+    }
+
+    match /mandis/{id} {
+      allow read: if signedIn();
+    }
+    match /crops/{id} {
+      allow read: if signedIn();
+    }
+    match /price_series/{id} {
+      allow read: if signedIn();
+    }
+    match /prices_today/{id} {
+      allow read: if signedIn();
+    }
+
+    // Everything else (ingest_runs, unknown paths): no client access.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

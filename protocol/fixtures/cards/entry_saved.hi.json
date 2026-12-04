@@ -1,0 +1,19 @@
+{
+  "type": "card",
+  "id": "s-entry_saved",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-saved-01",
+  "card_type": "entry_saved",
+  "payload": {
+    "speak": "रामू को चार सौ रुपये (₹400) पेशगी लिख दी। रामू का बाकी दो हज़ार चार सौ रुपये (₹2,400)।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "ledger",
+    "entry_id": "entry-01",
+    "kind": "labour_advance",
+    "amount_paise": 40000,
+    "date": "2026-11-20",
+    "undo_until": "2026-11-20T06:30:10+05:30",
+    "party_name": "रामू",
+    "balance_paise": 240000
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "card",
+  "id": "s-notice",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-note-01",
+  "card_type": "notice",
+  "payload": {
+    "speak": "यह सलाह सामान्य है। दवा डालने से पहले लेबल पढ़ें।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "system",
+    "notice_kind": "disclaimer",
+    "code": "crop_advice"
+  }
+}

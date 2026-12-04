@@ -1,0 +1,7 @@
+{
+  "type": "agent.status",
+  "id": "s-005",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "agent": "hisaab",
+  "state": "working"
+}

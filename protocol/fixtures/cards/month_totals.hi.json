@@ -1,0 +1,19 @@
+{
+  "type": "card",
+  "id": "s-month_totals",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-month-01",
+  "card_type": "month_totals",
+  "payload": {
+    "speak": "नवंबर में बिक्री एक लाख पचासी हज़ार रुपये (₹1,85,000), खर्चा बयालीस हज़ार रुपये (₹42,000)।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "ledger",
+    "month": "2026-11",
+    "sales_paise": 18500000,
+    "costs_paise": 4200000,
+    "costs_by_category": {
+      "labour": 2500000,
+      "spray": 1700000
+    }
+  }
+}

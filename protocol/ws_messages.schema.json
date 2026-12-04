@@ -1,0 +1,589 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sarathi.example/protocol/ws_messages.schema.json",
+  "title": "Sarathi WebSocket text frames (HLD 8.1, 8.2)",
+  "description": "Binary frames carry audio only (see README.md). Every text frame is {type, id, ts, ...}.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/client/session.start"
+    },
+    {
+      "$ref": "#/$defs/client/session.end"
+    },
+    {
+      "$ref": "#/$defs/client/activity.start"
+    },
+    {
+      "$ref": "#/$defs/client/activity.end"
+    },
+    {
+      "$ref": "#/$defs/client/ui.action"
+    },
+    {
+      "$ref": "#/$defs/client/ui.speak"
+    },
+    {
+      "$ref": "#/$defs/client/image.attached"
+    },
+    {
+      "$ref": "#/$defs/client/ping"
+    },
+    {
+      "$ref": "#/$defs/server/session.ready"
+    },
+    {
+      "$ref": "#/$defs/server/caption"
+    },
+    {
+      "$ref": "#/$defs/server/interrupted"
+    },
+    {
+      "$ref": "#/$defs/server/turn.complete"
+    },
+    {
+      "$ref": "#/$defs/server/agent.status"
+    },
+    {
+      "$ref": "#/$defs/server/card"
+    },
+    {
+      "$ref": "#/$defs/server/navigate"
+    },
+    {
+      "$ref": "#/$defs/server/error"
+    },
+    {
+      "$ref": "#/$defs/server/session.closed"
+    }
+  ],
+  "$defs": {
+    "client": {
+      "session.start": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "session.start"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "talk",
+              "onboarding"
+            ]
+          },
+          "client_version": {
+            "type": "string"
+          },
+          "screen": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "hi",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "mode",
+          "client_version",
+          "screen",
+          "locale"
+        ],
+        "additionalProperties": false
+      },
+      "session.end": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "session.end"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts"
+        ],
+        "additionalProperties": false
+      },
+      "activity.start": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "activity.start"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts"
+        ],
+        "additionalProperties": false
+      },
+      "activity.end": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "activity.end"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts"
+        ],
+        "additionalProperties": false
+      },
+      "ui.action": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "ui.action"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "card_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "confirm",
+              "cancel",
+              "undo",
+              "choose"
+            ]
+          },
+          "value": {
+            "type": "string"
+          },
+          "card_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "card_id",
+          "action"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "confirm"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "card_version"
+              ]
+            }
+          }
+        ]
+      },
+      "ui.speak": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "ui.speak"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "card_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "card_id"
+        ],
+        "additionalProperties": false
+      },
+      "image.attached": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "image.attached"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "photo_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "storage_path": {
+            "type": "string"
+          },
+          "crop_hint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "photo_id",
+          "storage_path"
+        ],
+        "additionalProperties": false
+      },
+      "ping": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "ping"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "server": {
+      "session.ready": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "session.ready"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "session_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "session_id"
+        ],
+        "additionalProperties": false
+      },
+      "caption": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "caption"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "farmer",
+              "sarathi"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "final": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "role",
+          "text",
+          "final"
+        ],
+        "additionalProperties": false
+      },
+      "interrupted": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "interrupted"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts"
+        ],
+        "additionalProperties": false
+      },
+      "turn.complete": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "turn.complete"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts"
+        ],
+        "additionalProperties": false
+      },
+      "agent.status": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "agent.status"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "agent": {
+            "type": "string",
+            "enum": [
+              "mandi",
+              "hisaab",
+              "crop",
+              "sarathi"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "working",
+              "done"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "agent",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "card": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "card"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "card_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "card_type": {
+            "$ref": "cards.schema.json#/$defs/card_type"
+          },
+          "payload": {
+            "type": "object"
+          },
+          "replaces": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "card_id",
+          "card_type",
+          "payload"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "$ref": "cards.schema.json#/$defs/by_card_type"
+          }
+        ]
+      },
+      "navigate": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "navigate"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "screen": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "screen",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "error": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "error"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "recoverable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "code",
+          "message",
+          "recoverable"
+        ],
+        "additionalProperties": false
+      },
+      "session.closed": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "session.closed"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ts": {
+            "$ref": "cards.schema.json#/$defs/datetime"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "ts",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

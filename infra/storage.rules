@@ -1,0 +1,24 @@
+rules_version = '2';
+
+// HLD §16: a farmer writes and reads only uploads/{their farmer_id}/*, images only, at most 1 MB,
+// and reads (never writes) their own briefings/{farmer_id}/* MP3s.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /uploads/{farmerId}/{file=**} {
+      allow read: if request.auth != null && request.auth.token.get('farmer_id', null) == farmerId;
+      allow write: if request.auth != null
+        && request.auth.token.get('farmer_id', null) == farmerId
+        && request.resource.contentType.matches('image/.*')
+        && request.resource.size <= 1024 * 1024;
+    }
+
+    // Briefing MP3s are written by the server; the owning farmer's player downloads them (HLD §6.3).
+    match /briefings/{farmerId}/{file=**} {
+      allow read: if request.auth != null && request.auth.token.get('farmer_id', null) == farmerId;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
