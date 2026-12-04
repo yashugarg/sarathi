@@ -1,0 +1,299 @@
+"""Mandi Tools. Every number comes from domain/prices.py and domain/money.py (invariant 1)."""
+
+from datetime import date, datetime, timedelta
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from sarathi.coordinator.registry import ToolContext, ToolDef
+from sarathi.domain.money import number_words, speak_amount
+from sarathi.domain.prices import (
+    PricePoint,
+    RankedMandi,
+    TodayPrice,
+    TrendDays,
+    price_today,
+    rank_mandis,
+    trend,
+)
+from sarathi.gateway.results import Card, ToolResult
+from sarathi.i18n import load_templates
+from sarathi.store.models import Crop, Mandi, PriceSeries
+
+
+class CropArgs(BaseModel):
+    crop: str | None = Field(
+        None, description="Crop id, e.g. soybean or wheat. Leave empty for the farmer's main crop."
+    )
+
+
+class TrendArgs(CropArgs):
+    mandi: str | None = Field(None, description="Mandi id. Empty: the farmer's first mandi.")
+    days: Literal[7, 30, 90] = 30
+
+
+def _t(ctx: ToolContext) -> dict[str, Any]:
+    return load_templates(ctx.locale, "mandi")
+
+
+def _error(ctx: ToolContext, key: str) -> ToolResult:
+    return ToolResult({"error": key, "speak": _t(ctx)[key]})
+
+
+def _named(item: Crop | Mandi) -> dict[str, Any]:
+    return {"id": item.id, "names": item.names}
+
+
+def _name(item: Crop | Mandi, locale: str) -> str:
+    return item.names.get(locale) or item.names.get("hi") or item.id
+
+
+def _date_text(ctx: ToolContext, d: date) -> str:
+    b = load_templates(ctx.locale)
+    return b["date"].format(day=d.day, month=b["months"][d.month - 1])
+
+
+def _points(series: PriceSeries) -> list[PricePoint]:
+    return [
+        PricePoint(date=p.date, min_paise=p.min, modal_paise=p.modal, max_paise=p.max)
+        for p in series.points
+    ]
+
+
+class _Prices:
+    """The farmer's crop with each of their mandis' series, loaded once per Tool call."""
+
+    def __init__(self, crop: Crop, mandis: dict[str, Mandi], series: dict[str, PriceSeries]):
+        self.crop, self.mandis, self.series = crop, mandis, series
+
+    @property
+    def as_of(self) -> datetime | None:
+        stamps = [s.fetched_at for s in self.series.values() if s.fetched_at]
+        return max(stamps) if stamps else None
+
+    def points(self, mandi_id: str) -> list[PricePoint]:
+        return _points(self.series[mandi_id])
+
+    def ranked(self, today: date) -> list[RankedMandi]:
+        return rank_mandis({m: price_today(self.points(m), today) for m in self.series})
+
+
+async def _load(ctx: ToolContext, crop_id: str | None) -> _Prices | str:
+    """The loaded prices, or the i18n key of why there are none."""
+    farmer = await ctx.store.get_farmer(ctx.farmer_id)
+    crop = await ctx.store.get_crop(crop_id or (farmer.main_crop if farmer else None) or "")
+    if crop is None:
+        return "unknown_crop"
+    mandis: dict[str, Mandi] = {}
+    series: dict[str, PriceSeries] = {}
+    for mid in farmer.mandi_ids if farmer else []:
+        mandi = await ctx.store.get_mandi(mid)
+        if mandi is None:
+            return "unknown_mandi"
+        mandis[mid] = mandi
+        s = await ctx.store.get_price_series(crop.id, mid)
+        if s is not None and s.points:
+            series[mid] = s
+    return _Prices(crop, mandis, series)
+
+
+def _card_header(ctx: ToolContext, p: _Prices, speak: str) -> dict[str, Any]:
+    return {
+        "speak": speak,
+        "as_of": (p.as_of or ctx.now).isoformat(timespec="seconds"),
+        "source": "agmarknet",
+        "crop": _named(p.crop),
+    }
+
+
+def _since(ctx: ToolContext, price: TodayPrice) -> str:
+    t = _t(ctx)["since"]
+    assert price.prev_date is not None
+    if price.prev_date == price.date - timedelta(days=1):
+        return t["yesterday"]
+    return t["older"].format(date=_date_text(ctx, price.prev_date))
+
+
+def _speak_today(ctx: ToolContext, p: _Prices, top: RankedMandi) -> str:
+    t, price = _t(ctx), top.price
+    values = {
+        "crop": _name(p.crop, ctx.locale),
+        "mandi": _name(p.mandis[top.mandi_id], ctx.locale),
+        "price": speak_amount(price.modal_paise, ctx.locale),
+    }
+    if price.stale:  # M-6: an old price always carries its date
+        line = t["today_stale"].format(**values, date=_date_text(ctx, price.date))
+    else:
+        line = t["today_fresh"].format(**values)
+    if price.change_paise is None:
+        return line
+    direction = "up" if price.change_paise > 0 else "down" if price.change_paise < 0 else "flat"
+    delta = speak_amount(abs(price.change_paise), ctx.locale)
+    return f"{line} {t['change'][direction].format(since=_since(ctx, price), delta=delta)}"
+
+
+def _no_prices(ctx: ToolContext, p: _Prices) -> ToolResult:
+    speak = _t(ctx)["no_prices"].format(crop=_name(p.crop, ctx.locale))
+    return ToolResult({"speak": speak, "numbers": []})
+
+
+async def get_prices_today(ctx: ToolContext, args: CropArgs) -> ToolResult:
+    loaded = await _load(ctx, args.crop)
+    if isinstance(loaded, str):
+        return _error(ctx, loaded)
+    ranked = loaded.ranked(ctx.today)
+    if not ranked:
+        return _no_prices(ctx, loaded)
+    speak = _speak_today(ctx, loaded, ranked[0])
+    rows = []
+    for r in ranked:
+        row: dict[str, Any] = {
+            "mandi": _named(loaded.mandis[r.mandi_id]),
+            "price_date": r.price.date.isoformat(),
+            "modal_paise": r.price.modal_paise,
+            "min_paise": r.price.min_paise,
+            "max_paise": r.price.max_paise,
+        }
+        if r.price.change_paise is not None:
+            row["prev_modal_paise"] = r.price.modal_paise - r.price.change_paise
+            row["change_paise"] = r.price.change_paise
+        rows.append(row)
+    stale = any(r.price.stale for r in ranked)
+    card = Card("price_today", {**_card_header(ctx, loaded, speak), "stale": stale, "rows": rows})
+    top = ranked[0].price
+    numbers = [top.modal_paise] + ([abs(top.change_paise)] if top.change_paise is not None else [])
+    return ToolResult({"speak": speak, "numbers": numbers, "stale": stale}, card)
+
+
+async def compare_mandis(ctx: ToolContext, args: CropArgs) -> ToolResult:
+    loaded = await _load(ctx, args.crop)
+    if isinstance(loaded, str):
+        return _error(ctx, loaded)
+    ranked = loaded.ranked(ctx.today)
+    if not ranked:
+        return _no_prices(ctx, loaded)
+    t = _t(ctx)["compare"]
+    # M-6: only mandis reporting the best's date are ranked against each other
+    same_day = [r for r in ranked if r.gap_paise is not None]
+    best = same_day[0]
+    numbers: list[int] = []
+    if len(same_day) < 2:
+        speak = t["single"]
+    else:
+        second = same_day[1]
+        names = {
+            "best": _name(loaded.mandis[best.mandi_id], ctx.locale),
+            "second": _name(loaded.mandis[second.mandi_id], ctx.locale),
+        }
+        gap = second.gap_paise or 0
+        if gap == 0:
+            speak = t["tie"].format(**names)
+        else:
+            speak = t["ahead_past" if best.price.stale else "ahead_now"].format(
+                **names, gap=speak_amount(gap, ctx.locale), date=_date_text(ctx, best.price.date)
+            )
+            numbers = [gap]
+    rows = [
+        {
+            "mandi": _named(loaded.mandis[r.mandi_id]),
+            "modal_paise": r.price.modal_paise,
+            "gap_paise": r.gap_paise,
+            "best": r is best,
+        }
+        for r in same_day
+    ]
+    card = Card("mandi_compare", {**_card_header(ctx, loaded, speak), "rows": rows})
+    return ToolResult({"speak": speak, "numbers": numbers}, card)
+
+
+def _pct_text(ctx: ToolContext, pct: float) -> str:
+    shown = f"{abs(pct):g}"
+    whole = abs(pct) == int(abs(pct))
+    words = number_words(int(abs(pct)), ctx.locale) if whole else shown
+    return f"{words} {_t(ctx)['trend']['percent']} ({shown}%)"
+
+
+async def get_price_trend(ctx: ToolContext, args: TrendArgs) -> ToolResult:
+    loaded = await _load(ctx, args.crop)
+    if isinstance(loaded, str):
+        return _error(ctx, loaded)
+    mandi_id = args.mandi or next(iter(loaded.mandis), None)
+    if mandi_id is None or mandi_id not in loaded.mandis:
+        return _error(ctx, "unknown_mandi")
+    days: TrendDays = args.days
+    crop_name = _name(loaded.crop, ctx.locale)
+    result = trend(loaded.points(mandi_id), ctx.today, days) if mandi_id in loaded.series else None
+    if result is None:
+        speak = _t(ctx)["no_trend"].format(crop=crop_name, days=days)
+        return ToolResult({"speak": speak, "numbers": []})
+    speak = _t(ctx)["trend"][result.direction].format(
+        crop=crop_name,
+        mandi=_name(loaded.mandis[mandi_id], ctx.locale),
+        days=days,
+        pct=_pct_text(ctx, result.pct_change),
+    )
+    start = ctx.today - timedelta(days=days)
+    points = [
+        {"date": p.date.isoformat(), "modal_paise": p.modal_paise}
+        for p in loaded.points(mandi_id)
+        if start <= p.date <= ctx.today
+    ]
+    card = Card(
+        "price_trend",
+        {
+            **_card_header(ctx, loaded, speak),
+            "mandi": _named(loaded.mandis[mandi_id]),
+            "window_days": days,
+            "direction": result.direction,
+            "change_pct": result.pct_change,
+            "high": {"paise": result.high_paise, "date": result.high_date.isoformat()},
+            "low": {"paise": result.low_paise, "date": result.low_date.isoformat()},
+            "points": points,
+        },
+    )
+    return ToolResult({"speak": speak, "numbers": []}, card)
+
+
+async def summary_today(ctx: ToolContext) -> dict[str, Any] | None:
+    """Roundup provider (ticket 16): the `price` part of the roundup Card plus a spoken line.
+
+    None when the farmer has no price. `change_paise` is omitted when there is no earlier report.
+    """
+    loaded = await _load(ctx, None)
+    if isinstance(loaded, str):
+        return None
+    ranked = loaded.ranked(ctx.today)
+    if not ranked:
+        return None
+    top = ranked[0]
+    out: dict[str, Any] = {
+        "crop": _named(loaded.crop),
+        "best_mandi": _named(loaded.mandis[top.mandi_id]),
+        "modal_paise": top.price.modal_paise,
+        "speak": _speak_today(ctx, loaded, top),
+    }
+    if top.price.change_paise is not None:
+        out["change_paise"] = top.price.change_paise
+    return out
+
+
+TOOLS = (
+    ToolDef(
+        "get_prices_today",
+        "Today's mandi prices for a crop at the farmer's mandis (latest report, with its date).",
+        CropArgs,
+        get_prices_today,
+    ),
+    ToolDef(
+        "compare_mandis",
+        "Which of the farmer's mandis has the highest price today, and by how much.",
+        CropArgs,
+        compare_mandis,
+    ),
+    ToolDef(
+        "get_price_trend",
+        "Price trend over 7, 30 or 90 days at one mandi: direction, percent, high and low.",
+        TrendArgs,
+        get_price_trend,
+    ),
+)

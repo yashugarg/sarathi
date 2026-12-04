@@ -1,0 +1,25 @@
+# Spoken lines of the Mandi agent. Numbers are filled in by code from domain/prices.py (M-2).
+# Information only: never wording that tells the farmer to sell or hold (M-9).
+today_fresh: "{crop} is {price} per quintal at {mandi} today."
+today_stale: "{crop} was {price} per quintal at {mandi} on {date}."
+since:
+  yesterday: "yesterday"
+  older: "{date}"
+change:
+  up: "Up {delta} from {since}."
+  down: "Down {delta} from {since}."
+  flat: "No change from {since}."
+compare:
+  ahead_now: "{best} is highest, {gap} more than {second}."
+  ahead_past: "In the {date} prices, {best} is highest, {gap} more than {second}."
+  tie: "{best} and {second} have the same price."
+  single: "No same-day price from another mandi to compare."
+trend:
+  up: "{crop} at {mandi} is up {pct} in {days} days."
+  down: "{crop} at {mandi} is down {pct} in {days} days."
+  flat: "{crop} at {mandi} is about the same over {days} days."
+  percent: "percent"
+no_prices: "No price for {crop} yet."
+no_trend: "Not enough prices to show the {days}-day trend for {crop}."
+unknown_crop: "Crop not found"
+unknown_mandi: "Mandi not found"
