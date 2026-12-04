@@ -7,6 +7,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from sarathi.domain.money import Paise
 from sarathi.domain.workers import (
     Attendance,
     TermsKind,
@@ -55,10 +56,15 @@ class Entry(BaseModel):
     date: date
     party_id: str | None = None
     category: str | None = None
-    amount_paise: int = 0
+    amount_paise: Paise = 0
     qty: Decimal | None = None
-    rate_paise: int | None = None
+    rate_paise: Paise | None = None
     credit: bool = False  # udhaar
+    crop: str | None = None
+    unit: str | None = None
+    plot_id: str | None = None
+    mandi_id: str | None = None
+    season_id: str | None = None
     attendance: Attendance | None = None
     status: EntryStatus = EntryStatus.ACTIVE
 
@@ -73,25 +79,25 @@ class Party(BaseModel):
 
 
 class PartyBalance(BaseModel):
-    earned_paise: int = 0
-    paid_paise: int = 0
-    balance_paise: int = 0  # +ve = farmer owes
+    earned_paise: Paise = 0
+    paid_paise: Paise = 0
+    balance_paise: Paise = 0  # +ve = farmer owes
 
 
 class MonthTotals(BaseModel):
-    sales_paise: int = 0
-    costs_paise: int = 0
-    costs_by_category: dict[str, int] = Field(default_factory=dict)
+    sales_paise: Paise = 0
+    costs_paise: Paise = 0
+    costs_by_category: dict[str, Paise] = Field(default_factory=dict)
 
 
 class SeasonSummary(BaseModel):
-    sales_paise: int = 0
-    costs_paise: int = 0
-    profit_paise: int = 0
-    costs_by_category: dict[str, int] = Field(default_factory=dict)
+    sales_paise: Paise = 0
+    costs_paise: Paise = 0
+    profit_paise: Paise = 0
+    costs_by_category: dict[str, Paise] = Field(default_factory=dict)
     by_month: dict[str, MonthTotals] = Field(default_factory=dict)
-    dues_to_pay_paise: int = 0
-    dues_to_receive_paise: int = 0
+    dues_to_pay_paise: Paise = 0
+    dues_to_receive_paise: Paise = 0
 
 
 class Projections(BaseModel):
@@ -107,11 +113,11 @@ def _month(d: date) -> str:
     return d.strftime("%Y-%m")
 
 
-def _piece_amount(e: Entry, terms: WorkerTerms) -> int:
+def _piece_amount(e: Entry, terms: WorkerTerms) -> Paise:
     return piece_earned(e.rate_paise or terms.rate_paise or 0, e.qty or Decimal(0))
 
 
-def _earned(terms: WorkerTerms | None, mine: list[Entry]) -> int:
+def _earned(terms: WorkerTerms | None, mine: list[Entry]) -> Paise:
     if terms is None:
         return 0
     if terms.kind == TermsKind.YEARLY:
@@ -136,9 +142,9 @@ def _party_balance(party: Party, live: list[Entry]) -> PartyBalance:
     return PartyBalance(earned_paise=earned, paid_paise=paid, balance_paise=earned - paid)
 
 
-def _labour_accruals(live: list[Entry], parties: list[Party]) -> list[tuple[str, int]]:
+def _labour_accruals(live: list[Entry], parties: list[Party]) -> list[tuple[str, Paise]]:
     """(month, earned paise) pieces of labour cost; labour counts when earned, not when paid."""
-    out: list[tuple[str, int]] = []
+    out: list[tuple[str, Paise]] = []
     for party in parties:
         terms = party.terms
         if terms is None:
@@ -162,10 +168,10 @@ def project(entries: list[Entry], parties: list[Party]) -> Projections:
     balances = {p.id: _party_balance(p, live) for p in parties}
 
     months: dict[str, MonthTotals] = defaultdict(MonthTotals)
-    cats: dict[str, int] = defaultdict(int)
+    cats: dict[str, Paise] = defaultdict(int)
     sales = 0
 
-    def add_cost(month: str, category: str, amount: int) -> None:
+    def add_cost(month: str, category: str, amount: Paise) -> None:
         cats[category] += amount
         m = months[month]
         m.costs_paise += amount

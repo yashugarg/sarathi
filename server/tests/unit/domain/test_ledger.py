@@ -179,3 +179,24 @@ def test_amount_and_date_problems():
         EntryKind.OTHER_EXPENSE, {"amount_paise": 10_00_001_00, "date": date(2020, 1, 1)}, TODAY
     )
     assert big.problems == ["amount_too_large", "date_out_of_window"]
+
+
+def test_entry_keeps_crop_unit_plot_mandi_season():
+    entry = e(
+        "s",
+        EntryKind.SALE,
+        crop="soybean",
+        unit="qtl",
+        plot_id="p1",
+        mandi_id="indore",
+        season_id="kharif-2026",
+        amount_paise=1,
+    )
+    back = Entry.model_validate(entry.model_dump())
+    assert (back.crop, back.unit, back.plot_id, back.mandi_id, back.season_id) == (
+        "soybean",
+        "qtl",
+        "p1",
+        "indore",
+        "kharif-2026",
+    )

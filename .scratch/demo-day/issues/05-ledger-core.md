@@ -30,3 +30,5 @@ Yearly Terms balance = agreed − paid (D-6). Voided Entries are ignored.
 
 Added `domain/ledger.py` (Entry/Party models, `project()`, `validate_draft()`) and `domain/workers.py` (Terms, earnings); 16 unit tests, 100% coverage. Uses plain `int` paise and Decimal qty.
 Left: switch to 04's paise type after 04 merges. Assumed: voided advance = the corrected entry; yearly labour accrues in start month; amount cap ₹10 lakh, date window 366 days back to today.
+Rebased on 04: fields use `Paise`; Entry gained crop/unit/plot_id/mandi_id/season_id.
+Known nits, not fixed: a labourer with no Terms earns 0 (payments show as negative balance); odd-paise half-day wage rounds up.
