@@ -285,6 +285,23 @@ async def test_tool_result_after_reconnect_goes_as_text_not_stale_response():
     await session.close()
 
 
+async def test_tool_result_send_that_hits_a_drop_goes_as_text_to_new_session():
+    call = msg(
+        tool_call=types.LiveServerToolCall(
+            function_calls=[types.FunctionCall(id="c1", name="draft_entry", args={})]
+        )
+    )
+    first, second = FakeLive([call]), FakeLive([])
+    client = FakeClient([first, second])
+    session = await provider(client).open(CONFIG)
+    await take(session, 1)
+    first.dead = True
+    await session.send_tool_result("c1", "draft_entry", {"speak": "ड्राफ्ट बन गया"})
+    assert [k for k, _ in second.sent] == ["realtime"]
+    assert "draft_entry" in second.sent[0][1]["text"]
+    await session.close()
+
+
 async def test_cancelled_tool_call_result_is_dropped():
     first = FakeLive(
         [
