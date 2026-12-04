@@ -4,7 +4,8 @@ from pathlib import Path
 import yaml
 
 _I18N = Path(__file__).resolve().parent.parent / "i18n"
-_CATALOGUES = ("gateway.yaml", "coordinator.yaml")  # spoken templates; confirm.yaml is a lexicon
+# spoken templates; confirm.yaml is a lexicon, not a catalogue
+_CATALOGUES = ("gateway.yaml", "coordinator.yaml", "hisaab.yaml")
 
 
 @lru_cache
