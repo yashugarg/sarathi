@@ -25,3 +25,5 @@ Split from the old ticket 07 on 2 Dec so ticket 10 can start sooner; rules, seed
 ## Comments
 
 Store built as `Store` over a `Backend` seam (memory.py, firestore.py); one contract suite (`tests/store_contract.py`) runs on both. Memory passes (unit); the Firestore run is written but the emulator could not start here (no Java), so the emulator idempotency criterion is left unticked until `make emulators && make test-int` is run.
+
+Note: summary dues (`dues_to_pay/receive`) are computed per Season, while Party balances span all Seasons, so a Season summary can differ from the sum of current Party balances.

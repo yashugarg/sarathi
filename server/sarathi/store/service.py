@@ -6,7 +6,9 @@ The confirm *gate* (spoken_ok_at, card_version, read-back) is checked by the cal
 """
 
 import hashlib
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
 from typing import Any, TypeVar
 
 from pydantic import BaseModel
@@ -50,8 +52,25 @@ def entry_id_for(draft_id: str) -> str:
     return hashlib.sha256(draft_id.encode()).hexdigest()[:20]
 
 
+def _plain(v: Any) -> Any:
+    # datetimes stay real (Firestore Timestamps, so a TTL policy can fire); the rest is JSON-form
+    if isinstance(v, datetime):
+        return v
+    if isinstance(v, dict):
+        return {k: _plain(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_plain(x) for x in v]
+    if isinstance(v, date):
+        return v.isoformat()
+    if isinstance(v, Decimal):
+        return str(v)
+    if isinstance(v, Enum):
+        return v.value
+    return v
+
+
 def _dump(model: BaseModel) -> Doc:
-    return model.model_dump(mode="json")
+    return _plain(model.model_dump())
 
 
 def _farmer(farmer_id: str) -> str:
@@ -200,7 +219,12 @@ class Store:
                 "source": source,
                 "utterance_text": utterance_text,
                 "draft_id": draft_id,
-                "created_at": now.isoformat(),
+                "created_at": now,
+                **{
+                    k: draft.fields[k]  # worker_terms keeps its terms on the Entry
+                    for k in ("terms_kind", "start_date", "end_date")
+                    if k in draft.fields
+                },
             }
             t.set(f"{base}/entries/{entry_id}", doc)
             t.set(
@@ -208,7 +232,7 @@ class Store:
                 {
                     **_dump(draft),
                     "status": DraftStatus.CONFIRMED.value,
-                    "updated_at": now.isoformat(),
+                    "updated_at": now,
                 },
             )
             _write_projections(
@@ -224,7 +248,7 @@ class Store:
                     "amount_paise": entry.amount_paise,
                     "party_id": entry.party_id,
                 },
-                card_type="entry",
+                card_type="entry_saved",
                 ts=now,
             )
             t.set(f"{base}/feed/{feed.id}", _dump(feed))
@@ -247,7 +271,7 @@ class Store:
             voided_doc = {
                 **raw,
                 "status": EntryStatus.VOIDED.value,
-                "voided_at": now.isoformat(),
+                "voided_at": now,
                 "voided_reason": reason,
             }
             t.set(f"{base}/entries/{entry_id}", voided_doc)
@@ -259,6 +283,15 @@ class Store:
             _write_projections(
                 t, base, entries, parties, voided.season_id, now, touched=voided.party_id
             )
+            feed = FeedItem(
+                id=f"void-{entry_id}",
+                agent="hisaab",
+                kind="entry_voided",
+                params={"entry_id": entry_id, "amount_paise": voided.amount_paise},
+                card_type="entry_voided",
+                ts=now,
+            )
+            t.set(f"{base}/feed/{feed.id}", _dump(feed))
             return voided
 
         return await self._b.transaction(txn)
@@ -345,9 +378,9 @@ def _write_projections(
     for pid, bal in balances.items():
         data: Doc = _dump(bal)
         if pid == touched:
-            data["last_entry_at"] = now.isoformat()
+            data["last_entry_at"] = now
         t.set(f"{base}/parties/{pid}", data, merge=True)
     season = season_id or DEFAULT_SEASON
     in_season = [e for e in entries if (e.season_id or DEFAULT_SEASON) == season]
     summary = project(in_season, parties).summary
-    t.set(f"{base}/summaries/{season}", {**_dump(summary), "updated_at": now.isoformat()})
+    t.set(f"{base}/summaries/{season}", {**_dump(summary), "updated_at": now})

@@ -93,6 +93,9 @@ async def test_void_recomputes_balance_and_summary(store, fid):
     bal = await store.get_balance(fid, "ramu")
     assert (bal.paid_paise, bal.balance_paise) == (0, 30000)
     await store.void_entry(fid, sale.id, NOW)
+    kinds = {(f.kind, f.card_type) for f in await store.list_feed(fid)}
+    assert ("entry_voided", "entry_voided") in kinds
+    assert ("entry_saved", "entry_saved") in kinds
     summary = await store.get_summary(fid, "rabi-2026")
     assert (summary.sales_paise, summary.costs_paise) == (0, 30000)
 
