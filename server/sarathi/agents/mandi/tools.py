@@ -158,7 +158,7 @@ async def get_prices_today(ctx: ToolContext, args: CropArgs) -> ToolResult:
             row["prev_modal_paise"] = r.price.modal_paise - r.price.change_paise
             row["change_paise"] = r.price.change_paise
         rows.append(row)
-    stale = any(r.price.stale for r in ranked)
+    stale = ranked[0].price.stale  # follows the headline mandi, the one that is spoken
     card = Card("price_today", {**_card_header(ctx, loaded, speak), "stale": stale, "rows": rows})
     top = ranked[0].price
     numbers = [top.modal_paise] + ([abs(top.change_paise)] if top.change_paise is not None else [])
