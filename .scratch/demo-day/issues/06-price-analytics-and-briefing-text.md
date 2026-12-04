@@ -26,13 +26,5 @@ Also the Briefing text renderer: facts + locale → template from `sarathi/i18n/
 
 ## Comments
 
-Built `domain/prices.py` (price_today, trend 7/30/90, rank_mandis, check_sale, insight_facts) and `domain/briefing.py` (render_insight, render_briefing, load_templates) with `hi`/`en` `briefing.yaml`. 50 unit tests, 100% coverage on both modules; lint, import-linter and `make test` green.
-
-Decisions for a human to check:
-- Prices are integer paise per quintal. A move under 1% reads as `flat` (M-2 gives no threshold). Spoken % is the one-decimal value rounded to a whole number.
-- `check_sale` returns None when the mandi has no report on that exact day (no nearby-day fallback). HLD sketched a (crop, mandi, date) signature; the pure version takes the series.
-- `briefing.load_templates` reads the packaged YAML via importlib.resources, so `domain/` depends on PyYAML (added to pyproject). Callers pass names already localised (crop, mandi, party, plot); the briefing reads at most 2 dues and 2 follow-ups.
-- Ranking mixes dates if mandis last reported on different days; the briefing headlines the best price with its own date.
-- Hindi phrasing (e.g. "रामू को ₹2,400 देना बाक़ी है", "कल का भाव: ...") is mine and needs a native-speaker pass.
-
-Review fixes (PR #1): only mandis at the latest reported date are ranked and compared (M-6), staler ones follow with `gap_paise=None`; templates are loaded by `sarathi.i18n.load_templates` and passed into the renderers, and `yaml` is now forbidden in `domain/`. `PricePoint` allows `min_paise == 0`.
+Built `domain/prices.py` (same-day-only ranking per M-6, trend needs a baseline near the window start, duplicate day rows merged, whole % rounded once) and `domain/briefing.py` (templates passed in, money via `money.format_inr`, ties never called "highest"); hi/en `briefing.yaml`.
+Outside Owns at review's request: `sarathi/i18n/__init__.py` (loader) and `yaml` in the `domain is pure` contract; left: fold `gateway/strings.py` into that loader, and a Malwa Hindi read of `hi/briefing.yaml`.

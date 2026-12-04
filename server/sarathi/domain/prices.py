@@ -16,6 +16,8 @@ TrendDays = Literal[7, 30, 90]
 
 # M-2 leaves "flat" undefined; a move under 1% is not worth calling a direction.
 FLAT_BELOW_PCT = 1
+# A trend needs a price near the window start, or "in 3 months" could describe a 2-day move.
+BASELINE_SLACK_DAYS = {7: 2, 30: 4, 90: 12}
 
 
 class _Frozen(BaseModel):
@@ -50,7 +52,8 @@ class TodayPrice(_Frozen):
 class Trend(_Frozen):
     days: int
     direction: Direction
-    pct_change: float
+    pct_change: float  # one decimal, for display
+    pct_whole: int  # whole percent for speech, rounded once from the exact value (H-18)
     start_date: date
     end_date: date
     high_paise: int
@@ -83,15 +86,34 @@ class InsightFacts(_Frozen):
     gap_paise: int | None
 
 
+def _round_away(x: Fraction) -> int:
+    # half away from zero
+    return int(abs(x) + Fraction(1, 2)) * (1 if x >= 0 else -1)
+
+
 def _pct(delta: int, base: int) -> float:
-    """delta/base as a percent, one decimal, half away from zero."""
-    tenths = Fraction(delta * 1000, base)
-    rounded = int(abs(tenths) + Fraction(1, 2)) * (1 if tenths >= 0 else -1)
-    return rounded / 10
+    # delta/base as a percent, one decimal
+    return _round_away(Fraction(delta * 1000, base)) / 10
+
+
+def _merge_day(points: list[PricePoint]) -> PricePoint:
+    # Several rows for one mandi and day (e.g. varieties): order-independent, lower-median modal.
+    modals = sorted(p.modal_paise for p in points)
+    return PricePoint(
+        date=points[0].date,
+        min_paise=min(p.min_paise for p in points),
+        modal_paise=modals[(len(modals) - 1) // 2],
+        max_paise=max(p.max_paise for p in points),
+    )
 
 
 def _known(series: Sequence[PricePoint], today: date) -> list[PricePoint]:
-    return sorted((p for p in series if p.date <= today), key=lambda p: p.date)
+    # One point per date, oldest first, nothing after today.
+    by_day: dict[date, list[PricePoint]] = {}
+    for p in series:
+        if p.date <= today:
+            by_day.setdefault(p.date, []).append(p)
+    return [_merge_day(by_day[d]) for d in sorted(by_day)]
 
 
 def price_today(series: Sequence[PricePoint], today: date) -> TodayPrice | None:
@@ -114,19 +136,32 @@ def price_today(series: Sequence[PricePoint], today: date) -> TodayPrice | None:
 
 def trend(series: Sequence[PricePoint], today: date, days: TrendDays) -> Trend | None:
     start = today - timedelta(days=days)
-    window = [p for p in _known(series, today) if p.date >= start]
+    slack = timedelta(days=BASELINE_SLACK_DAYS[days])
+    points = _known(series, today)
+    # Baseline: the price closest to the window start, within the slack; on-or-before wins ties.
+    near = [p for p in points if abs(p.date - start) <= slack]
+    if not near:
+        return None
+    first = min(near, key=lambda p: (abs(p.date - start), p.date > start))
+    window = [p for p in points if p.date >= first.date]
     if len(window) < 2:
         return None
-    first, last = window[0], window[-1]
+    last = window[-1]
+    exact = Fraction((last.modal_paise - first.modal_paise) * 100, first.modal_paise)
     pct = _pct(last.modal_paise - first.modal_paise, first.modal_paise)
     # min/max pick the earliest date on ties because the window is date-ordered
     high = max(window, key=lambda p: p.modal_paise)
     low = min(window, key=lambda p: p.modal_paise)
-    direction: Direction = "flat" if abs(pct) < FLAT_BELOW_PCT else ("up" if pct > 0 else "down")
+    whole = _round_away(exact)
+    # flat is judged on the exact value, so "up" always speaks at least 1%
+    direction: Direction = (
+        "flat" if abs(exact) < FLAT_BELOW_PCT else ("up" if exact > 0 else "down")
+    )
     return Trend(
         days=days,
         direction=direction,
         pct_change=pct,
+        pct_whole=whole,
         start_date=first.date,
         end_date=last.date,
         high_paise=high.modal_paise,

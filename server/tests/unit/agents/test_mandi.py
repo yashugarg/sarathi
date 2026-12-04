@@ -192,8 +192,8 @@ async def test_two_varieties_on_one_date_never_mix():
     # Pinned Yellow went 4730 -> 4850; a Black lot at 9000 on the same dates must not count
     mixed = series(
         "indore",
-        pp("2026-11-19", 4730),
-        pp("2026-11-19", 9000, "Black"),
+        pp("2026-11-13", 4730),  # a week back, so the 7-day trend has a real baseline
+        pp("2026-11-13", 9000, "Black"),
         pp("2026-11-20", 4850),
         pp("2026-11-20", 9500, "Black"),
     )

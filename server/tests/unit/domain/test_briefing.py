@@ -213,8 +213,54 @@ def test_briefing_reads_at_most_two_dues_and_two_follow_ups():
 
 
 def test_unknown_locale_fails_loud():
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(ValueError):
         brief(make_facts(UP_TODAY, "en"), "fr")
+    with pytest.raises(ValueError):
+        load_templates("../..")
+
+
+def test_templates_are_a_fresh_copy_per_caller():
+    load_templates("hi")["greeting"] = "changed"
+    assert load_templates("hi")["greeting"] != "changed"
+
+
+def test_spoken_percent_is_rounded_once_from_the_exact_value():
+    # 4000.00 -> 4098.40 is +2.46%: one decimal would give 2.5 and then "3%"; the truth is 2%.
+    series = {
+        "indore": [
+            PricePoint(
+                date=date(2026, 11, 26), min_paise=390000, modal_paise=400000, max_paise=410000
+            ),
+            PricePoint(date=TODAY, min_paise=400000, modal_paise=409840, max_paise=420000),
+        ]
+    }
+    assert insight(series, 7, "en").startswith("Soybean up 2% in a week")
+
+
+def test_small_gap_and_dues_are_exact_not_rounded():
+    series = {
+        "indore": [
+            pt("2026-11-26", 4575),
+            PricePoint(date=TODAY, min_paise=480000, modal_paise=485030, max_paise=490000),
+        ],
+        "dewas": [pt("2026-11-26", 4500), pt("2026-12-03", 4850)],
+    }
+    assert insight(series, 7, "en").endswith("today Indore is ₹0.30 above Dewas")
+    due = Due(party_name="Ramu", amount_paise=9950, direction="farmer_owes")
+    assert "₹99.50" in brief(make_facts({"indore": []}, "en", dues=[due]), "en")
+
+
+def test_due_must_be_positive():
+    with pytest.raises(ValueError):
+        Due(party_name="Ramu", amount_paise=0, direction="farmer_owes")
+    with pytest.raises(ValueError):
+        Due(party_name="Ramu", amount_paise=-1000000, direction="farmer_owes")
+
+
+def test_tied_mandis_are_not_called_highest():
+    series = {"indore": [pt("2026-12-03", 4800)], "dewas": [pt("2026-12-03", 4800)]}
+    text = brief(make_facts(series, "en", with_insight=False), "en")
+    assert "highest" not in text
 
 
 # M-6: at 05:15 some mandis have posted today and others haven't. Indore reported today, Dewas
