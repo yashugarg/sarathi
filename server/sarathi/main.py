@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from sarathi.admin.routes import router as admin_router
 from sarathi.gateway.live import LiveDeps, build_live_router
 from sarathi.integrations.firebase_auth import FirebaseTokenVerifier
 from sarathi.logging import configure_logging
@@ -9,6 +10,7 @@ from sarathi.settings import get_settings
 def create_app(live: LiveDeps | None = None) -> FastAPI:
     configure_logging()
     app = FastAPI(title="sarathi-api")
+    app.include_router(admin_router)
 
     # Not /healthz: Cloud Run reserves paths ending in "z".
     @app.get("/health")

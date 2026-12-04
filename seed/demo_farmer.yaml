@@ -1,0 +1,101 @@
+# Demo farmer "Ramesh ji" (HLD §19, PRD §8). Money is integer paise; dates are IST calendar dates.
+# Party names and amounts match evals/demo_context.yaml (23a). The projections (Balances, Season
+# summary) are not stored here: the loader computes them with domain.ledger.project, and
+# tests/unit/admin/test_seed.py pins them to hand-worked literals.
+
+farmer:
+  id: demo_ramesh
+  name: "रमेश"
+  honorific: "जी"
+  village: "सांवेर"
+  district: "इंदौर"
+  state: "मध्य प्रदेश"
+  locale: hi
+  bigha_acres_factor: 0.625
+  main_crop: soybean
+  mandi_ids: [indore, dewas, ujjain]
+  briefing_time: "06:00"
+  consent: { version: "2026-12", at: "2026-11-01T09:00:00+05:30" }
+  current_season_id: kharif_2026
+
+plots:
+  - { id: plot_1, name: "प्लॉट 1", area_acres: 4, tenure: owned, crop_by_season: { kharif_2026: soybean } }
+  - { id: plot_2, name: "प्लॉट 2", area_acres: 2, tenure: leased, crop_by_season: { kharif_2026: soybean } }
+
+parties:
+  - id: ramu
+    name: "रामू"
+    aliases: ["Ramu", "रामू भैया"]
+    kind: labourer
+    terms: { kind: daily, rate_paise: 30000, start_date: 2026-11-09 }
+  - id: shyam
+    name: "श्याम"
+    aliases: ["Shyam", "श्याम भैया"]
+    kind: labourer
+    terms: { kind: yearly, amount_paise: 6000000, start_date: 2026-06-01, end_date: 2027-05-31 }
+  - id: geeta
+    name: "गीता"
+    aliases: ["Geeta", "गीता बाई"]
+    kind: labourer
+    terms: { kind: per_unit, rate_paise: 300, unit: kg, start_date: 2026-11-09 }
+  - id: gupta
+    name: "गुप्ता"
+    aliases: ["गुप्ता जी", "Gupta", "Gupta ji", "गुप्ता कृषि केंद्र"]
+    kind: dealer
+
+entries:
+  # Kharif inputs (older history). Fertiliser and spray are udhaar at Gupta.
+  - { id: e_seed, kind: input_purchase, date: 2026-06-10, category: seed, amount_paise: 2400000, plot_id: plot_1 }
+  - { id: e_fert, kind: input_purchase, date: 2026-06-28, category: fertiliser, amount_paise: 2200000, credit: true, party_id: gupta }
+  - { id: e_spray, kind: input_purchase, date: 2026-07-25, category: spray, amount_paise: 1200000, credit: true, party_id: gupta }
+  - { id: e_diesel_1, kind: input_purchase, date: 2026-08-12, category: diesel, amount_paise: 400000 }
+  - { id: e_diesel_2, kind: input_purchase, date: 2026-09-20, category: diesel, amount_paise: 400000 }
+  - { id: e_harvest, kind: other_expense, date: 2026-10-05, category: other, amount_paise: 380000 }
+  # The last four weeks. Ramu: 22 days x ₹300 = ₹6,600 earned, ₹4,200 paid, ₹2,400 baaki.
+  - { id: wd_ramu_1109, kind: work_day, date: 2026-11-09, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1110, kind: work_day, date: 2026-11-10, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1111, kind: work_day, date: 2026-11-11, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1112, kind: work_day, date: 2026-11-12, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1113, kind: work_day, date: 2026-11-13, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1114, kind: work_day, date: 2026-11-14, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1116, kind: work_day, date: 2026-11-16, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1117, kind: work_day, date: 2026-11-17, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1118, kind: work_day, date: 2026-11-18, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1119, kind: work_day, date: 2026-11-19, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1120, kind: work_day, date: 2026-11-20, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1121, kind: work_day, date: 2026-11-21, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1123, kind: work_day, date: 2026-11-23, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1124, kind: work_day, date: 2026-11-24, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1125, kind: work_day, date: 2026-11-25, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1126, kind: work_day, date: 2026-11-26, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1127, kind: work_day, date: 2026-11-27, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1128, kind: work_day, date: 2026-11-28, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1130, kind: work_day, date: 2026-11-30, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1201, kind: work_day, date: 2026-12-01, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1202, kind: work_day, date: 2026-12-02, party_id: ramu, attendance: present }
+  - { id: wd_ramu_1203, kind: work_day, date: 2026-12-03, party_id: ramu, attendance: present }
+  - { id: e_ramu_adv, kind: labour_advance, date: 2026-11-12, party_id: ramu, amount_paise: 200000, source: voice, utterance_text: "रामू को दो हज़ार पेशगी दिए" }
+  - { id: e_ramu_pay, kind: labour_payment, date: 2026-11-28, party_id: ramu, amount_paise: 220000, source: voice, utterance_text: "रामू को बाईस सौ दिए" }
+  # Shyam (yearly ₹60,000): ₹10,000 paid so far.
+  - { id: e_shyam_1, kind: labour_payment, date: 2026-11-10, party_id: shyam, amount_paise: 500000 }
+  - { id: e_shyam_2, kind: labour_payment, date: 2026-12-01, party_id: shyam, amount_paise: 500000 }
+  # Geeta (per kg): 1,500 kg x ₹3 = ₹4,500 earned, ₹3,000 paid.
+  - { id: e_geeta_1, kind: piece_work, date: 2026-11-09, party_id: geeta, qty: 500, unit: kg, rate_paise: 300 }
+  - { id: e_geeta_2, kind: piece_work, date: 2026-11-16, party_id: geeta, qty: 600, unit: kg, rate_paise: 300 }
+  - { id: e_geeta_3, kind: piece_work, date: 2026-11-23, party_id: geeta, qty: 400, unit: kg, rate_paise: 300 }
+  - { id: e_geeta_pay, kind: labour_payment, date: 2026-11-24, party_id: geeta, amount_paise: 300000 }
+  # Gupta udhaar ₹34,000, ₹20,000 repaid.
+  - { id: e_gupta_rep, kind: udhaar_repayment, date: 2026-11-20, party_id: gupta, amount_paise: 2000000 }
+  # D-5: the completed Kharif 2026 soybean Sale, 46 qtl x ₹4,650.
+  - { id: e_sale_soy, kind: sale, date: 2026-11-26, crop: soybean, qty: 46, unit: qtl, rate_paise: 465000, amount_paise: 21390000, mandi_id: indore, plot_id: plot_1 }
+
+# One open crop follow-up: Plot 2 photo (PRD §8 journey 1, P-1).
+diagnoses:
+  - id: diag_plot2_yellow
+    crop: soybean
+    plot_id: plot_2
+    answers: { stage: pod_filling }
+    candidates: []
+    escalate: false
+    created_at: 2026-12-03T10:00:00+05:30
+    follow_up: { status: open, due: 2026-12-06, ask: plot_photo }
