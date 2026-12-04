@@ -1,0 +1,16 @@
+{
+  "total": 9,
+  "count": 9,
+  "limit": "500",
+  "records": [
+    {"state": "Madhya Pradesh", "district": "Indore", "market": "Indore", "commodity": "Wheat", "variety": "Lokwan", "grade": "FAQ", "arrival_date": "03/12/2026", "min_price": "2600", "max_price": "2900", "modal_price": "2750"},
+    {"state": "Madhya Pradesh", "district": "Indore", "market": "Indore", "commodity": "Wheat", "variety": "Sharbati", "grade": "FAQ", "arrival_date": "03/12/2026", "min_price": "3100", "max_price": "3500", "modal_price": "3300"},
+    {"state": "Madhya Pradesh", "district": "Dewas", "market": "Dewas", "commodity": "Wheat", "variety": "Lokwan", "grade": "FAQ", "arrival_date": "03/12/2026", "min_price": "2580", "max_price": "2800", "modal_price": "2700"},
+    {"state": "Madhya Pradesh", "district": "Dewas", "market": "Dewas", "commodity": "Wheat", "variety": "Lokwan", "grade": "FAQ", "arrival_date": "03/12/2026", "min_price": "2580", "max_price": "2810", "modal_price": "2710"},
+    {"state": "Madhya Pradesh", "district": "Ujjain", "market": "Ujjain", "commodity": "Wheat", "variety": "Lokwan", "grade": "FAQ", "arrival_date": "03/12/2026", "min_price": "2700", "max_price": "2600", "modal_price": "2650"},
+    {"state": "Madhya Pradesh", "district": "Ujjain", "market": "Ujjain", "commodity": "Wheat", "variety": "Lokwan", "grade": "FAQ", "arrival_date": "03/12/2026", "min_price": "0", "max_price": "2600", "modal_price": "0"},
+    {"state": "Madhya Pradesh", "district": "Ujjain", "market": "Ujjain", "commodity": "Wheat", "variety": "Lokwan", "grade": "FAQ", "arrival_date": "not-a-date", "min_price": "2500", "max_price": "2600", "modal_price": "2550"},
+    {"state": "Madhya Pradesh", "district": "Bhopal", "market": "Bhopal", "commodity": "Wheat", "variety": "Lokwan", "grade": "FAQ", "arrival_date": "03/12/2026", "min_price": "2500", "max_price": "2700", "modal_price": "2600"},
+    {"state": "Madhya Pradesh", "district": "Mhow", "market": "Mhow", "commodity": "Wheat", "variety": "Lokwan", "grade": "FAQ", "arrival_date": "03/12/2026", "min_price": "2550", "max_price": "2750", "modal_price": "2650"}
+  ]
+}
