@@ -1,9 +1,21 @@
 """get_daily_roundup through the Tool registry, against fake summary_today providers (V-6)."""
 
+from pathlib import Path
+
 from sarathi.coordinator.gate import ConfirmGate
-from sarathi.coordinator.registry import ToolContext, ToolRegistry
+from sarathi.coordinator.registry import Agent, ToolContext, ToolRegistry
 from sarathi.coordinator.roundup import agent as roundup_agent
-from tests.unit.summaries import NOW, broken_summary, fake_agents, seeded_store
+from sarathi.coordinator.summary import AgentSummary, PriceSummary
+from sarathi.domain.prices import price_today, rank_mandis
+from tests.unit.summaries import (
+    INDORE,
+    NOW,
+    SOYBEAN,
+    broken_summary,
+    fake_agents,
+    pt,
+    seeded_store,
+)
 
 # Party and plot names are English in the fakes; the sentence shape is what is under test.
 ROUNDUP_HI = (
@@ -61,3 +73,18 @@ async def test_english_roundup_has_no_greeting():
 async def test_no_providers_still_gives_a_card_without_price():
     result = await call([])
     assert result.card.payload["dues"] == [] and "price" not in result.card.payload
+
+
+async def first_report(ctx):
+    series = {"indore": [pt("2026-12-03", 4850)]}
+    ranking = rank_mandis({m: price_today(x, ctx.today) for m, x in series.items()})
+    return AgentSummary(price=PriceSummary(crop=SOYBEAN, mandis=[INDORE], ranking=ranking))
+
+
+async def test_price_change_is_left_out_when_there_is_no_earlier_report():
+    result = await call([Agent("mandi", Path(__file__), summary_today=first_report)])
+    assert result.card.payload["price"] == {
+        "crop": SOYBEAN.model_dump(),
+        "best_mandi": INDORE.model_dump(),
+        "modal_paise": 485000,
+    }

@@ -107,8 +107,9 @@ async def build_roundup(
             "crop": price.crop.model_dump(),
             "best_mandi": best_mandi.model_dump(),
             "modal_paise": best.price.modal_paise,
-            "change_paise": best.price.change_paise or 0,
         }
+        if best.price.change_paise is not None:  # never a made-up 0 (invariant 1)
+            card_price["change_paise"] = best.price.change_paise
         numbers.append(best.price.modal_paise)
         if price.insight is not None and price.insight.gap_paise:
             numbers.append(price.insight.gap_paise)

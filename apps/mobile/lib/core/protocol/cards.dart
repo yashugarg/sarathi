@@ -735,21 +735,22 @@ class PriceFact {
     required this.crop,
     required this.bestMandi,
     required this.modalPaise,
-    required this.changePaise,
+    this.changePaise,
   });
   factory PriceFact.fromJson(Json j) => PriceFact(
     crop: Named.fromJson(j['crop'] as Json),
     bestMandi: Named.fromJson(j['best_mandi'] as Json),
     modalPaise: j['modal_paise'] as int,
-    changePaise: j['change_paise'] as int,
+    changePaise: j['change_paise'] as int?,
   );
   final Named crop, bestMandi;
-  final int modalPaise, changePaise;
+  final int modalPaise;
+  final int? changePaise; // null: no earlier report to compare with
   Json toJson() => {
     'crop': crop.toJson(),
     'best_mandi': bestMandi.toJson(),
     'modal_paise': modalPaise,
-    'change_paise': changePaise,
+    if (changePaise != null) 'change_paise': changePaise,
   };
 }
 

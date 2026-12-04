@@ -1,0 +1,43 @@
+{
+  "type": "card",
+  "id": "s-roundup-nochange",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-round-02",
+  "card_type": "roundup",
+  "payload": {
+    "speak": "सोयाबीन आज ₹4,850, इंदौर सबसे ऊपर। रामू का ₹2,400 बाकी है।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "ledger",
+    "price": {
+      "crop": {
+        "id": "soybean",
+        "names": {
+          "hi": "सोयाबीन",
+          "en": "Soybean"
+        }
+      },
+      "best_mandi": {
+        "id": "indore",
+        "names": {
+          "hi": "इंदौर",
+          "en": "Indore"
+        }
+      },
+      "modal_paise": 485000
+    },
+    "dues": [
+      {
+        "party_name": "रामू",
+        "balance_paise": 240000
+      }
+    ],
+    "todos": [
+      {
+        "code": "send_plot_photo",
+        "params": {
+          "plot": "Plot 2"
+        }
+      }
+    ]
+  }
+}
