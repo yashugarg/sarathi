@@ -1,0 +1,9 @@
+{
+  "type": "session.start",
+  "id": "c-001",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "mode": "talk",
+  "client_version": "0.1.0+1",
+  "screen": "home",
+  "locale": "hi"
+}

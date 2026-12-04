@@ -4,15 +4,20 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-human (main session; everyone depends on it, so review it closely)
+**Status:** done
 
 **Owns:** `protocol/`, `server/sarathi/gateway/protocol.py`, `apps/mobile/lib/core/protocol/`
 
 **Refs:** HLD §8; ADR-0002; invariant 8 in `CLAUDE.md`
 
-- [ ] Every message and card type in HLD §8 has a schema and at least one fixture
-- [ ] Server contract test: every fixture validates against its schema and round-trips through pydantic
-- [ ] App contract test: every fixture parses into Dart models and serialises back equal
-- [ ] `session.start` carries `locale`; Card payloads carry structured values plus `speak` only (visible labels come from app ARB), and fixtures exist in `hi` and `en` for at least `entry_confirm` and `price_today`
-- [ ] Money fields are integer paise; dates are ISO strings in IST
-- [ ] A short `protocol/README.md` explains binary audio frames (PCM16 16 kHz up, 24 kHz down) and versioning
+- [x] Every message and card type in HLD §8 has a schema and at least one fixture
+- [x] Server contract test: every fixture validates against its schema and round-trips through pydantic
+- [x] App contract test: every fixture parses into Dart models and serialises back equal
+- [x] `session.start` carries `locale`; Card payloads carry structured values plus `speak` only (visible labels come from app ARB), and fixtures exist in `hi` and `en` for at least `entry_confirm` and `price_today`
+- [x] Money fields are integer paise; dates are ISO strings in IST
+- [x] A short `protocol/README.md` explains binary audio frames (PCM16 16 kHz up, 24 kHz down) and versioning
+
+## Comments
+
+Added both JSON Schemas, 41 fixtures (17 ws, 24 cards; hi plus en for entry_confirm and price_today), pydantic models in gateway/protocol.py and Dart models in core/protocol/, with contract tests on both sides.
+Card payload fields are my reading of HLD 7.4/8.3 and PRD 8; reviewers should check them. `flutter analyze` errors in firebase_options.dart pre-exist on main.

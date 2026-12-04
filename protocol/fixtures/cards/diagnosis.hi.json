@@ -1,0 +1,46 @@
+{
+  "type": "card",
+  "id": "s-diagnosis",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-diag-01",
+  "card_type": "diagnosis",
+  "payload": {
+    "speak": "पत्ते पीले होने की सबसे संभावित वजह नाइट्रोजन की कमी है।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "crop_kb",
+    "diagnosis_id": "diag-01",
+    "crop": {
+      "id": "soybean",
+      "names": {
+        "hi": "सोयाबीन",
+        "en": "Soybean"
+      }
+    },
+    "escalate": false,
+    "candidates": [
+      {
+        "problem_id": "nitrogen_deficiency",
+        "names": {
+          "hi": "नाइट्रोजन की कमी",
+          "en": "Nitrogen deficiency"
+        },
+        "confidence": "medium",
+        "matched": [
+          "yellow_leaves",
+          "lower_leaves_first"
+        ]
+      },
+      {
+        "problem_id": "yellow_mosaic",
+        "names": {
+          "hi": "पीला मोज़ैक",
+          "en": "Yellow mosaic"
+        },
+        "confidence": "low",
+        "matched": [
+          "yellow_leaves"
+        ]
+      }
+    ]
+  }
+}

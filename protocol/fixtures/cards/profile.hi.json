@@ -1,0 +1,46 @@
+{
+  "type": "card",
+  "id": "s-profile",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-prof-01",
+  "card_type": "profile",
+  "payload": {
+    "speak": "रमेश जी, गाँव सीहोर, सोयाबीन आठ एकड़।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "profile",
+    "name": "रमेश",
+    "village": "सीहोर",
+    "district": "सीहोर",
+    "workers": [
+      "रामू"
+    ],
+    "crops": [
+      {
+        "crop": {
+          "id": "soybean",
+          "names": {
+            "hi": "सोयाबीन",
+            "en": "Soybean"
+          }
+        },
+        "area_acres": 8.0
+      }
+    ],
+    "mandis": [
+      {
+        "id": "indore",
+        "names": {
+          "hi": "इंदौर",
+          "en": "Indore"
+        }
+      },
+      {
+        "id": "dewas",
+        "names": {
+          "hi": "देवास",
+          "en": "Dewas"
+        }
+      }
+    ]
+  }
+}
