@@ -35,6 +35,22 @@ void main() {
     }
   }
 
+  test('unknown message and card types are tolerated, not thrown', () {
+    final msg = ServerMessage.fromJson({
+      'type': 'future.thing',
+      'id': 'x',
+      'ts': '2026-11-20T06:30:00+05:30',
+      'a': 1, //
+    });
+    expect(msg, isA<UnknownServerMessage>());
+    final card = ServerMessage.fromJson({
+      'type': 'card', 'id': 'y', 'ts': '2026-11-20T06:30:00+05:30', //
+      'card_id': 'c', 'card_type': 'future_card', 'payload': {'speak': 'hi'},
+    }) as CardMessage;
+    expect(card.payload, isA<UnknownCardPayload>());
+    expect(card.payload.speak, 'hi');
+  });
+
   test('every HLD 8.3 card type has a fixture and a parser', () {
     final types = fixtures('cards')
         .map((f) => (jsonDecode(f.readAsStringSync()) as Map)['card_type'])

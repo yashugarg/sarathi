@@ -23,6 +23,25 @@
     "dose": {
       "hi": "लेबल के अनुसार",
       "en": "As per label"
-    }
+    },
+    "ppe": [
+      {
+        "hi": "दस्ताने और मास्क पहनें",
+        "en": "Wear gloves and a mask"
+      }
+    ],
+    "phi_days": 7,
+    "organic": [
+      {
+        "hi": "गोबर की खाद या जीवामृत दें",
+        "en": "Apply farmyard manure or jeevamrut"
+      }
+    ],
+    "watch_for": [
+      {
+        "hi": "पाँच दिन में नए पत्ते हरे न हों तो विशेषज्ञ से पूछें",
+        "en": "If new leaves are not green in five days, ask an expert"
+      }
+    ]
   }
 }

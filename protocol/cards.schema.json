@@ -91,6 +91,9 @@
               },
               "prev_modal_paise": {
                 "$ref": "#/$defs/paise"
+              },
+              "change_paise": {
+                "type": "integer"
               }
             },
             "required": [
@@ -859,6 +862,28 @@
         },
         "dose": {
           "$ref": "#/$defs/LocalisedText"
+        },
+        "ppe": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LocalisedText"
+          }
+        },
+        "phi_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "organic": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LocalisedText"
+          }
+        },
+        "watch_for": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LocalisedText"
+          }
         }
       },
       "required": [
@@ -868,7 +893,10 @@
         "diagnosis_id",
         "problem_id",
         "names",
-        "actions"
+        "actions",
+        "ppe",
+        "organic",
+        "watch_for"
       ],
       "additionalProperties": false
     },
@@ -890,15 +918,15 @@
         "helpline": {
           "type": "object",
           "properties": {
-            "name": {
-              "type": "string"
+            "names": {
+              "$ref": "#/$defs/LocalisedText"
             },
             "phone": {
               "type": "string"
             }
           },
           "required": [
-            "name",
+            "names",
             "phone"
           ],
           "additionalProperties": false

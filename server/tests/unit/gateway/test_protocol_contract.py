@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from jsonschema import Draft202012Validator
+from pydantic import ValidationError
 from referencing import Registry, Resource
 
 from sarathi.gateway.protocol import parse_client_message, parse_server_message
@@ -82,3 +83,51 @@ def test_session_start_requires_locale(validator):
     data = _load("fixtures/ws/session.start.json")
     del data["locale"]
     assert not validator.is_valid(data)
+
+
+def _card(name: str) -> dict:
+    return _load(f"fixtures/cards/{name}.hi.json")
+
+
+@pytest.mark.parametrize("amount", [-400, 400.0, True])
+def test_pydantic_rejects_bad_paise(amount):
+    data = _card("entry_saved")
+    data["payload"]["amount_paise"] = amount
+    with pytest.raises(ValidationError):
+        parse_server_message(data)
+
+
+def test_pydantic_allows_negative_only_where_signed():
+    data = _card("balance")
+    data["payload"]["balance_paise"] = -50000  # advance outstanding
+    parse_server_message(data)
+
+
+@pytest.mark.parametrize("ts", ["2026-11-20T01:00:00Z", "2026-11-20T06:30:00+00:00", "2026-11-20"])
+def test_pydantic_rejects_non_ist_timestamps(ts):
+    data = _load("fixtures/ws/ping.json")
+    data["ts"] = ts
+    with pytest.raises(ValidationError):
+        parse_client_message(data)
+
+
+def test_pydantic_rejects_malformed_date():
+    data = _card("entry_saved")
+    data["payload"]["date"] = "20/11/2026"
+    with pytest.raises(ValidationError):
+        parse_server_message(data)
+
+
+def test_confirm_needs_card_version_in_schema_and_pydantic(validator):
+    data = _load("fixtures/ws/ui.action.json")
+    del data["card_version"]
+    assert not validator.is_valid(data)
+    with pytest.raises(ValidationError):
+        parse_client_message(data)
+
+
+def test_stale_confirm_fixture_carries_the_older_card_version():
+    stale = _load("fixtures/ws/ui.action.stale.json")
+    current = _load("fixtures/cards/entry_confirm.hi.amend.json")
+    assert stale["card_id"] == current["card_id"]
+    assert stale["card_version"] < current["payload"]["card_version"]

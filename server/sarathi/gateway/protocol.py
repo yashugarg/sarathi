@@ -8,9 +8,13 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SerializeAsAny, TypeAdapter, model_validator
 
-Paise = int
-Date = str  # YYYY-MM-DD, IST
-DateTime = str  # ISO 8601 with +05:30
+# Strict ints reject 400.0 and True. Dates stay str so fixtures round-trip byte for byte.
+Paise = Annotated[int, Field(ge=0, strict=True)]
+SignedPaise = Annotated[int, Field(strict=True)]  # balances, changes, profit
+Date = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]  # IST
+DateTime = Annotated[
+    str, Field(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?\+05:30$")
+]  # ISO 8601, IST only
 EntryKind = Literal[
     "labour_payment", "labour_advance", "work_day", "piece_work", "input_purchase",
     "udhaar_repayment", "sale", "other_expense", "other_income", "worker_terms",
@@ -47,6 +51,7 @@ class PriceRow(_Model):
     min_paise: Paise
     max_paise: Paise
     prev_modal_paise: Paise | None = None
+    change_paise: SignedPaise | None = None
 
 
 class PriceToday(_Payload):
@@ -102,7 +107,7 @@ class DraftLine(_Model):
 
 class EntryConfirm(_Payload):
     draft_id: str
-    card_version: int
+    card_version: int = Field(strict=True)
     kind: EntryKind
     date: Date
     total_paise: Paise
@@ -117,8 +122,8 @@ class EntrySaved(_Payload):
     date: Date
     undo_until: DateTime
     party_name: str | None = None
-    balance_paise: int | None = None
-    vs_modal_paise: int | None = None
+    balance_paise: SignedPaise | None = None
+    vs_modal_paise: SignedPaise | None = None
 
 
 class EntryCancelled(_Payload):
@@ -138,7 +143,7 @@ class Balance(_Payload):
     terms_kind: Literal["yearly", "daily", "per_unit", "udhaar"]
     earned_paise: Paise
     paid_paise: Paise
-    balance_paise: int
+    balance_paise: SignedPaise
     agreed_paise: Paise | None = None
 
 
@@ -146,7 +151,7 @@ class SeasonSummary(_Payload):
     season_id: str
     sales_paise: Paise
     costs_paise: Paise
-    profit_paise: int
+    profit_paise: SignedPaise
     costs_by_category: dict[str, Paise]
     dues_to_pay_paise: Paise
     dues_to_receive_paise: Paise
@@ -202,11 +207,15 @@ class Remedy(_Payload):
     problem_id: str
     names: LocalisedText
     actions: list[LocalisedText]
+    ppe: list[LocalisedText]
+    organic: list[LocalisedText]
+    watch_for: list[LocalisedText]
     dose: LocalisedText | None = None
+    phi_days: int | None = Field(default=None, ge=0, strict=True)
 
 
 class Helpline(_Model):
-    name: str
+    names: LocalisedText
     phone: str
 
 
@@ -219,12 +228,12 @@ class PriceFact(_Model):
     crop: Named
     best_mandi: Named
     modal_paise: Paise
-    change_paise: int
+    change_paise: SignedPaise
 
 
 class DueFact(_Model):
     party_name: str
-    balance_paise: int
+    balance_paise: SignedPaise
 
 
 class Todo(_Model):
@@ -318,6 +327,14 @@ class UiAction(_Envelope):
     card_id: str
     action: Literal["confirm", "cancel", "undo", "choose"]
     value: str | None = None
+    card_version: int | None = Field(default=None, ge=1, strict=True)
+
+    @model_validator(mode="after")
+    def _confirm_names_version(self) -> "UiAction":
+        # HLD 9.2: a tap confirms the card_version the farmer saw, never a later amend.
+        if self.action == "confirm" and self.card_version is None:
+            raise ValueError("card_version is required for confirm")
+        return self
 
 
 class UiSpeak(_Envelope):

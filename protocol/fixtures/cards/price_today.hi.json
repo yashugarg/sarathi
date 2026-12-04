@@ -29,7 +29,8 @@
         "modal_paise": 485000,
         "min_paise": 470000,
         "max_paise": 492000,
-        "prev_modal_paise": 473000
+        "prev_modal_paise": 473000,
+        "change_paise": 12000
       },
       {
         "mandi": {

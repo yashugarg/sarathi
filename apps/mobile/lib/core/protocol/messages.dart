@@ -1,6 +1,8 @@
 // Dart mirror of protocol/ws_messages.schema.json (HLD 8.1, 8.2). Schema first, then this file.
 // Text frames are {type, id, ts, ...}; binary frames are audio only (protocol/README.md).
 
+import 'dart:developer' as developer;
+
 import 'cards.dart';
 
 export 'cards.dart';
@@ -43,6 +45,7 @@ abstract class ClientMessage extends WsMessage {
           cardId: j['card_id'] as String,
           action: j['action'] as String,
           value: j['value'] as String?,
+          cardVersion: j['card_version'] as int?,
         );
       case 'ui.speak':
         return UiSpeak(id: id, ts: ts, cardId: j['card_id'] as String);
@@ -109,10 +112,13 @@ class UiAction extends ClientMessage {
     required this.cardId,
     required this.action,
     this.value,
+    this.cardVersion,
   });
   final String cardId;
   final String action; // confirm | cancel | undo | choose
   final String? value;
+  final int?
+  cardVersion; // required for confirm: the card version the farmer saw
   @override
   String get type => 'ui.action';
   @override
@@ -120,6 +126,7 @@ class UiAction extends ClientMessage {
     'card_id': cardId,
     'action': action,
     if (value != null) 'value': value,
+    if (cardVersion != null) 'card_version': cardVersion,
   };
 }
 
@@ -195,14 +202,16 @@ abstract class ServerMessage extends WsMessage {
         final cardType = j['card_type'] as String;
         final parse = cardPayloadParsers[cardType];
         if (parse == null) {
-          throw FormatException('unknown card_type: $cardType');
+          developer.log('unknown card_type: $cardType', name: 'protocol');
         }
         return CardMessage(
           id: id,
           ts: ts,
           cardId: j['card_id'] as String,
           cardType: cardType,
-          payload: parse(j['payload'] as Json),
+          payload: parse == null
+              ? UnknownCardPayload(j['payload'] as Json)
+              : parse(j['payload'] as Json),
           replaces: j['replaces'] as String?,
         );
       case 'navigate':
@@ -223,8 +232,26 @@ abstract class ServerMessage extends WsMessage {
       case 'session.closed':
         return SessionClosed(id: id, ts: ts, reason: j['reason'] as String);
     }
-    throw FormatException('unknown server message type: ${j['type']}');
+    developer.log(
+      'unknown server message type: ${j['type']}',
+      name: 'protocol',
+    );
+    return UnknownServerMessage(id: id, ts: ts, raw: j);
   }
+}
+
+/// A message type this build does not know; callers ignore it.
+class UnknownServerMessage extends ServerMessage {
+  const UnknownServerMessage({
+    required super.id,
+    required super.ts,
+    required this.raw,
+  });
+  final Json raw;
+  @override
+  String get type => raw['type'] as String;
+  @override
+  Json toJson() => raw;
 }
 
 class SessionReady extends ServerMessage {

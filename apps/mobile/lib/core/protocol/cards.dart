@@ -48,6 +48,7 @@ class PriceRow {
     required this.minPaise,
     required this.maxPaise,
     this.prevModalPaise,
+    this.changePaise,
   });
   factory PriceRow.fromJson(Json j) => PriceRow(
     mandi: Named.fromJson(j['mandi'] as Json),
@@ -56,11 +57,14 @@ class PriceRow {
     minPaise: j['min_paise'] as int,
     maxPaise: j['max_paise'] as int,
     prevModalPaise: j['prev_modal_paise'] as int?,
+    changePaise: j['change_paise'] as int?,
   );
   final Named mandi;
   final String priceDate;
   final int modalPaise, minPaise, maxPaise;
   final int? prevModalPaise;
+  final int?
+  changePaise; // signed, computed by the server vs the previous reported day
   Json toJson() => _clean({
     'mandi': mandi.toJson(),
     'price_date': priceDate,
@@ -68,6 +72,7 @@ class PriceRow {
     'min_paise': minPaise,
     'max_paise': maxPaise,
     'prev_modal_paise': prevModalPaise,
+    'change_paise': changePaise,
   });
 }
 
@@ -656,7 +661,11 @@ class Remedy extends CardPayload {
     required this.problemId,
     required this.names,
     required this.actions,
+    required this.ppe,
+    required this.organic,
+    required this.watchFor,
     this.dose,
+    this.phiDays,
   });
   factory Remedy.fromJson(Json j) => Remedy(
     speak: j['speak'] as String,
@@ -667,11 +676,16 @@ class Remedy extends CardPayload {
     names: LocalisedText.fromJson(j['names'] as Json),
     actions: _list(j['actions'], LocalisedText.fromJson),
     dose: _opt(j['dose'], LocalisedText.fromJson),
+    ppe: _list(j['ppe'], LocalisedText.fromJson),
+    organic: _list(j['organic'], LocalisedText.fromJson),
+    watchFor: _list(j['watch_for'], LocalisedText.fromJson),
+    phiDays: j['phi_days'] as int?,
   );
   final String diagnosisId, problemId;
   final LocalisedText names;
-  final List<LocalisedText> actions;
+  final List<LocalisedText> actions, ppe, organic, watchFor;
   final LocalisedText? dose;
+  final int? phiDays; // pre-harvest interval; null when the KB has none
   @override
   Json toJson() => _clean({
     ..._base,
@@ -680,6 +694,10 @@ class Remedy extends CardPayload {
     'names': names.toJson(),
     'actions': _out(actions),
     'dose': dose?.toJson(),
+    'ppe': _out(ppe),
+    'phi_days': phiDays,
+    'organic': _out(organic),
+    'watch_for': _out(watchFor),
   });
 }
 
@@ -689,7 +707,7 @@ class Escalate extends CardPayload {
     required super.asOf,
     required super.source,
     required this.reason,
-    required this.helplineName,
+    required this.helplineNames,
     required this.helplinePhone,
   });
   factory Escalate.fromJson(Json j) => Escalate(
@@ -697,15 +715,18 @@ class Escalate extends CardPayload {
     asOf: j['as_of'] as String,
     source: j['source'] as String,
     reason: j['reason'] as String,
-    helplineName: (j['helpline'] as Json)['name'] as String,
+    helplineNames: LocalisedText.fromJson(
+      (j['helpline'] as Json)['names'] as Json,
+    ),
     helplinePhone: (j['helpline'] as Json)['phone'] as String,
   );
-  final String reason, helplineName, helplinePhone;
+  final String reason, helplinePhone;
+  final LocalisedText helplineNames;
   @override
   Json toJson() => {
     ..._base,
     'reason': reason,
-    'helpline': {'name': helplineName, 'phone': helplinePhone},
+    'helpline': {'names': helplineNames.toJson(), 'phone': helplinePhone},
   };
 }
 
@@ -918,3 +939,16 @@ final Map<String, CardPayload Function(Json)> cardPayloadParsers = {
   'profile': Profile.fromJson,
   'notice': Notice.fromJson,
 };
+
+/// A card_type this build does not know: kept raw so newer servers don't crash older apps.
+class UnknownCardPayload extends CardPayload {
+  UnknownCardPayload(this.raw)
+    : super(
+        speak: raw['speak'] as String? ?? '',
+        asOf: raw['as_of'] as String? ?? '',
+        source: raw['source'] as String? ?? '',
+      );
+  final Json raw;
+  @override
+  Json toJson() => raw;
+}

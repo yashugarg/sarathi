@@ -25,3 +25,9 @@ Audio is streamed and never stored (NF-9).
 ## Versioning
 
 There is one protocol version, carried by `session.start.client_version` (the app build). During Demo Day we change the contract only additively: new optional fields and new message or card types. The schemas use `additionalProperties: false`, so both sides ship together. A breaking change needs a new `/v2` socket path and a note in the PR.
+
+## Confirm taps and unknown types
+
+`ui.action` with `action: confirm` must carry `card_version`, the version of the card the farmer saw (HLD 9.2). The server refuses a version older than the draft's current one.
+
+The Dart parser maps unknown server message and card types to `UnknownServerMessage` / `UnknownCardPayload` (logged, ignorable) so a newer server does not crash an older app.

@@ -10,7 +10,10 @@
     "source": "crop_kb",
     "reason": "low_confidence",
     "helpline": {
-      "name": "Kisan Call Centre",
+      "names": {
+        "hi": "किसान कॉल सेंटर",
+        "en": "Kisan Call Centre"
+      },
       "phone": "18001801551"
     }
   }

@@ -194,6 +194,10 @@
           },
           "value": {
             "type": "string"
+          },
+          "card_version": {
+            "type": "integer",
+            "minimum": 1
           }
         },
         "required": [
@@ -203,7 +207,26 @@
           "card_id",
           "action"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "confirm"
+                }
+              },
+              "required": [
+                "action"
+              ]
+            },
+            "then": {
+              "required": [
+                "card_version"
+              ]
+            }
+          }
+        ]
       },
       "ui.speak": {
         "type": "object",
