@@ -228,7 +228,7 @@ class PriceFact(_Model):
     crop: Named
     best_mandi: Named
     modal_paise: Paise
-    change_paise: SignedPaise
+    change_paise: SignedPaise | None = None  # absent when there is no earlier report
 
 
 class DueFact(_Model):

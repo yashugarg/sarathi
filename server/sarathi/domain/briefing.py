@@ -142,10 +142,17 @@ def _price_sentence(t: Mapping[str, Any], facts: BriefingFacts) -> str:
     return p[f"{when}_{shape}"].format(**values)
 
 
-def render_briefing(facts: BriefingFacts, templates: Mapping[str, Any]) -> str:
-    """Parts with nothing to say (no insight, dues, follow-ups) are left out."""
+def render_briefing(
+    facts: BriefingFacts, templates: Mapping[str, Any], *, greeting: bool = True
+) -> str:
+    """Parts with nothing to say (no insight, dues, follow-ups) are left out.
+
+    `greeting=False` is the on-request Roundup (V-6): "good morning" is wrong at 3 pm.
+    """
     t = templates
-    parts = [t["greeting"].format(name=facts.farmer_name), _price_sentence(t, facts)]
+    parts = [_price_sentence(t, facts)]
+    if greeting:
+        parts.insert(0, t["greeting"].format(name=facts.farmer_name))
     if facts.insight is not None:
         trend = _trend_clause(t, facts.insight, facts.crop_name)
         parts.append(t["sentence"].format(text=trend))

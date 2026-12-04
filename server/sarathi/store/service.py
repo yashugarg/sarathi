@@ -101,6 +101,9 @@ class Store:
     async def get_farmer(self, farmer_id: str) -> Farmer | None:
         return await self._get(_farmer(farmer_id), Farmer)
 
+    async def list_farmers(self) -> list[Farmer]:
+        return await self._list("farmers", Farmer)
+
     async def put_plot(self, farmer_id: str, plot: Plot) -> None:
         await self._put(f"{_farmer(farmer_id)}/plots/{plot.id}", plot)
 

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
+from sarathi.coordinator.summary import SummaryProvider
 from sarathi.gateway.results import AgentName, Card, ToolResult
 from sarathi.gateway.strings import text
 from sarathi.store.models import Draft
@@ -88,6 +89,8 @@ class Agent:
     actions: tuple[ActionDef, ...] = ()
     # Rebuilds the Card of an open Draft after a reconnect (HLD §7.2 step 2.3).
     draft_card: Callable[[ToolContext, Draft], Card | None] | None = None
+    # This Agent's facts for the Roundup and the Briefing (coordinator/summary.py).
+    summary_today: SummaryProvider | None = None
 
     def prompt(self, locale: str) -> str:
         for loc in (locale, "hi"):

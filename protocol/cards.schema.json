@@ -972,8 +972,7 @@
           "required": [
             "crop",
             "best_mandi",
-            "modal_paise",
-            "change_paise"
+            "modal_paise"
           ],
           "additionalProperties": false
         },
@@ -1061,8 +1060,7 @@
           "required": [
             "crop",
             "best_mandi",
-            "modal_paise",
-            "change_paise"
+            "modal_paise"
           ],
           "additionalProperties": false
         },
