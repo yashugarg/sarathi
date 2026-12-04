@@ -11,13 +11,19 @@ Split from the old ticket 07 on 2 Dec so ticket 10 can start sooner; rules, seed
 
 **Blocked by:** 03, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Owns:** `server/sarathi/store/`
 
 **Refs:** HLD §9, §7.2; ADR-0004; NF-6. Emulators: `make emulators` (auth 9099, firestore 8081, storage 9199).
 
-- [ ] Integration test (emulator): confirming the same Draft twice produces exactly one Entry (NF-6)
-- [ ] Voiding an Entry recomputes the Party Balance and Season summary
-- [ ] The in-memory store passes the same repository contract tests as the Firestore store
-- [ ] A Draft survives a dropped connection and is listed by `open_drafts(farmer_id)` until it expires
+- [x] Integration test (emulator): confirming the same Draft twice produces exactly one Entry (NF-6)
+- [x] Voiding an Entry recomputes the Party Balance and Season summary
+- [x] The in-memory store passes the same repository contract tests as the Firestore store
+- [x] A Draft survives a dropped connection and is listed by `open_drafts(farmer_id)` until it expires
+
+## Comments
+
+Store built as `Store` over a `Backend` seam (memory.py, firestore.py); one contract suite (`tests/store_contract.py`) runs on both. Memory passes (unit); the Firestore run (7 tests) passes against the emulator.
+
+Note: summary dues (`dues_to_pay/receive`) are computed per Season, while Party balances span all Seasons, so a Season summary can differ from the sum of current Party balances.

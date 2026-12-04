@@ -11,14 +11,19 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Owns:** `server/sarathi/domain/money.py`, `server/sarathi/domain/units.py`, their tests
 
 **Refs:** PRD H-18, O-8, NF-22, NF-24; HLD §9
 
-- [ ] Golden tests with independent literals: 0, 99, 500, 2,400, 1,85,000, 10,00,000 (format and Hindi words)
-- [ ] Number words tested with literals in both `hi` and `en`; an unsupported locale falls back to `hi`
-- [ ] Parses "ढाई हज़ार" → 250000 paise, "डेढ़ लाख" → 15000000 paise, "500" → 50000 paise
-- [ ] Bigha conversion per district from a table; unknown district raises a typed error the caller turns into a question
-- [ ] 100% line coverage; no I/O; import-linter green
+- [x] Golden tests with independent literals: 0, 99, 500, 2,400, 1,85,000, 10,00,000 (format and Hindi words)
+- [x] Number words tested with literals in both `hi` and `en`; an unsupported locale falls back to `hi`
+- [x] Parses "ढाई हज़ार" → 250000 paise, "डेढ़ लाख" → 15000000 paise, "500" → 50000 paise
+- [x] Bigha conversion per district from a table; unknown district raises a typed error the caller turns into a question
+- [x] 100% line coverage; no I/O; import-linter green
+
+## Comments
+
+Added `domain/money.py` (Paise, format_inr, number_words, speak_amount, parse_amount) and `domain/units.py` (bigha<->acre, UnknownDistrictError); 100% line coverage.
+Left: the bigha factors are 0.25 acre placeholders for all four districts and need a real per-district source before Demo Day.

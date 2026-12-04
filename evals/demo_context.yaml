@@ -1,7 +1,6 @@
-# Names the eval sets are allowed to use. seed/demo_farmer.yaml (ticket 07b) is not merged yet, so
-# these are the planned names from HLD §19, PRD §8 and ticket 07b. Names that no doc pins (the
-# dealer, the trader, the second Ramu, the extra new workers) are marked `planned: false` and are
-# defined here once; align seed/demo_farmer.yaml with them or edit this file.
+# Names the eval sets are allowed to use. They match seed/demo_farmer.yaml (ticket 07b): keep the
+# two files in step. `planned: false` marks names first defined here (the dealer, the trader, the
+# second Ramu, the extra new workers); the second Ramu exists only in `demo_ramesh_two_ramus`.
 #
 # Money is integer paise. Party names are the Devanagari spelling a Tool arg should carry; the
 # model may hear a Latin or honorific variant, and find_party resolves it (HLD §10.1).
