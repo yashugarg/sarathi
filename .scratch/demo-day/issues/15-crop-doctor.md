@@ -3,7 +3,7 @@
 **What to build:**
 
 - **Photo path:** handle `image.attached` (inject a short context note into the Session so Sarathi asks about stage, last spray and spread).
-- **`diagnose_crop` Tool:** call `DIAG_MODEL` with the image, the Farmer's words and answers, and that crop's Crop KB, and get a structured result (top-3 Problem ids with confidence and matched symptoms). Map ids to Remedies from the KB only, set Escalation on low confidence or severity, and save the Diagnosis plus a Feed item. Produce the `diagnosis`, `remedy` and `escalate` Cards and the disclaimer `notice` (first use and chemical Remedies).
+- **`diagnose_crop` Tool:** call `DIAG_MODEL` (Vertex location `settings.diag_location`, i.e. `global`: `gemini-3.8-flash` returns 404 in `us-central1`) with the image, the Farmer's words and answers, and that crop's Crop KB, and get a structured result (top-3 Problem ids with confidence and matched symptoms). Map ids to Remedies from the KB only, set Escalation on low confidence or severity, and save the Diagnosis plus a Feed item. Produce the `diagnosis`, `remedy` and `escalate` Cards and the disclaimer `notice` (first use and chemical Remedies).
 - **`escalate_to_expert` Tool.**
 - **Photo eval runner:** top-1 and top-3 accuracy over `evals/crop_photos/`.
 
