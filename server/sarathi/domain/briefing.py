@@ -9,8 +9,9 @@ from collections.abc import Mapping
 from datetime import date
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
+from sarathi.domain.money import format_inr
 from sarathi.domain.prices import InsightFacts, RankedMandi, TodayPrice
 
 MAX_DUES = 2  # a spoken briefing stays short
@@ -21,7 +22,7 @@ class Due(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     party_name: str
-    amount_paise: int  # always positive; `direction` says who owes
+    amount_paise: int = Field(gt=0)  # `direction` says who owes
     direction: Literal["farmer_owes", "owed_to_farmer"]
 
 
@@ -48,20 +49,8 @@ class BriefingFacts(BaseModel):
 
 
 def _rupees(paise: int) -> str:
-    """Whole rupees, half up, with Indian grouping: 18500000 -> '1,85,000'."""
-    digits = str((paise + 50) // 100)
-    head, tail = digits[:-3], digits[-3:]
-    groups = []
-    while len(head) > 2:
-        groups.insert(0, head[-2:])
-        head = head[:-2]
-    if head:
-        groups.insert(0, head)
-    return ",".join([*groups, tail])
-
-
-def _round_half_up(x: float) -> int:
-    return int(abs(x) + 0.5)
+    # Templates carry the "₹"; exact paise via money.format_inr, the one formatter (₹99.50).
+    return format_inr(paise).removeprefix("₹")
 
 
 def _date_text(t: Mapping[str, Any], d: date) -> str:
@@ -81,7 +70,7 @@ def _trend_clause(t: Mapping[str, Any], facts: InsightFacts, crop_name: str) -> 
     return t["trend"][facts.trend.direction].format(
         crop=crop_name,
         period=t["period"][str(facts.days)],
-        pct=_round_half_up(facts.trend.pct_change),
+        pct=abs(facts.trend.pct_whole),
     )
 
 
@@ -137,7 +126,8 @@ def _price_sentence(t: Mapping[str, Any], facts: BriefingFacts) -> str:
         return p["older"].format(**values, date=_date_text(t, best.price.date))
     when = "today" if age == 0 else "yesterday"  # "कल का भाव"
     # "highest at X" only when another mandi reported the same day (M-6)
-    same_day = len(facts.ranking) > 1 and facts.ranking[1].gap_paise is not None
+    # and not tied with it, or "highest" would just name whichever came first
+    same_day = len(facts.ranking) > 1 and facts.ranking[1].gap_paise not in (None, 0)
     shape = "multi" if same_day else "single"
     return p[f"{when}_{shape}"].format(**values)
 

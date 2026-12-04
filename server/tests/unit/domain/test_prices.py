@@ -62,6 +62,13 @@ class TestPriceToday:
         assert p.stale is False
         assert p.change_paise == 5000
 
+    def test_duplicate_rows_for_a_day_merge_and_never_compare_with_themselves(self):
+        series = [pt("2026-12-02", 4700), pt("2026-12-03", 4900), pt("2026-12-03", 4800)]
+        p = price_today(series, TODAY)
+        assert p.prev_date == date(2026, 12, 2)
+        assert (p.modal_paise, p.change_paise) == (480000, 10000)  # lower median of 4800/4900
+        assert price_today(list(reversed(series)), TODAY) == p  # order does not matter
+
     def test_single_point_has_no_change(self):
         p = price_today([pt("2026-12-03", 4900)], TODAY)
         assert p.prev_date is None and p.change_paise is None and p.change_pct is None
@@ -112,6 +119,15 @@ class TestTrend:
     def test_one_percent_move_counts_as_direction(self):
         series = [pt("2026-11-26", 5000), pt("2026-12-03", 5050)]
         assert trend(series, TODAY, 7).direction == "up"
+
+    def test_no_price_near_window_start_is_none_not_a_short_span(self):
+        # A 2-day move must never be called a 3-month trend.
+        assert trend([pt("2026-12-01", 4000), pt("2026-12-03", 4400)], TODAY, 90) is None
+        assert trend([pt("2026-11-20", 4000), pt("2026-12-03", 4400)], TODAY, 7) is None
+
+    def test_baseline_may_sit_just_before_the_window_start(self):
+        t = trend([pt("2026-11-25", 4000), pt("2026-12-03", 4400)], TODAY, 7)
+        assert (t.start_date, t.pct_change, t.pct_whole) == (date(2026, 11, 25), 10.0, 10)
 
     def test_fewer_than_two_points_in_window_is_none(self):
         assert trend([pt("2026-12-02", 4850)], TODAY, 7) is None
