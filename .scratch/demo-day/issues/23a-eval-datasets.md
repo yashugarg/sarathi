@@ -26,7 +26,7 @@ Also write 15–20 short scripts for audio recording (ticket 23 records them).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** in-review
+**Status:** done
 
 **Owns:** `evals/*.yaml`, `evals/audio/SCRIPTS.md`
 
@@ -38,9 +38,5 @@ Also write 15–20 short scripts for audio recording (ticket 23 records them).
 
 ## Comments
 
-- Counts: `hisaab_utterances.yaml` 102 cases (28 clarify), `mandi_utterances.yaml` 26 (6), `roundup_misc.yaml` 14 (2), `confirm_replies.yaml` 48 replies (20 affirm, 18 negate, 10 unclear). Utterance cases total 142, 36 expecting clarify (25.4%). English or Hinglish cases: more than 10 across the three files. `evals/audio/SCRIPTS.md` has 18 scripts, each pointing at an eval case ID.
-- Test: `server/tests/unit/test_eval_datasets.py` (runs under `make test`). It checks tool and arg names against a copy of HLD §7.4, whole-rupee integer paise, names against `evals/demo_context.yaml`, and the clarify ratio. Added `pyyaml` as a runtime dependency (the i18n YAML files need it anyway).
-- Names: `seed/demo_farmer.yaml` doesn't exist yet. HLD §19 and ticket 07b pin Ramesh ji, Ramu (daily, ₹300 per ticket 05), Shyam (yearly ₹60,000), Geeta (per-unit), one Dealer and Indore/Dewas. Not pinned anywhere, so defined in `evals/demo_context.yaml`: the dealer "गुप्ता", the trader "अग्रवाल", a second labourer "रामू यादव" (only in context `demo_ramesh_two_ramus`, for ambiguous-name cases), new workers भूरा/कमला/सुरेश, and Ujjain as the third mandi. Ticket 07b should use these or this file should change.
-- Tool assumptions: amounts are integer paise under the HLD arg names (`amount`, `rate`, `amount_or_rate`); HLD §15.1 shows rupees in a diagram. `hisaab_draft` has no `credit` or `deductions` arg, so udhaar is asserted as a case-level `credit` flag and deductions as `note_mentions` (expected in `note`). The price tools take no date, so "कल का भाव" expects `get_price_trend(window=7)` with the day in `asked_date`. Screen ids other than `price_analysis` (`farm_books`, `worker_ledger`, `briefing_player`, `home`, `diagnosis`) are my snake_case guesses. `hisaab_amend` cases use a `state.open_draft` and expect `changes` with the HLD arg names.
-- Confirm labels follow HLD §9.2 literally: negation wins and any number (digit or word) is a correction, so "ठीक है, हज़ार लिखो" is negate.
-- Malwi lines (h15–h18, m04) need a native-speaker review before the labels are trusted.
+142 utterance cases (25.4% clarify) + 48 confirm replies + 18 audio scripts; `server/tests/unit/test_eval_datasets.py` and `pyyaml` sit outside Owns because the schema-test AC needs them.
+Names not pinned by the HLD live in `evals/demo_context.yaml` (07b should match); open tool questions (credit/deductions on `hisaab_draft`, dated price asks, screen ids) and the Malwi read of h15–h18, m04 are listed on PR #3.
