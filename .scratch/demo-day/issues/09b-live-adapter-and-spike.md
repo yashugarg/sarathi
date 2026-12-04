@@ -16,7 +16,7 @@ Run the spike and record the results in this ticket's Comments:
 
 **Blocked by:** 09a, 08, Part A12 (Gemini billing). *If billing is still stuck, run the spike on the Gemini Developer API free tier with synthetic data only (`GOOGLE_GENAI_USE_VERTEXAI=FALSE`).*
 
-**Status:** ready-for-human (Yashu's main session; needs GCP credentials and a human listening)
+**Status:** ready-for-human (code done; real-model acceptance and the spike need credentials and a human listening)
 
 **Owns:** `server/sarathi/voice/adk_live.py` (and any other `voice/` module except the 09a files), `server/tools/live_cli.py`
 
@@ -26,4 +26,9 @@ Run the spike and record the results in this ticket's Comments:
 - [ ] Barge-in: speaking over the reply yields `interrupted` within 500 ms (manual check, noted)
 - [ ] Median time to first audio recorded over 10 tries from India (target ≤ 1.5 s)
 - [ ] Model choice written to settings and to Comments; hold-to-talk feasibility noted
-- [ ] The 09a integration tests still pass unchanged (the adapter fits the interface, not the other way round)
+- [x] The 09a integration tests still pass unchanged (the adapter fits the interface, not the other way round)
+
+## Comments
+
+Built `voice/adk_live.py` (`GeminiLiveProvider`, google-genai Live directly, since the coordinator runs Tools itself; input AND output transcription on, resumption + compression on, reconnect on GoAway/drop with the handle, raises after 3 failed reconnects), settings, main.py wiring (Firestore store unless `STORE_BACKEND=memory`, honours `FIRESTORE_EMULATOR_HOST`; `VOICE_PROVIDER=none` disables the provider), `server/tools/live_cli.py` (talks to the provider directly, not through the WebSocket), unit tests with a faked client, and an AST test that only `voice/` imports google.genai/adk (import-linter squashes `google`, so it cannot be a contract).
+Left for a human: the four unticked criteria and all spike measurements (D-1 model, latency, Hindi quality, transcription lag, number rendering, hold-to-talk via `LIVE_HOLD_TO_TALK=true`). Run from `server/`: AI Studio (synthetic data only) `GOOGLE_GENAI_USE_VERTEXAI=FALSE GOOGLE_API_KEY=... uv run python tools/live_cli.py --text "नमस्ते, समय बताओ"` (or `--wav`, mic needs `uv run --with sounddevice`); Vertex `GOOGLE_GENAI_USE_VERTEXAI=TRUE uv run python tools/live_cli.py`; contract test `uv run pytest -m live tests/unit/voice`. New settings for tfvars (infra not touched): `LIVE_HOLD_TO_TALK`, `VOICE_PROVIDER` (default gemini), `STORE_BACKEND` (default firestore), `GOOGLE_GENAI_USE_VERTEXAI` (default TRUE), `GOOGLE_API_KEY` (secret, only for AI Studio).

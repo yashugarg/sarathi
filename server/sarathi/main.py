@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from google.cloud import firestore
 
 from sarathi.admin.routes import router as admin_router
 from sarathi.agents.hisaab.routes import build_router as hisaab_routes
@@ -12,7 +13,9 @@ from sarathi.jobs.briefing import BriefingDeps, build_briefing_router
 from sarathi.jobs.mandi_ingest import router as mandi_jobs_router
 from sarathi.logging import configure_logging
 from sarathi.settings import get_settings
+from sarathi.store.firestore import firestore_store
 from sarathi.store.memory import memory_store
+from sarathi.voice.adk_live import GeminiLiveProvider
 
 
 def create_app(live: LiveDeps | None = None, briefing: BriefingDeps | None = None) -> FastAPI:
@@ -28,9 +31,18 @@ def create_app(live: LiveDeps | None = None, briefing: BriefingDeps | None = Non
         return {"status": "ok"}
 
     verifier = FirebaseTokenVerifier(settings.gcp_project)
-    coordinator = Coordinator(memory_store())  # 09b swaps in the Firestore store with the provider
-    # provider=None until the ADK adapter lands (09b): sessions get a recoverable error.
-    live = live or LiveDeps(verifier=verifier, provider=None, tools=coordinator)
+    # AsyncClient honours FIRESTORE_EMULATOR_HOST locally
+    store = (
+        memory_store()
+        if settings.store_backend == "memory"
+        else firestore_store(firestore.AsyncClient(project=settings.gcp_project))
+    )
+    coordinator = Coordinator(store)
+    # VOICE_PROVIDER=none: sessions get a recoverable error
+    provider = (
+        GeminiLiveProvider.from_settings(settings) if settings.voice_provider == "gemini" else None
+    )
+    live = live or LiveDeps(verifier=verifier, provider=provider, tools=coordinator)
     app.include_router(build_live_router(live))
     if (store := getattr(live.tools, "store", None)) is not None:
         app.include_router(hisaab_routes(live.verifier, store, live.now))  # REST taps (ticket 13)
