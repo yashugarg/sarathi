@@ -123,3 +123,5 @@ async def test_store_reads_the_seeded_farmer_and_confirms_a_draft():
 
     assert (await store.get_balance("demo_ramesh", "ramu")).balance_paise == 190_000
     assert (await store.get_summary("demo_ramesh", sid)).profit_paise == 7_300_000
+    diag = await store.get_diagnosis("demo_ramesh", "diag_plot2_yellow")
+    assert (diag.plot_id, diag.crop) == ("plot_2", "soybean")

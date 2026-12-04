@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// HLD §16: a farmer writes and reads only uploads/{their farmer_id}/*, images only, at most 1 MB.
+// HLD §16: a farmer writes and reads only uploads/{their farmer_id}/*, images only, at most 1 MB,
+// and reads (never writes) their own briefings/{farmer_id}/* MP3s.
 service firebase.storage {
   match /b/{bucket}/o {
     match /uploads/{farmerId}/{file=**} {

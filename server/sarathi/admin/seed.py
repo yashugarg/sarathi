@@ -1,9 +1,8 @@
 """Demo farmer seed: YAML -> Firestore documents (HLD §9.1, §19).
 
 Balances and the Season summary are computed with `domain.ledger.project`, never typed into the
-YAML (invariant 1). Documents follow HLD §9.1 directly; this module writes through a thin sink
-rather than the store/ repositories (ticket 07a, built in parallel). Once 07a merges, swap the
-sink for its repositories if the document shapes still agree.
+YAML (invariant 1). Documents follow HLD §9.1 and carry their own `id`, so `store.Store` reads
+them back; they are written through the store `Backend` (Firestore in prod, memory in tests).
 """
 
 from collections.abc import Awaitable, Callable
@@ -102,9 +101,7 @@ def build_farmer_docs(seed: dict[str, Any], farmer_id: str) -> dict[str, dict[st
     }
 
     for diag in seed.get("diagnoses", []):
-        docs[f"{root}/diagnoses/{diag['id']}"] = _plain(
-            {k: v for k, v in diag.items() if k != "id"}
-        )
+        docs[f"{root}/diagnoses/{diag['id']}"] = _plain(diag)
 
     return docs
 
