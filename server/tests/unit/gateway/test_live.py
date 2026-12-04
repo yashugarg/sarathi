@@ -7,7 +7,7 @@ from starlette.websockets import WebSocketDisconnect
 from sarathi.gateway.auth import AuthError
 from sarathi.gateway.live import WS_AUTH_FAILED, LiveDeps
 from sarathi.gateway.protocol import parse_server_message
-from sarathi.gateway.tools import IST, DummyTools
+from sarathi.gateway.tools import IST, Card, DummyTools, ToolResult
 from sarathi.main import create_app
 from sarathi.voice import AudioOut, Caption, Interrupted, ToolCall, TurnComplete
 from sarathi.voice.fake import FakeVoiceProvider
@@ -17,7 +17,8 @@ START = {
     "type": "session.start", "id": "c-001", "ts": "2026-11-20T06:30:00+05:30",
     "mode": "talk", "client_version": "0.1.0+1", "screen": "home", "locale": "hi",
 }  # fmt: skip
-URL = "/v1/live?token=good"
+URL = "/v1/live"
+AUTH = {"Authorization": "Bearer good"}
 
 
 class FakeVerifier:
@@ -50,7 +51,9 @@ def test_scripted_turn_comes_out_in_order_with_tool_roundtrip():
             TurnComplete(),
         ]
     )
-    with client(provider, tools=DummyTools(clock), now=clock).websocket_connect(URL) as ws:
+    with client(provider, tools=DummyTools(clock), now=clock).websocket_connect(
+        URL, headers=AUTH
+    ) as ws:
         ws.send_json(START)
         assert parse_server_message(ws.receive_json()).type == "session.ready"
         ws.send_bytes(b"\x00" * 1280)
@@ -74,9 +77,11 @@ def test_scripted_turn_comes_out_in_order_with_tool_roundtrip():
     ]
 
 
-@pytest.mark.parametrize("path", ["/v1/live", "/v1/live?token=bad"])
-def test_missing_or_invalid_token_gets_auth_error_and_close(path):
-    with client(FakeVoiceProvider()).websocket_connect(path) as ws:
+@pytest.mark.parametrize(
+    "headers", [{}, {"Authorization": "Bearer bad"}, {"Authorization": "Basic x"}]
+)
+def test_missing_or_invalid_token_gets_auth_error_and_close(headers):
+    with client(FakeVoiceProvider()).websocket_connect(URL, headers=headers) as ws:
         err = parse_server_message(ws.receive_json())
         assert (err.type, err.code, err.recoverable) == ("error", "unauthenticated", False)
         with pytest.raises(WebSocketDisconnect) as closed:
@@ -84,17 +89,84 @@ def test_missing_or_invalid_token_gets_auth_error_and_close(path):
         assert closed.value.code == WS_AUTH_FAILED
 
 
+def test_token_in_query_string_is_not_accepted():
+    # Cloud Run logs full URLs, so a query token would leak into logs.
+    with client(FakeVoiceProvider()).websocket_connect("/v1/live?token=good") as ws:
+        assert ws.receive_json()["code"] == "unauthenticated"
+
+
 def test_bearer_header_is_accepted():
-    with client(FakeVoiceProvider()).websocket_connect(
-        "/v1/live", headers={"Authorization": "Bearer good"}
-    ) as ws:
+    with client(FakeVoiceProvider()).websocket_connect(URL, headers=AUTH) as ws:
         ws.send_json(START)
         assert ws.receive_json()["type"] == "session.ready"
         finish(ws)
 
 
+def test_binary_first_frame_is_a_bad_message_error():
+    with client(FakeVoiceProvider()).websocket_connect(URL, headers=AUTH) as ws:
+        ws.send_bytes(b"\x00" * 1280)
+        assert parse_server_message(ws.receive_json()).code == "bad_message"
+
+
+class CardTools(DummyTools):
+    specs = DummyTools.specs
+
+    def agent_of(self, name):
+        return "hisaab"
+
+    async def run(self, name, args, locale):
+        if name == "boom":
+            raise RuntimeError("db down")
+        return ToolResult(
+            {"speak": "ठीक है"},
+            Card(
+                "entry_cancelled",
+                {
+                    "speak": "ठीक है, यह एंट्री रद्द कर दी।",
+                    "as_of": "2026-11-20T06:00:00+05:30",
+                    "source": "ledger",
+                    "draft_id": "draft-01",
+                },
+                card_id="card-1",
+            ),
+        )
+
+
+def test_tool_card_is_sent_between_agent_status_frames():
+    provider = FakeVoiceProvider([ToolCall("c1", "cancel", {})])
+    with client(provider, tools=CardTools()).websocket_connect(URL, headers=AUTH) as ws:
+        ws.send_json(START)
+        ws.receive_json()
+        ws.send_bytes(b"\x00" * 1280)
+        msgs = [parse_server_message(ws.receive_json()) for _ in range(3)]
+        finish(ws)
+    assert [(m.type, getattr(m, "agent", None), getattr(m, "state", None)) for m in msgs[::2]] == [
+        ("agent.status", "hisaab", "working"),
+        ("agent.status", "hisaab", "done"),
+    ]
+    assert (msgs[1].type, msgs[1].card_id, msgs[1].card_type) == (
+        "card",
+        "card-1",
+        "entry_cancelled",
+    )
+
+
+def test_raising_tool_gives_the_model_an_error_and_keeps_the_session():
+    provider = FakeVoiceProvider([ToolCall("c1", "boom", {}), Interrupted()])
+    with client(provider, tools=CardTools()).websocket_connect(URL, headers=AUTH) as ws:
+        ws.send_json(START)
+        ws.receive_json()
+        ws.send_bytes(b"\x00" * 1280)
+        types = [ws.receive_json()["type"] for _ in range(3)]
+        finish(ws)
+    assert types == ["agent.status", "agent.status", "interrupted"]
+    assert provider.sessions[0].tool_results == [
+        ("c1", "boom", {"error": "tool_failed", "speak": "यह काम नहीं हो पाया, फिर से कहिए"})
+    ]
+
+
 def test_interrupted_reaches_the_client():
-    with client(FakeVoiceProvider([Interrupted()])).websocket_connect(URL) as ws:
+    with client(FakeVoiceProvider([Interrupted()])).websocket_connect(URL, headers=AUTH) as ws:
         ws.send_json(START)
         ws.receive_json()
         ws.send_bytes(b"\x00" * 1280)
@@ -104,7 +176,7 @@ def test_interrupted_reaches_the_client():
 
 def test_idle_without_audio_closes_the_session():
     provider = FakeVoiceProvider()
-    with client(provider, idle_seconds=0.2).websocket_connect(URL) as ws:
+    with client(provider, idle_seconds=0.2).websocket_connect(URL, headers=AUTH) as ws:
         ws.send_json(START)
         ws.receive_json()
         closed = parse_server_message(ws.receive_json())
@@ -114,7 +186,7 @@ def test_idle_without_audio_closes_the_session():
 
 def test_session_end_closes_with_session_closed():
     provider = FakeVoiceProvider()
-    with client(provider).websocket_connect(URL) as ws:
+    with client(provider).websocket_connect(URL, headers=AUTH) as ws:
         ws.send_json(START)
         ws.receive_json()
         ws.send_json(END)
@@ -123,13 +195,13 @@ def test_session_end_closes_with_session_closed():
 
 
 def test_first_message_must_be_session_start():
-    with client(FakeVoiceProvider()).websocket_connect(URL) as ws:
+    with client(FakeVoiceProvider()).websocket_connect(URL, headers=AUTH) as ws:
         ws.send_json({"type": "ping", "id": "c-001", "ts": "2026-11-20T06:30:00+05:30"})
         assert parse_server_message(ws.receive_json()).code == "bad_message"
 
 
 def test_provider_open_failure_becomes_a_recoverable_hindi_error():
-    with client(FakeVoiceProvider(fail_open=True)).websocket_connect(URL) as ws:
+    with client(FakeVoiceProvider(fail_open=True)).websocket_connect(URL, headers=AUTH) as ws:
         ws.send_json(START)
         err = parse_server_message(ws.receive_json())
         assert (err.code, err.recoverable) == ("upstream_unavailable", True)

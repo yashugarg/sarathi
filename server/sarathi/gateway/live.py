@@ -33,7 +33,6 @@ log = logging.getLogger(__name__)
 
 WS_AUTH_FAILED = 4401  # app-level close code next to the `unauthenticated` error frame
 IDLE_SECONDS = 60.0  # HLD §7.2 step 6
-_TOOL_AGENT = "sarathi"  # the dummy Tool has no owning Agent; ticket 10 maps real ones
 
 
 @dataclass
@@ -80,7 +79,7 @@ def _bearer(ws: WebSocket) -> str | None:
     header = ws.headers.get("authorization", "")
     if header.lower().startswith("bearer "):
         return header[7:].strip()
-    return ws.query_params.get("token")  # browsers and test clients can't set WS headers
+    return None  # never accept ?token=: Cloud Run logs full request URLs
 
 
 async def _authenticate(conn: _Conn) -> str | None:
@@ -97,9 +96,13 @@ async def _authenticate(conn: _Conn) -> str | None:
 
 async def _read_start(conn: _Conn) -> protocol.SessionStart | None:
     try:
-        msg = protocol.parse_client_message(await conn.ws.receive_json())
-        if isinstance(msg, protocol.SessionStart):
-            return msg
+        frame = await conn.ws.receive()
+        if frame["type"] == "websocket.disconnect":
+            return None
+        if frame.get("text") is not None:
+            msg = protocol.parse_client_message(json.loads(frame["text"]))
+            if isinstance(msg, protocol.SessionStart):
+                return msg
     except (ValidationError, ValueError):
         pass
     await conn.error("bad_message", recoverable=False)
@@ -120,19 +123,47 @@ async def _pump_events(conn: _Conn, session: VoiceSession, config: VoiceConfig) 
             case TurnComplete():
                 await conn.send(protocol.TurnComplete)
             case ToolCall(call_id=call_id, name=name, args=args):
-                await conn.send(protocol.AgentStatus, agent=_TOOL_AGENT, state="working")
-                started = time.monotonic()
-                result = await conn.deps.tools.run(name, args, config.locale)
-                log.info(
-                    "tool done",
-                    extra={
-                        "session_id": config.session_id,
-                        "tool": name,
-                        "latency_ms": int((time.monotonic() - started) * 1000),
-                    },
-                )
-                await conn.send(protocol.AgentStatus, agent=_TOOL_AGENT, state="done")
-                await session.send_tool_result(call_id, name, result)
+                await _run_tool(conn, session, config, call_id, name, args)
+
+
+async def _run_tool(
+    conn: _Conn,
+    session: VoiceSession,
+    config: VoiceConfig,
+    call_id: str,
+    name: str,
+    args: dict[str, Any],
+) -> None:
+    tools = conn.deps.tools
+    agent = tools.agent_of(name)
+    await conn.send(protocol.AgentStatus, agent=agent, state="working")
+    started = time.monotonic()
+    try:
+        result = await tools.run(name, args, config.locale)
+        if result.card is not None:
+            card = result.card
+            await conn.send(
+                protocol.CardMessage,
+                card_id=card.card_id or uuid.uuid4().hex,
+                card_type=card.card_type,
+                payload=card.payload,
+                replaces=card.replaces,
+            )
+        for_model = result.for_model
+    except Exception:
+        # A failing Tool must not end the farmer's Session: tell the model and carry on.
+        log.exception("tool failed", extra={"session_id": config.session_id, "tool": name})
+        for_model = {"error": "tool_failed", "speak": text("tool_error", config.locale)}
+    log.info(
+        "tool done",
+        extra={
+            "session_id": config.session_id,
+            "tool": name,
+            "latency_ms": int((time.monotonic() - started) * 1000),
+        },
+    )
+    await conn.send(protocol.AgentStatus, agent=agent, state="done")
+    await session.send_tool_result(call_id, name, for_model)
 
 
 async def _pump_client(conn: _Conn, session: VoiceSession) -> str:
