@@ -66,6 +66,7 @@ class Entry(BaseModel):
     mandi_id: str | None = None
     season_id: str | None = None
     attendance: Attendance | None = None
+    vs_modal_paise: int | None = None  # H-21: rate minus that day's Modal price
     status: EntryStatus = EntryStatus.ACTIVE
 
 
@@ -76,6 +77,7 @@ class Party(BaseModel):
     name: str
     kind: PartyKind
     terms: WorkerTerms | None = None
+    aliases: list[str] = Field(default_factory=list)  # H-5: nicknames the farmer uses
 
 
 class PartyBalance(BaseModel):
