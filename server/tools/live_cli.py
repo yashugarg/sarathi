@@ -110,6 +110,17 @@ async def ws_main(args) -> None:
         feeder = None
         if args.text:
             print("--text is not part of the app protocol; use --wav or mic")
+            await ws.send(_msg("session.end"))
+            try:
+                async with asyncio.timeout(5):
+                    async for frame in ws:
+                        if not isinstance(frame, bytes) and json.loads(frame).get("type") == (
+                            "session.closed"
+                        ):
+                            break
+            except TimeoutError:
+                pass
+            return
         elif args.wav:
 
             async def wav() -> None:

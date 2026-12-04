@@ -180,17 +180,21 @@ class GeminiLiveSession:
             self._cancelled.discard(call_id)
             return  # the model withdrew the call (barge-in); nothing is waiting for it
         epoch = self._pending.pop(call_id, (None, name))[0]
-        if epoch != self._epoch:
-            # The connection was recycled since the call: the resumed session does not know this
-            # call_id, so tell the model what happened as a text turn instead.
-            body = json.dumps(result, ensure_ascii=False)
-            await self.send_text(f"[context update] tool {name} finished: {body}")
-            return
-        await self._send(
-            lambda live: live.send_tool_response(
+        body = json.dumps(result, ensure_ascii=False)
+
+        async def deliver(live: Any) -> None:
+            if epoch != self._epoch:
+                # The connection was recycled since the call (possibly by this very send): the
+                # resumed session does not know this call_id, so tell the model as a text turn.
+                await live.send_realtime_input(
+                    text=f"[context update] tool {name} finished: {body}"
+                )
+                return
+            await live.send_tool_response(
                 function_responses=[types.FunctionResponse(id=call_id, name=name, response=result)]
             )
-        )
+
+        await self._send(deliver)
 
     async def _send(self, fn: Callable[[Any], Any], *, droppable: bool = False) -> None:
         """Run `fn` on the live socket; on a dead socket trigger a reconnect and retry once."""
