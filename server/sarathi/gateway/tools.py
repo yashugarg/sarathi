@@ -1,56 +1,49 @@
-"""Tool host seam. Ticket 10's coordinator replaces `DummyTools` with the real registry."""
+"""Seam between the gateway and the coordinator (ticket 10).
 
-from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+The gateway owns the socket and the provider; the coordinator owns Tools, Cards, the confirm
+gate and the prompt. They meet here: `ToolHost.open_session` gives one `ToolSession` per
+connection, and the session pushes everything the app should see through a `Sink`.
+"""
+
 from typing import Any, Literal, Protocol
 
-from sarathi.gateway.strings import text
+from sarathi.gateway.protocol import UiAction
+from sarathi.gateway.results import IST, AgentName, Card, ToolResult
 from sarathi.voice import ToolSpec
 
-IST = timezone(timedelta(hours=5, minutes=30))
-AgentName = Literal["mandi", "hisaab", "crop", "sarathi"]
+__all__ = ["IST", "AgentName", "Card", "Sink", "ToolHost", "ToolResult", "ToolSession"]
 
 
-@dataclass(frozen=True)
-class Card:
-    """A protocol `card` message body; `payload` must match cards.schema.json for `card_type`."""
+class Sink(Protocol):
+    """What the coordinator may push to the app and the model. Never raises on a gone socket."""
 
-    card_type: str
-    payload: dict[str, Any]
-    card_id: str | None = None  # generated when omitted
-    replaces: str | None = None
+    async def card(self, card: Card) -> None: ...
+    async def navigate(self, screen: str, params: dict[str, Any]) -> None: ...
+    async def agent_status(self, agent: AgentName, state: Literal["working", "done"]) -> None: ...
+    async def model_text(self, text: str) -> None: ...
 
 
-@dataclass(frozen=True)
-class ToolResult:
-    for_model: dict[str, Any]  # always carries `speak`
-    card: Card | None = None
+class ToolSession(Protocol):
+    system_instruction: str
+    specs: tuple[ToolSpec, ...]
+
+    async def start(self, sink: Sink) -> None:
+        """After `session.ready`: re-send the Cards of the farmer's open Drafts."""
+        ...
+
+    async def run(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
+        """Run a Tool end to end (status, Card, deadlines); returns `for_model`. Never raises."""
+        ...
+
+    async def on_caption(
+        self, role: Literal["farmer", "sarathi"], text: str, final: bool
+    ) -> None: ...
+    async def on_turn_complete(self) -> None: ...
+    async def on_ui_action(self, msg: UiAction) -> None: ...
+    async def on_ui_speak(self, card_id: str) -> None: ...
 
 
 class ToolHost(Protocol):
-    specs: tuple[ToolSpec, ...]
-
-    def agent_of(self, name: str) -> AgentName:
-        """Owning Agent, shown in `agent.status`. Needed before the Tool runs."""
-        ...
-
-    async def run(self, name: str, args: dict[str, Any], locale: str) -> ToolResult: ...
-
-
-class DummyTools:
-    """Only `get_time`, so the voice path is testable end to end before real Agents land."""
-
-    specs = (ToolSpec(name="get_time", description="Current time in India (IST)."),)
-
-    def __init__(self, now: Callable[[], datetime] = lambda: datetime.now(IST)):
-        self._now = now
-
-    def agent_of(self, name: str) -> AgentName:
-        return "sarathi"
-
-    async def run(self, name: str, args: dict[str, Any], locale: str) -> ToolResult:
-        if name != "get_time":
-            raise KeyError(f"unknown tool {name}")
-        hhmm = self._now().strftime("%H:%M")
-        return ToolResult({"time": hhmm, "speak": text("get_time_speak", locale, time=hhmm)})
+    async def open_session(
+        self, *, farmer_id: str, session_id: str, locale: str, mode: str
+    ) -> ToolSession: ...

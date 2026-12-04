@@ -2,9 +2,28 @@
 
 import asyncio
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from typing import Any
 
 from sarathi.voice.provider import ToolCall, VoiceConfig, VoiceEvent
+
+
+@dataclass(frozen=True)
+class Sleep:
+    """Script step: wait `seconds` before the next event (e.g. transcription lag)."""
+
+    seconds: float
+
+
+@dataclass(frozen=True)
+class Unawaited:
+    """Script step: emit `call` but keep going without waiting for its result.
+
+    Lets a test put a Caption after a ToolCall, as the real model does when
+    transcription trails the function call (HLD §9.2).
+    """
+
+    call: ToolCall
 
 
 class FakeVoiceSession:
@@ -15,7 +34,7 @@ class FakeVoiceSession:
     Everything the driver sent is recorded for assertions.
     """
 
-    def __init__(self, config: VoiceConfig, script: list[VoiceEvent]):
+    def __init__(self, config: VoiceConfig, script: list[Any]):
         self.config = config
         self.audio: list[bytes] = []
         self.activity: list[bool] = []
@@ -50,6 +69,12 @@ class FakeVoiceSession:
         if await self._closed_before(self._triggered):
             return
         for event in self._script:
+            if isinstance(event, Sleep):
+                await asyncio.sleep(event.seconds)
+                continue
+            if isinstance(event, Unawaited):
+                yield event.call
+                continue
             yield event
             if isinstance(event, ToolCall) and await self._closed_before(
                 self._results.setdefault(event.call_id, asyncio.Event())
@@ -68,7 +93,7 @@ class FakeVoiceSession:
 
 
 class FakeVoiceProvider:
-    def __init__(self, script: list[VoiceEvent] | None = None, *, fail_open: bool = False):
+    def __init__(self, script: list[Any] | None = None, *, fail_open: bool = False):
         self.script = script or []
         self.fail_open = fail_open
         self.sessions: list[FakeVoiceSession] = []

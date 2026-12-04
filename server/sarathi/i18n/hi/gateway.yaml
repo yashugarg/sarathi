@@ -3,3 +3,4 @@ bad_message: "कुछ गड़बड़ हो गई, फिर से क�
 upstream_unavailable: "अभी जवाब नहीं मिल रहा, फिर से पूछिए"
 get_time_speak: "अभी समय {time} है"
 tool_error: "यह काम नहीं हो पाया, फिर से कहिए"
+action_failed: "यह नहीं हो पाया, फिर से कोशिश कीजिए"

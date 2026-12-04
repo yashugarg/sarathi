@@ -64,6 +64,7 @@ class Draft(BaseModel):
     expires_at: datetime | None = None
     spoken_ok_at: datetime | None = None
     confirm_utterance: ConfirmUtterance | None = None
+    readback_failed_version: int | None = None  # HLD §9.4: voice-confirm blocked for that version
 
 
 class FeedItem(BaseModel):
