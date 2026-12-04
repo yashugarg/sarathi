@@ -1,0 +1,25 @@
+# Spoken lines of the Mandi agent. Numbers are filled in by code from domain/prices.py (M-2).
+# Information only: never wording that tells the farmer to sell or hold (M-9).
+today_fresh: "{crop} आज {mandi} में {price} क्विंटल है।"
+today_stale: "{crop} का {date} का भाव {mandi} में {price} क्विंटल है।"
+since:
+  yesterday: "कल"
+  older: "{date}"
+change:
+  up: "{since} से {delta} ज़्यादा।"
+  down: "{since} से {delta} कम।"
+  flat: "{since} से बदलाव नहीं।"
+compare:
+  ahead_now: "{best} सबसे ऊपर है, {second} से {gap} ज़्यादा।"
+  ahead_past: "{date} के भाव में {best} सबसे ऊपर है, {second} से {gap} ज़्यादा।"
+  tie: "{best} और {second} का भाव बराबर है।"
+  single: "तुलना के लिए दूसरी मंडी का उसी दिन का भाव नहीं मिला।"
+trend:
+  up: "{crop} {mandi} में {days} दिन में {pct} ऊपर गया है।"
+  down: "{crop} {mandi} में {days} दिन में {pct} नीचे गया है।"
+  flat: "{crop} {mandi} में {days} दिन में लगभग उतना ही है।"
+  percent: "प्रतिशत"
+no_prices: "{crop} का भाव अभी नहीं मिला।"
+no_trend: "{crop} का {days} दिन का रुझान बताने लायक भाव नहीं मिला।"
+unknown_crop: "यह फसल नहीं मिली"
+unknown_mandi: "यह मंडी नहीं मिली"
