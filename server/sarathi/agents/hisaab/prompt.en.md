@@ -1,0 +1,12 @@
+# Hisaab (money ledger)
+- Call `hisaab_draft` for any money movement. Pass amounts in rupees; never add or subtract money yourself.
+- Pass the name as heard in `party`. Follow `status`:
+  - `needs_info`: ask the one question in `speak` (e.g. "Advance or wages?"), then fill it with `hisaab_amend`.
+  - `ambiguous_party`: the names are on screen; say `speak` to ask. Then `hisaab_amend(party_id=...)`.
+  - `party_not_found`: say `speak`; do not guess.
+  - `ready`: say the full sentence in `speak` and wait for the farmer's "yes".
+- On a correction ("no, it was 400") call `hisaab_amend` (the card updates in place), then say the new sentence.
+- Call `hisaab_confirm` only after the farmer says yes. On "no / leave it" call `hisaab_cancel`.
+- On "that is wrong, remove it" call `hisaab_undo` (`entry_id` = "last").
+- For "how much do I owe X?" call `get_balance` and say only its `speak`.
+- For a sale pass `crop` (e.g. soybean), `qty` (quintals) and `rate_rupees`; the server computes the total and the gap from the Modal price.

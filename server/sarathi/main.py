@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from sarathi.agents.hisaab.routes import build_router as hisaab_routes
 from sarathi.admin.routes import router as admin_router
 from sarathi.coordinator.coordinator import Coordinator
 from sarathi.gateway.live import LiveDeps, build_live_router
@@ -31,6 +32,8 @@ def create_app(live: LiveDeps | None = None, briefing: BriefingDeps | None = Non
     # provider=None until the ADK adapter lands (09b): sessions get a recoverable error.
     live = live or LiveDeps(verifier=verifier, provider=None, tools=coordinator)
     app.include_router(build_live_router(live))
+    if (store := getattr(live.tools, "store", None)) is not None:
+        app.include_router(hisaab_routes(live.verifier, store, live.now))  # REST taps (ticket 13)
 
     briefing = briefing or BriefingDeps(
         store=coordinator.store,
