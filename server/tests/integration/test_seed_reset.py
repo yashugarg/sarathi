@@ -1,11 +1,12 @@
-"""reset restores the seed exactly, even after the farmer's tree was edited (needs `make emulators`)."""
+"""reset restores the seed exactly after edits (needs the Firestore emulator)."""
 
 import os
 
 import pytest
 from google.cloud import firestore
 
-from sarathi.admin.seed import FirestoreTree, build_farmer_docs, load_farmer, load_seed
+from sarathi.admin.seed import build_farmer_docs, firestore_wipe, load_farmer, load_seed
+from sarathi.store.firestore import FirestoreBackend
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("FIRESTORE_EMULATOR_HOST"), reason="needs the Firestore emulator"
@@ -14,12 +15,12 @@ pytestmark = pytest.mark.skipif(
 
 async def test_reset_wipes_edits_and_restores_the_seed():
     db = firestore.AsyncClient(project="sarathi-516213")
-    sink = FirestoreTree(db)
-    await load_farmer(sink, "demo_ramesh")
+    backend, wipe = FirestoreBackend(db), firestore_wipe(db)
+    await load_farmer(backend, "demo_ramesh")
     await db.document("farmers/demo_ramesh/parties/ramu").update({"balance_paise": 1})
     await db.document("farmers/demo_ramesh/entries/stray").set({"amount_paise": 5})
 
-    await load_farmer(sink, "demo_ramesh")
+    await load_farmer(backend, "demo_ramesh", wipe=wipe)
 
     ramu = (await db.document("farmers/demo_ramesh/parties/ramu").get()).to_dict()
     assert ramu["balance_paise"] == 240_000

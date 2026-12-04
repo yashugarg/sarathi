@@ -6,13 +6,15 @@ rather than the store/ repositories (ticket 07a, built in parallel). Once 07a me
 sink for its repositories if the document shapes still agree.
 """
 
+from collections.abc import Awaitable, Callable
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
 import yaml
 
 from sarathi.domain.ledger import Entry, Party, project
+from sarathi.store.backend import Backend
 
 IST = timezone(timedelta(hours=5, minutes=30))
 # Repo checkout: <repo>/seed. Cloud Run image: /app/seed (the image must copy it in, see ticket 24).
@@ -54,12 +56,13 @@ def build_farmer_docs(seed: dict[str, Any], farmer_id: str) -> dict[str, dict[st
 
     created = _noon_ist(min(e["date"] for e in seed["entries"]))
     docs[root] = {
-        **{k: _plain(v) for k, v in farmer.items() if k != "id"},
+        **{k: _plain(v) for k, v in farmer.items()},
+        "id": farmer_id,
         "created_at": created,
     }
 
     for plot in seed["plots"]:
-        docs[f"{root}/plots/{plot['id']}"] = _plain({k: v for k, v in plot.items() if k != "id"})
+        docs[f"{root}/plots/{plot['id']}"] = _plain(plot)
 
     entries = [
         Entry(**{**e, "season_id": season_id, "amount_paise": e.get("amount_paise", 0)})
@@ -68,7 +71,7 @@ def build_farmer_docs(seed: dict[str, Any], farmer_id: str) -> dict[str, dict[st
     for raw in seed["entries"]:
         d: date = raw["date"]
         docs[f"{root}/entries/{raw['id']}"] = {
-            **_plain({k: v for k, v in raw.items() if k != "id"}),
+            **_plain(raw),
             "amount_paise": raw.get("amount_paise", 0),
             "credit": raw.get("credit", False),
             "season_id": season_id,
@@ -88,7 +91,7 @@ def build_farmer_docs(seed: dict[str, Any], farmer_id: str) -> dict[str, dict[st
         bal = result.parties[p["id"]]
         dates = [e["date"] for e in seed["entries"] if e.get("party_id") == p["id"]]
         docs[f"{root}/parties/{p['id']}"] = {
-            **_plain({k: v for k, v in p.items() if k != "id"}),
+            **_plain(p),
             **bal.model_dump(),
             "last_entry_at": _noon_ist(max(dates)) if dates else None,
         }
@@ -106,28 +109,28 @@ def build_farmer_docs(seed: dict[str, Any], farmer_id: str) -> dict[str, dict[st
     return docs
 
 
-class TreeSink(Protocol):
-    async def replace_tree(self, root_path: str, docs: dict[str, dict[str, Any]]) -> None:
-        """Delete everything under `root_path`, then write `docs`."""
+async def load_farmer(
+    backend: Backend,
+    farmer_id: str,
+    seed: dict[str, Any] | None = None,
+    *,
+    wipe: Callable[[str], Awaitable[None]] | None = None,
+) -> int:
+    """Reload one farmer's tree from the seed through the store Backend; returns the doc count.
 
-
-class FirestoreTree:
-    def __init__(self, client: Any):
-        self._db = client
-
-    async def replace_tree(self, root_path: str, docs: dict[str, dict[str, Any]]) -> None:
-        await self._db.recursive_delete(self._db.document(root_path))
-        batch = self._db.batch()
-        for i, (path, data) in enumerate(docs.items(), start=1):
-            batch.set(self._db.document(path), data)
-            if i % 400 == 0:  # batches cap at 500 writes
-                await batch.commit()
-                batch = self._db.batch()
-        await batch.commit()
-
-
-async def load_farmer(sink: TreeSink, farmer_id: str, seed: dict[str, Any] | None = None) -> int:
-    """Wipe and reload one farmer's tree from the seed; returns the document count."""
+    `wipe(root_path)` clears the existing tree first (reset); omit it for a fresh farmer.
+    """
     docs = build_farmer_docs(seed or load_seed(), farmer_id)
-    await sink.replace_tree(f"farmers/{farmer_id}", docs)
+    root = f"farmers/{farmer_id}"
+    if wipe:
+        await wipe(root)
+    for path, data in docs.items():
+        await backend.set(path, data)
     return len(docs)
+
+
+def firestore_wipe(client: Any) -> Callable[[str], Awaitable[None]]:
+    async def wipe(root_path: str) -> None:
+        await client.recursive_delete(client.document(root_path))
+
+    return wipe

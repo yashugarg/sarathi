@@ -75,6 +75,15 @@ describe("storage rules", () => {
   it("denies another farmer's folder", async () => {
     await assertFails(uploadBytes(ref(st("demo_ramesh"), "uploads/other/a.jpg"), png(10), { contentType: "image/jpeg" }));
   });
+  it("lets only the owner read a briefing mp3, and never write one", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), "briefings/demo_ramesh/2026-12-04.mp3"), png(10), { contentType: "audio/mpeg" });
+    });
+    const mp3 = (s) => ref(s, "briefings/demo_ramesh/2026-12-04.mp3");
+    await assertSucceeds(getBytes(mp3(st("demo_ramesh"))));
+    await assertFails(getBytes(mp3(st("other"))));
+    await assertFails(uploadBytes(mp3(st("demo_ramesh")), png(10), { contentType: "audio/mpeg" }));
+  });
   it("denies non-images and files over 1 MB", async () => {
     await assertFails(uploadBytes(ref(st("demo_ramesh"), "uploads/demo_ramesh/a.pdf"), png(10), { contentType: "application/pdf" }));
     await assertFails(uploadBytes(ref(st("demo_ramesh"), "uploads/demo_ramesh/big.jpg"), png(1024 * 1024 + 1), { contentType: "image/jpeg" }));

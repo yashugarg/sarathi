@@ -11,13 +11,14 @@ import sys
 
 from google.cloud import firestore
 
-from sarathi.admin.seed import FirestoreTree, load_farmer
+from sarathi.admin.seed import firestore_wipe, load_farmer
 from sarathi.settings import get_settings
+from sarathi.store.firestore import FirestoreBackend
 
 
 async def main(farmer_id: str) -> None:
-    settings = get_settings()
-    count = await load_farmer(FirestoreTree(firestore.AsyncClient(project=settings.gcp_project)), farmer_id)
+    client = firestore.AsyncClient(project=get_settings().gcp_project)
+    count = await load_farmer(FirestoreBackend(client), farmer_id, wipe=firestore_wipe(client))
     print(f"loaded {count} documents into farmers/{farmer_id}")
 
 

@@ -11,6 +11,11 @@ service firebase.storage {
         && request.resource.size <= 1024 * 1024;
     }
 
+    // Briefing MP3s are written by the server; the owning farmer's player downloads them (HLD §6.3).
+    match /briefings/{farmerId}/{file=**} {
+      allow read: if request.auth != null && request.auth.token.get('farmer_id', null) == farmerId;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

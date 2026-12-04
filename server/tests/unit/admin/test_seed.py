@@ -6,9 +6,15 @@ Working, in paise: Ramu 22 days x 30,000 = 660,000 earned, 200,000 + 220,000 pai
 465,000 = 21,390,000; costs 14,090,000; profit 7,300,000 (PRD journey 6: "₹73,000 ka fayda").
 """
 
+from datetime import UTC, datetime
+
 import pytest
 
-from sarathi.admin.seed import build_farmer_docs, load_seed
+from sarathi.admin.seed import build_farmer_docs, load_farmer, load_seed
+from sarathi.domain.ledger import EntryKind
+from sarathi.store.memory import MemoryBackend
+from sarathi.store.models import Draft
+from sarathi.store.service import Store
 
 
 @pytest.fixture(scope="module")
@@ -68,6 +74,16 @@ def test_farmer_plots_and_entries(docs):
     assert sale["season_id"] == "kharif_2026"
 
 
+def test_every_document_carries_its_id(docs):
+    for path in (
+        "farmers/demo_ramesh",
+        "farmers/demo_ramesh/parties/ramu",
+        "farmers/demo_ramesh/entries/e_sale_soy",
+        "farmers/demo_ramesh/plots/plot_1",
+    ):
+        assert docs[path]["id"] == path.rsplit("/", 1)[1]
+
+
 def test_one_open_follow_up(docs):
     follow_ups = [d["follow_up"] for p, d in docs.items() if "/diagnoses/" in p]
     assert [f["status"] for f in follow_ups] == ["open"]
@@ -77,3 +93,33 @@ def test_every_path_lives_under_the_requested_farmer():
     other = build_farmer_docs(load_seed(), "judge_1")
     assert all(p.startswith("farmers/judge_1") for p in other)
     assert other["farmers/judge_1/parties/ramu"]["balance_paise"] == 240_000
+
+
+async def test_store_reads_the_seeded_farmer_and_confirms_a_draft():
+    backend = MemoryBackend()
+    await load_farmer(backend, "demo_ramesh")
+    store = Store(backend)
+    sid = "kharif_2026"
+
+    assert {p.id for p in await store.list_parties("demo_ramesh")} == {
+        "ramu",
+        "shyam",
+        "geeta",
+        "gupta",
+        "agrawal",
+    }
+    assert len(await store.list_entries("demo_ramesh", sid)) == 38
+    assert (await store.get_balance("demo_ramesh", "ramu")).balance_paise == 240_000
+
+    now = datetime(2026, 12, 5, 9, 0, tzinfo=UTC)
+    draft = Draft(
+        id="d1",
+        farmer_id="demo_ramesh",
+        kind=EntryKind.LABOUR_ADVANCE,
+        fields={"party_id": "ramu", "amount_paise": 50_000, "date": "2026-12-05"},
+    )
+    await store.put_draft(draft, now)
+    await store.confirm_draft("demo_ramesh", "d1", now)
+
+    assert (await store.get_balance("demo_ramesh", "ramu")).balance_paise == 190_000
+    assert (await store.get_summary("demo_ramesh", sid)).profit_paise == 7_300_000

@@ -1,24 +1,31 @@
 """POST /admin/demo/reset and /admin/demo/bind (HLD §16, §19). Admin token required."""
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from sarathi.admin.auth import require_admin
-from sarathi.admin.seed import FirestoreTree, TreeSink, load_farmer
+from sarathi.admin.seed import firestore_wipe, load_farmer
 from sarathi.settings import Settings, get_settings
+from sarathi.store.backend import Backend
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
 
+Wipe = Callable[[str], Awaitable[None]]
 ClaimsSetter = Callable[[str, dict[str, Any]], None]
 
 
-def get_tree_sink() -> TreeSink:
+def get_seed_target(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> tuple[Backend, Wipe | None]:
     from google.cloud import firestore
 
-    return FirestoreTree(firestore.AsyncClient())
+    from sarathi.store.firestore import FirestoreBackend
+
+    client = firestore.AsyncClient(project=settings.gcp_project)
+    return FirestoreBackend(client), firestore_wipe(client)
 
 
 def get_claims_setter() -> ClaimsSetter:
@@ -37,9 +44,10 @@ class BindRequest(BaseModel):
 @router.post("/demo/reset")
 async def reset_demo(
     settings: Annotated[Settings, Depends(get_settings)],
-    sink: Annotated[TreeSink, Depends(get_tree_sink)],
+    target: Annotated[tuple[Backend, Wipe | None], Depends(get_seed_target)],
 ) -> dict[str, Any]:
-    count = await load_farmer(sink, settings.demo_farmer_id)
+    backend, wipe = target
+    count = await load_farmer(backend, settings.demo_farmer_id, wipe=wipe)
     return {"farmer_id": settings.demo_farmer_id, "documents": count}
 
 

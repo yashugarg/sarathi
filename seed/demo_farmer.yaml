@@ -42,6 +42,10 @@ parties:
     name: "गुप्ता"
     aliases: ["गुप्ता जी", "Gupta", "Gupta ji", "गुप्ता कृषि केंद्र"]
     kind: dealer
+  - id: agrawal
+    name: "अग्रवाल"
+    aliases: ["अग्रवाल जी", "Agrawal", "अग्रवाल ट्रेडर्स"]
+    kind: trader
 
 entries:
   # Kharif inputs (older history). Fertiliser and spray are udhaar at Gupta.
