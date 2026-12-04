@@ -12,6 +12,7 @@ dependencies = [
   "pyyaml>=6.0.4",
   "google-auth>=2.63.3",
   "requests>=2.34.2",
+  "google-cloud-firestore>=2.34.2",
 ]
 
 [dependency-groups]
