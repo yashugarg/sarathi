@@ -95,11 +95,19 @@ def _draft_result(
 # --- Tools ---
 
 
+def _focus_clarify(ctx: ToolContext, d: Draft, result: ToolResult) -> ToolResult:
+    # A clarify Card is not a confirm Card, so the coordinator does not present it; the next
+    # unnamed amend must still reach this Draft.
+    if result.card is not None and result.card.card_type == "clarify":
+        ctx.gate.focus(d.id)
+    return result
+
+
 async def hisaab_draft(ctx: ToolContext, args: DraftArgs) -> ToolResult:
     a = await apply(ctx, None, {}, args)
     d = to_draft(ctx, uuid.uuid4().hex[:12], a)
     d = await ctx.store.put_draft(d, ctx.now)
-    return _draft_result(ctx, d, a, None)
+    return _focus_clarify(ctx, d, _draft_result(ctx, d, a, None))
 
 
 async def hisaab_amend(ctx: ToolContext, args: AmendArgs) -> ToolResult:
@@ -110,7 +118,8 @@ async def hisaab_amend(ctx: ToolContext, args: AmendArgs) -> ToolResult:
     current = None if "kind" in d.missing else d.kind
     a = await apply(ctx, current, d.fields, args)
     d = await ctx.store.put_draft(to_draft(ctx, d.id, a, d), ctx.now)
-    return _draft_result(ctx, d, a, cards.confirm_id(d.id), was_clarify=was_clarify)
+    result = _draft_result(ctx, d, a, cards.confirm_id(d.id), was_clarify=was_clarify)
+    return _focus_clarify(ctx, d, result)
 
 
 async def _saved(ctx: ToolContext, entry, draft_id: str | None) -> ToolResult:
