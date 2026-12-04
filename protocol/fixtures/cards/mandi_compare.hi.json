@@ -1,0 +1,45 @@
+{
+  "type": "card",
+  "id": "s-mandi_compare",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-cmp-01",
+  "card_type": "mandi_compare",
+  "payload": {
+    "speak": "इंदौर सबसे ऊपर है, देवास से एक सौ बीस रुपये (₹120) ज़्यादा।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "agmarknet",
+    "crop": {
+      "id": "soybean",
+      "names": {
+        "hi": "सोयाबीन",
+        "en": "Soybean"
+      }
+    },
+    "rows": [
+      {
+        "mandi": {
+          "id": "indore",
+          "names": {
+            "hi": "इंदौर",
+            "en": "Indore"
+          }
+        },
+        "modal_paise": 485000,
+        "gap_paise": 0,
+        "best": true
+      },
+      {
+        "mandi": {
+          "id": "dewas",
+          "names": {
+            "hi": "देवास",
+            "en": "Dewas"
+          }
+        },
+        "modal_paise": 473000,
+        "gap_paise": 12000,
+        "best": false
+      }
+    ]
+  }
+}

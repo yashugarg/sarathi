@@ -1,0 +1,47 @@
+{
+  "type": "card",
+  "id": "s-remedy",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-rem-01",
+  "card_type": "remedy",
+  "payload": {
+    "speak": "यूरिया का हल्का छिड़काव करें। लेबल की मात्रा से ज़्यादा न डालें।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "crop_kb",
+    "diagnosis_id": "diag-01",
+    "problem_id": "nitrogen_deficiency",
+    "names": {
+      "hi": "नाइट्रोजन की कमी",
+      "en": "Nitrogen deficiency"
+    },
+    "actions": [
+      {
+        "hi": "यूरिया का 2% घोल छिड़कें",
+        "en": "Spray 2% urea solution"
+      }
+    ],
+    "dose": {
+      "hi": "लेबल के अनुसार",
+      "en": "As per label"
+    },
+    "ppe": [
+      {
+        "hi": "दस्ताने और मास्क पहनें",
+        "en": "Wear gloves and a mask"
+      }
+    ],
+    "phi_days": 7,
+    "organic": [
+      {
+        "hi": "गोबर की खाद या जीवामृत दें",
+        "en": "Apply farmyard manure or jeevamrut"
+      }
+    ],
+    "watch_for": [
+      {
+        "hi": "पाँच दिन में नए पत्ते हरे न हों तो विशेषज्ञ से पूछें",
+        "en": "If new leaves are not green in five days, ask an expert"
+      }
+    ]
+  }
+}

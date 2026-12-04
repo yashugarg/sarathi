@@ -1,0 +1,8 @@
+{
+  "type": "ui.action",
+  "id": "c-005",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-draft-01",
+  "action": "confirm",
+  "card_version": 2
+}

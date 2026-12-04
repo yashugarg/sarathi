@@ -1,0 +1,51 @@
+{
+  "type": "card",
+  "id": "s-price_trend",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-trend-01",
+  "card_type": "price_trend",
+  "payload": {
+    "speak": "सोयाबीन पिछले तीस दिन में छह प्रतिशत (6%) ऊपर गया है।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "agmarknet",
+    "crop": {
+      "id": "soybean",
+      "names": {
+        "hi": "सोयाबीन",
+        "en": "Soybean"
+      }
+    },
+    "mandi": {
+      "id": "indore",
+      "names": {
+        "hi": "इंदौर",
+        "en": "Indore"
+      }
+    },
+    "window_days": 30,
+    "direction": "up",
+    "change_pct": 6.0,
+    "high": {
+      "paise": 485000,
+      "date": "2026-11-20"
+    },
+    "low": {
+      "paise": 457500,
+      "date": "2026-10-22"
+    },
+    "points": [
+      {
+        "date": "2026-10-22",
+        "modal_paise": 457500
+      },
+      {
+        "date": "2026-11-05",
+        "modal_paise": 468000
+      },
+      {
+        "date": "2026-11-20",
+        "modal_paise": 485000
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "type": "card",
+  "id": "s-price_today",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-price-01",
+  "card_type": "price_today",
+  "payload": {
+    "speak": "सोयाबीन आज इंदौर में चार हज़ार आठ सौ पचास रुपये (₹4,850) क्विंटल है, कल से एक सौ बीस रुपये ज़्यादा।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "agmarknet",
+    "crop": {
+      "id": "soybean",
+      "names": {
+        "hi": "सोयाबीन",
+        "en": "Soybean"
+      }
+    },
+    "stale": false,
+    "rows": [
+      {
+        "mandi": {
+          "id": "indore",
+          "names": {
+            "hi": "इंदौर",
+            "en": "Indore"
+          }
+        },
+        "price_date": "2026-11-20",
+        "modal_paise": 485000,
+        "min_paise": 470000,
+        "max_paise": 492000,
+        "prev_modal_paise": 473000,
+        "change_paise": 12000
+      },
+      {
+        "mandi": {
+          "id": "dewas",
+          "names": {
+            "hi": "देवास",
+            "en": "Dewas"
+          }
+        },
+        "price_date": "2026-11-20",
+        "modal_paise": 473000,
+        "min_paise": 460000,
+        "max_paise": 480000
+      }
+    ]
+  }
+}
