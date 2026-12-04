@@ -67,10 +67,10 @@ class Env:
     def __init__(self, store, clock: Clock | None = None):
         self.store, self.clock = store, clock or Clock()
         self.registry = ToolRegistry([hisaab.AGENT])
+        self.gate = ConfirmGate(self.store, FARMER, "hi", self.clock)  # one per Session
 
     def ctx(self) -> ToolContext:
-        gate = ConfirmGate(self.store, FARMER, "hi", self.clock)
-        return ToolContext(FARMER, "s1", "hi", self.clock(), self.store, gate)
+        return ToolContext(FARMER, "s1", "hi", self.clock(), self.store, self.gate)
 
     async def call(self, name: str, args: dict):
         async def late(_):
@@ -78,6 +78,7 @@ class Env:
 
         result = await self.registry.call(self.ctx(), name, args, late)
         assert_valid_card(result.card)
+        await self._present(result)
         return result
 
     async def tap(self, card_type: str, action: str, payload: dict, **msg):
@@ -88,6 +89,11 @@ class Env:
         )
         assert_valid_card(result.card)
         return result
+
+    async def _present(self, result) -> None:
+        # what the coordinator does when it sends a Card to the app
+        if result.card is not None and result.card.card_type == "entry_confirm":
+            await self.gate.present(result.card.payload["draft_id"])
 
     async def balance(self, party_id: str) -> int:
         bal = await self.store.get_balance(FARMER, party_id)

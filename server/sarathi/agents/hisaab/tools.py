@@ -52,8 +52,9 @@ async def _open_draft(ctx: ToolContext, draft_id: str | None) -> Draft | None:
     if draft_id:
         d = await ctx.store.get_draft(ctx.farmer_id, draft_id)
         return d if d and d.status == DraftStatus.OPEN else None
-    drafts = await ctx.store.open_drafts(ctx.farmer_id, ctx.now)
-    return drafts[-1] if drafts else None
+    shown = ctx.gate.current_draft_id  # never guess among several open Drafts
+    d = await ctx.store.get_draft(ctx.farmer_id, shown) if shown else None
+    return d if d and d.status == DraftStatus.OPEN else None
 
 
 def _refusal(ctx: ToolContext, status: str, key: str) -> ToolResult:
@@ -166,19 +167,17 @@ async def hisaab_cancel(ctx: ToolContext, args: DraftRef) -> ToolResult:
     return await cancel_draft(ctx, args.draft_id)
 
 
-async def _last_active_entry_id(ctx: ToolContext) -> str | None:
+async def _last_entry_id(ctx: ToolContext) -> str | None:
+    """The newest saved Entry, voided or not: a second "last" must not reach further back."""
     for item in await ctx.store.list_feed(ctx.farmer_id, limit=50):
-        if item.kind != "entry_saved":
-            continue
-        entry = await ctx.store.get_entry(ctx.farmer_id, item.params["entry_id"])
-        if entry and entry.status == EntryStatus.ACTIVE:
-            return entry.id
+        if item.kind == "entry_saved":
+            return item.params["entry_id"]
     return None
 
 
 async def undo_entry(ctx: ToolContext, entry_id: str) -> ToolResult:
     if entry_id == "last":
-        entry_id = await _last_active_entry_id(ctx) or ""
+        entry_id = await _last_entry_id(ctx) or ""
     entry = await ctx.store.get_entry(ctx.farmer_id, entry_id) if entry_id else None
     if entry is None:
         return _refusal(ctx, "not_found", "undo_none")

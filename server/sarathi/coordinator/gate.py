@@ -93,6 +93,11 @@ class ConfirmGate:
         # that asked for it, not to an answer. Cleared when the model starts speaking.
         self._stale_turn = False
 
+    @property
+    def current_draft_id(self) -> str | None:
+        """The Draft whose Card this Session showed last (what an unnamed amend/cancel means)."""
+        return self._current
+
     # --- transcript of the current farmer turn ---
 
     def add_farmer_chunk(self, chunk: str, final: bool) -> None:
