@@ -7,9 +7,9 @@ import logging
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ValidationError
@@ -17,7 +17,7 @@ from pydantic import BaseModel, ValidationError
 from sarathi.gateway import protocol
 from sarathi.gateway.auth import AuthError, TokenVerifier
 from sarathi.gateway.strings import text
-from sarathi.gateway.tools import IST, DummyTools, ToolHost
+from sarathi.gateway.tools import IST, AgentName, Card, ToolHost, ToolSession
 from sarathi.voice import (
     AudioOut,
     Caption,
@@ -39,7 +39,7 @@ IDLE_SECONDS = 60.0  # HLD §7.2 step 6
 class LiveDeps:
     verifier: TokenVerifier
     provider: VoiceProvider | None  # None until a real provider is wired (09b)
-    tools: ToolHost = field(default_factory=DummyTools)
+    tools: ToolHost | None = None  # the coordinator (ticket 10); None until main wires one
     idle_seconds: float = IDLE_SECONDS
     now: Callable[[], datetime] = lambda: datetime.now(IST)
 
@@ -110,7 +110,46 @@ async def _read_start(conn: _Conn) -> protocol.SessionStart | None:
     return None
 
 
-async def _pump_events(conn: _Conn, session: VoiceSession, config: VoiceConfig) -> None:
+class _Sink:
+    """The coordinator's way to the app and the model. A gone socket must not fail a Tool."""
+
+    def __init__(self, conn: _Conn, session: VoiceSession):
+        self._conn = conn
+        self._session = session
+
+    async def card(self, card: Card) -> None:
+        try:
+            await self._conn.send(
+                protocol.CardMessage,
+                card_id=card.card_id or uuid.uuid4().hex,
+                card_type=card.card_type,
+                payload=card.payload,
+                replaces=card.replaces,
+            )
+        except Exception:
+            # The Tool succeeded; a card the app never got is not a Tool failure.
+            log.exception("card send failed", extra={"card_type": card.card_type})
+
+    async def navigate(self, screen: str, params: dict[str, Any]) -> None:
+        await self._safe(self._conn.send(protocol.Navigate, screen=screen, params=params))
+
+    async def agent_status(self, agent: AgentName, state: Literal["working", "done"]) -> None:
+        await self._safe(self._conn.send(protocol.AgentStatus, agent=agent, state=state))
+
+    async def model_text(self, text: str) -> None:
+        await self._safe(self._session.send_text(text))
+
+    @staticmethod
+    async def _safe(coro: Any) -> None:
+        try:
+            await coro
+        except Exception:
+            log.exception("send failed")
+
+
+async def _pump_events(
+    conn: _Conn, session: VoiceSession, host: ToolSession, jobs: set[asyncio.Task]
+) -> None:
     """Provider -> app, in the order the provider produced events."""
     async for event in session.events():
         match event:
@@ -118,55 +157,51 @@ async def _pump_events(conn: _Conn, session: VoiceSession, config: VoiceConfig) 
                 await conn.ws.send_bytes(pcm)
             case Caption(role=role, text=body, final=final):
                 await conn.send(protocol.Caption, role=role, text=body, final=final)
+                await host.on_caption(role, body, final)
             case Interrupted():
                 await conn.send(protocol.Interrupted)
             case TurnComplete():
                 await conn.send(protocol.TurnComplete)
+                await host.on_turn_complete()
             case ToolCall(call_id=call_id, name=name, args=args):
-                await _run_tool(conn, session, config, call_id, name, args)
+                # Concurrent: captions must keep flowing while a Tool waits (confirm race, §9.2).
+                _spawn(jobs, _run_tool(conn, session, host, call_id, name, args))
+
+
+def _spawn(jobs: set[asyncio.Task], coro: Any) -> None:
+    task = asyncio.create_task(coro)
+    jobs.add(task)
+    task.add_done_callback(jobs.discard)
 
 
 async def _run_tool(
     conn: _Conn,
     session: VoiceSession,
-    config: VoiceConfig,
+    host: ToolSession,
     call_id: str,
     name: str,
     args: dict[str, Any],
 ) -> None:
-    tools = conn.deps.tools
-    agent = tools.agent_of(name)
-    await conn.send(protocol.AgentStatus, agent=agent, state="working")
-    started = time.monotonic()
     try:
-        result = await tools.run(name, args, config.locale)
-        if result.card is not None:
-            card = result.card
-            await conn.send(
-                protocol.CardMessage,
-                card_id=card.card_id or uuid.uuid4().hex,
-                card_type=card.card_type,
-                payload=card.payload,
-                replaces=card.replaces,
-            )
-        for_model = result.for_model
+        for_model = await host.run(name, args)
     except Exception:
-        # A failing Tool must not end the farmer's Session: tell the model and carry on.
-        log.exception("tool failed", extra={"session_id": config.session_id, "tool": name})
-        for_model = {"error": "tool_failed", "speak": text("tool_error", config.locale)}
-    log.info(
-        "tool done",
-        extra={
-            "session_id": config.session_id,
-            "tool": name,
-            "latency_ms": int((time.monotonic() - started) * 1000),
-        },
-    )
-    await conn.send(protocol.AgentStatus, agent=agent, state="done")
+        # The host never raises by contract; if it does, the Session still must not end.
+        log.exception("tool host failed", extra={"tool": name})
+        for_model = {"error": "tool_failed", "speak": text("tool_error", conn.locale)}
     await session.send_tool_result(call_id, name, for_model)
 
 
-async def _pump_client(conn: _Conn, session: VoiceSession) -> str:
+async def _run_ui(conn: _Conn, work: Any) -> None:
+    try:
+        await work
+    except Exception:
+        log.exception("ui action failed")
+        await conn.error("action_failed", recoverable=True)
+
+
+async def _pump_client(
+    conn: _Conn, session: VoiceSession, host: ToolSession, jobs: set[asyncio.Task]
+) -> str:
     """App -> provider. Returns the close reason."""
     deadline = time.monotonic() + conn.deps.idle_seconds
     while True:
@@ -193,8 +228,12 @@ async def _pump_client(conn: _Conn, session: VoiceSession) -> str:
                 await session.send_activity(True)
             case protocol.ActivityEnd():
                 await session.send_activity(False)
+            case protocol.UiAction():
+                _spawn(jobs, _run_ui(conn, host.on_ui_action(msg)))
+            case protocol.UiSpeak():
+                _spawn(jobs, _run_ui(conn, host.on_ui_speak(msg.card_id)))
             case _:
-                # ping is a keepalive; ui.* and image.attached are routed by ticket 10.
+                # ping is a keepalive; image.attached is routed by ticket 15.
                 log.debug("client message ignored", extra={"type": msg.type})
 
 
@@ -209,28 +248,36 @@ async def _run(ws: WebSocket, deps: LiveDeps) -> None:
         return
     conn.locale = start.locale
 
-    config = VoiceConfig(
-        session_id=uuid.uuid4().hex,
-        farmer_id=farmer_id,
-        mode=start.mode,
-        locale=start.locale,
-        tools=deps.tools.specs,
-    )
     try:
-        if deps.provider is None:
+        if deps.provider is None or deps.tools is None:
             raise ConnectionError("no voice provider configured")
+        session_id = uuid.uuid4().hex
+        host = await deps.tools.open_session(
+            farmer_id=farmer_id, session_id=session_id, locale=start.locale, mode=start.mode
+        )
+        config = VoiceConfig(
+            session_id=session_id,
+            farmer_id=farmer_id,
+            mode=start.mode,
+            locale=start.locale,
+            system_instruction=host.system_instruction,
+            tools=host.specs,
+        )
         session = await deps.provider.open(config)
     except Exception:
-        log.exception("voice provider open failed", extra={"session_id": config.session_id})
+        log.exception("voice provider open failed")
         await conn.error("upstream_unavailable", recoverable=True)
         await ws.close(1011)
         return
 
     reason = "provider_ended"
-    pump = asyncio.create_task(_pump_events(conn, session, config))
-    reader = asyncio.create_task(_pump_client(conn, session))
+    jobs: set[asyncio.Task] = set()
+    pump = reader = None
     try:
         await conn.send(protocol.SessionReady, session_id=config.session_id)
+        await host.start(_Sink(conn, session))
+        pump = asyncio.create_task(_pump_events(conn, session, host, jobs))
+        reader = asyncio.create_task(_pump_client(conn, session, host, jobs))
         done, _ = await asyncio.wait({pump, reader}, return_when=asyncio.FIRST_COMPLETED)
         if reader in done:
             reason = reader.result()
@@ -239,9 +286,10 @@ async def _run(ws: WebSocket, deps: LiveDeps) -> None:
             await conn.error("upstream_unavailable", recoverable=True)
             reason = "error"
     finally:
-        for task in (pump, reader):
+        tasks = [t for t in (pump, reader, *jobs) if t is not None]
+        for task in tasks:
             task.cancel()
-        await asyncio.gather(pump, reader, return_exceptions=True)
+        await asyncio.gather(*tasks, return_exceptions=True)
         await session.close()
     if reason != "client_gone":
         await conn.close(reason)

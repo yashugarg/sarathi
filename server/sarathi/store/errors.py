@@ -12,3 +12,7 @@ class DraftNotOpen(StoreError):
 
 class DraftIncomplete(StoreError):
     """The Draft still has missing fields."""
+
+
+class DraftVersionMismatch(StoreError):
+    """The Draft changed (amend) after the version the farmer confirmed was shown."""

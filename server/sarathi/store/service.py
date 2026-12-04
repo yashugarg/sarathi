@@ -25,7 +25,7 @@ from sarathi.domain.ledger import (
 )
 from sarathi.domain.workers import WorkerTerms
 from sarathi.store.backend import Backend, Doc, Txn
-from sarathi.store.errors import DraftIncomplete, DraftNotOpen, NotFound
+from sarathi.store.errors import DraftIncomplete, DraftNotOpen, DraftVersionMismatch, NotFound
 from sarathi.store.models import (
     DRAFT_TTL,
     Briefing,
@@ -177,8 +177,13 @@ class Store:
         *,
         source: str = "tap",
         utterance_text: str | None = None,
+        expected_version: int | None = None,
     ) -> Entry:
-        """Draft -> Entry, projections and Feed item in one transaction. Idempotent (NF-6)."""
+        """Draft -> Entry, projections and Feed item in one transaction. Idempotent (NF-6).
+
+        `expected_version` is the card_version the farmer confirmed; an amend since then is
+        refused inside the transaction (defence in depth behind the confirm gate).
+        """
         base = _farmer(farmer_id)
         entry_id = entry_id_for(draft_id)
 
@@ -192,6 +197,10 @@ class Store:
                 if existing is None:
                     raise NotFound(f"entry {entry_id} of confirmed draft {draft_id}")
                 return Entry.model_validate(existing)
+            if expected_version is not None and draft.card_version != expected_version:
+                raise DraftVersionMismatch(
+                    f"draft {draft_id} is v{draft.card_version}, confirmed v{expected_version}"
+                )
             if draft.status != DraftStatus.OPEN or (draft.expires_at and draft.expires_at <= now):
                 raise DraftNotOpen(f"draft {draft_id} is {draft.status}")
             if draft.missing:

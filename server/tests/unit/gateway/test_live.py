@@ -1,14 +1,19 @@
 from datetime import datetime
+from pathlib import Path
 
 import pytest
+from pydantic import BaseModel
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from sarathi.coordinator.coordinator import Coordinator
+from sarathi.coordinator.registry import Agent, ToolDef
 from sarathi.gateway.auth import AuthError
 from sarathi.gateway.live import WS_AUTH_FAILED, LiveDeps
 from sarathi.gateway.protocol import parse_server_message
-from sarathi.gateway.tools import IST, Card, DummyTools, ToolResult
+from sarathi.gateway.results import IST, Card, ToolResult
 from sarathi.main import create_app
+from sarathi.store.memory import memory_store
 from sarathi.voice import AudioOut, Caption, Interrupted, ToolCall, TurnComplete
 from sarathi.voice.fake import FakeVoiceProvider
 
@@ -35,6 +40,7 @@ def finish(ws) -> None:
 
 
 def client(provider, **deps) -> TestClient:
+    deps.setdefault("tools", Coordinator(memory_store()))
     return TestClient(create_app(LiveDeps(verifier=FakeVerifier(), provider=provider, **deps)))
 
 
@@ -51,9 +57,9 @@ def test_scripted_turn_comes_out_in_order_with_tool_roundtrip():
             TurnComplete(),
         ]
     )
-    with client(provider, tools=DummyTools(clock), now=clock).websocket_connect(
-        URL, headers=AUTH
-    ) as ws:
+    with client(
+        provider, tools=Coordinator(memory_store(), now=clock), now=clock
+    ).websocket_connect(URL, headers=AUTH) as ws:
         ws.send_json(START)
         assert parse_server_message(ws.receive_json()).type == "session.ready"
         ws.send_bytes(b"\x00" * 1280)
@@ -108,28 +114,41 @@ def test_binary_first_frame_is_a_bad_message_error():
         assert parse_server_message(ws.receive_json()).code == "bad_message"
 
 
-class CardTools(DummyTools):
-    specs = DummyTools.specs
+class NoArgs(BaseModel):
+    pass
 
-    def agent_of(self, name):
-        return "hisaab"
 
-    async def run(self, name, args, locale):
-        if name == "boom":
-            raise RuntimeError("db down")
-        return ToolResult(
-            {"speak": "ठीक है"},
-            Card(
-                "entry_cancelled",
-                {
-                    "speak": "ठीक है, यह एंट्री रद्द कर दी।",
-                    "as_of": "2026-11-20T06:00:00+05:30",
-                    "source": "ledger",
-                    "draft_id": "draft-01",
-                },
-                card_id="card-1",
+async def cancel(ctx, args):
+    return ToolResult(
+        {"speak": "ठीक है"},
+        Card(
+            "entry_cancelled",
+            {
+                "speak": "ठीक है, यह एंट्री रद्द कर दी।",
+                "as_of": "2026-11-20T06:00:00+05:30",
+                "source": "ledger",
+                "draft_id": "draft-01",
+            },
+            card_id="card-1",
+        ),
+    )
+
+
+async def boom(ctx, args):
+    raise RuntimeError("db down")
+
+
+class CardTools(Coordinator):
+    def __init__(self):
+        agent = Agent(
+            "hisaab",
+            Path("."),
+            tools=(
+                ToolDef("cancel", "c", NoArgs, cancel, "write"),
+                ToolDef("boom", "b", NoArgs, boom),
             ),
         )
+        super().__init__(memory_store(), [agent])
 
 
 def test_tool_card_is_sent_between_agent_status_frames():
