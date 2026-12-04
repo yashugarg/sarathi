@@ -1,0 +1,24 @@
+{
+  "type": "card",
+  "id": "s-season_summary",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-season-01",
+  "card_type": "season_summary",
+  "payload": {
+    "speak": "इस सीज़न में अब तक तिहत्तर हज़ार रुपये (₹73,000) का फ़ायदा हुआ। सबसे ज़्यादा खर्चा मज़दूरी पर।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "ledger",
+    "season_id": "kharif-2026",
+    "sales_paise": 18500000,
+    "costs_paise": 11200000,
+    "profit_paise": 7300000,
+    "costs_by_category": {
+      "labour": 5200000,
+      "fertiliser": 3000000,
+      "seed": 1800000,
+      "spray": 1200000
+    },
+    "dues_to_pay_paise": 240000,
+    "dues_to_receive_paise": 0
+  }
+}

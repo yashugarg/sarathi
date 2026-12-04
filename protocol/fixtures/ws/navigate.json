@@ -1,0 +1,9 @@
+{
+  "type": "navigate",
+  "id": "s-006",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "screen": "hisaab",
+  "params": {
+    "party_id": "party_ramu"
+  }
+}

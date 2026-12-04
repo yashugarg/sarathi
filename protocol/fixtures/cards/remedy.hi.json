@@ -1,0 +1,28 @@
+{
+  "type": "card",
+  "id": "s-remedy",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-rem-01",
+  "card_type": "remedy",
+  "payload": {
+    "speak": "यूरिया का हल्का छिड़काव करें। लेबल की मात्रा से ज़्यादा न डालें।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "crop_kb",
+    "diagnosis_id": "diag-01",
+    "problem_id": "nitrogen_deficiency",
+    "names": {
+      "hi": "नाइट्रोजन की कमी",
+      "en": "Nitrogen deficiency"
+    },
+    "actions": [
+      {
+        "hi": "यूरिया का 2% घोल छिड़कें",
+        "en": "Spray 2% urea solution"
+      }
+    ],
+    "dose": {
+      "hi": "लेबल के अनुसार",
+      "en": "As per label"
+    }
+  }
+}

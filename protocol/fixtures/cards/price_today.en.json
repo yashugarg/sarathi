@@ -1,0 +1,36 @@
+{
+  "type": "card",
+  "id": "s-price_today",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-price-01",
+  "card_type": "price_today",
+  "payload": {
+    "speak": "Soybean is ₹4,850 per quintal in Indore today, ₹120 up from yesterday.",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "agmarknet",
+    "crop": {
+      "id": "soybean",
+      "names": {
+        "hi": "सोयाबीन",
+        "en": "Soybean"
+      }
+    },
+    "stale": false,
+    "rows": [
+      {
+        "mandi": {
+          "id": "indore",
+          "names": {
+            "hi": "इंदौर",
+            "en": "Indore"
+          }
+        },
+        "price_date": "2026-11-20",
+        "modal_paise": 485000,
+        "min_paise": 470000,
+        "max_paise": 492000,
+        "prev_modal_paise": 473000
+      }
+    ]
+  }
+}

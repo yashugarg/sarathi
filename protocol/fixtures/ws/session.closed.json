@@ -1,0 +1,6 @@
+{
+  "type": "session.closed",
+  "id": "s-008",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "reason": "client_end"
+}

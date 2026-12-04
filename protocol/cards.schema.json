@@ -1,0 +1,1580 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sarathi.example/protocol/cards.schema.json",
+  "title": "Sarathi cards (HLD 8.3)",
+  "description": "One payload schema per card_type. Payloads carry structured values plus `speak`; visible labels come from app ARB. ws_messages.schema.json applies them through $defs/by_card_type.",
+  "$defs": {
+    "paise": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Integer paise (invariant 5)."
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "ISO date, IST."
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?\\+05:30$",
+      "description": "ISO datetime with +05:30 (IST)."
+    },
+    "LocalisedText": {
+      "type": "object",
+      "properties": {
+        "hi": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "hi",
+        "en"
+      ],
+      "additionalProperties": false
+    },
+    "Named": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "names": {
+          "$ref": "#/$defs/LocalisedText"
+        }
+      },
+      "required": [
+        "id",
+        "names"
+      ],
+      "additionalProperties": false
+    },
+    "price_today": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "crop": {
+          "$ref": "#/$defs/Named"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "mandi": {
+                "$ref": "#/$defs/Named"
+              },
+              "price_date": {
+                "$ref": "#/$defs/date"
+              },
+              "modal_paise": {
+                "$ref": "#/$defs/paise"
+              },
+              "min_paise": {
+                "$ref": "#/$defs/paise"
+              },
+              "max_paise": {
+                "$ref": "#/$defs/paise"
+              },
+              "prev_modal_paise": {
+                "$ref": "#/$defs/paise"
+              }
+            },
+            "required": [
+              "mandi",
+              "price_date",
+              "modal_paise",
+              "min_paise",
+              "max_paise"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "crop",
+        "stale",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "price_trend": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "crop": {
+          "$ref": "#/$defs/Named"
+        },
+        "mandi": {
+          "$ref": "#/$defs/Named"
+        },
+        "window_days": {
+          "type": "integer"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down",
+            "flat"
+          ]
+        },
+        "change_pct": {
+          "type": "number"
+        },
+        "high": {
+          "type": "object",
+          "properties": {
+            "paise": {
+              "$ref": "#/$defs/paise"
+            },
+            "date": {
+              "$ref": "#/$defs/date"
+            }
+          },
+          "required": [
+            "paise",
+            "date"
+          ],
+          "additionalProperties": false
+        },
+        "low": {
+          "type": "object",
+          "properties": {
+            "paise": {
+              "$ref": "#/$defs/paise"
+            },
+            "date": {
+              "$ref": "#/$defs/date"
+            }
+          },
+          "required": [
+            "paise",
+            "date"
+          ],
+          "additionalProperties": false
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "$ref": "#/$defs/date"
+              },
+              "modal_paise": {
+                "$ref": "#/$defs/paise"
+              }
+            },
+            "required": [
+              "date",
+              "modal_paise"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "crop",
+        "mandi",
+        "window_days",
+        "direction",
+        "change_pct",
+        "high",
+        "low",
+        "points"
+      ],
+      "additionalProperties": false
+    },
+    "mandi_compare": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "crop": {
+          "$ref": "#/$defs/Named"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "mandi": {
+                "$ref": "#/$defs/Named"
+              },
+              "modal_paise": {
+                "$ref": "#/$defs/paise"
+              },
+              "gap_paise": {
+                "$ref": "#/$defs/paise"
+              },
+              "best": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "mandi",
+              "modal_paise",
+              "gap_paise",
+              "best"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "crop",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "entry_confirm": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "draft_id": {
+          "type": "string"
+        },
+        "card_version": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "labour_payment",
+            "labour_advance",
+            "work_day",
+            "piece_work",
+            "input_purchase",
+            "udhaar_repayment",
+            "sale",
+            "other_expense",
+            "other_income",
+            "worker_terms"
+          ]
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "total_paise": {
+          "$ref": "#/$defs/paise"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "amount_paise": {
+                "$ref": "#/$defs/paise"
+              },
+              "party_name": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "qty": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "rate_paise": {
+                "$ref": "#/$defs/paise"
+              },
+              "crop": {
+                "type": "string"
+              },
+              "attendance": {
+                "type": "string",
+                "enum": [
+                  "present",
+                  "half",
+                  "leave"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amount_paise"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "draft_id",
+        "card_version",
+        "kind",
+        "date",
+        "total_paise",
+        "missing",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "entry_saved": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "entry_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "labour_payment",
+            "labour_advance",
+            "work_day",
+            "piece_work",
+            "input_purchase",
+            "udhaar_repayment",
+            "sale",
+            "other_expense",
+            "other_income",
+            "worker_terms"
+          ]
+        },
+        "amount_paise": {
+          "$ref": "#/$defs/paise"
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "undo_until": {
+          "$ref": "#/$defs/datetime"
+        },
+        "party_name": {
+          "type": "string"
+        },
+        "balance_paise": {
+          "type": "integer"
+        },
+        "vs_modal_paise": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "entry_id",
+        "kind",
+        "amount_paise",
+        "date",
+        "undo_until"
+      ],
+      "additionalProperties": false
+    },
+    "entry_cancelled": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "draft_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "draft_id"
+      ],
+      "additionalProperties": false
+    },
+    "entry_voided": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "entry_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "labour_payment",
+            "labour_advance",
+            "work_day",
+            "piece_work",
+            "input_purchase",
+            "udhaar_repayment",
+            "sale",
+            "other_expense",
+            "other_income",
+            "worker_terms"
+          ]
+        },
+        "amount_paise": {
+          "$ref": "#/$defs/paise"
+        },
+        "party_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "entry_id",
+        "kind",
+        "amount_paise"
+      ],
+      "additionalProperties": false
+    },
+    "balance": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "party_id": {
+          "type": "string"
+        },
+        "party_name": {
+          "type": "string"
+        },
+        "terms_kind": {
+          "type": "string",
+          "enum": [
+            "yearly",
+            "daily",
+            "per_unit",
+            "udhaar"
+          ]
+        },
+        "earned_paise": {
+          "$ref": "#/$defs/paise"
+        },
+        "paid_paise": {
+          "$ref": "#/$defs/paise"
+        },
+        "balance_paise": {
+          "type": "integer"
+        },
+        "agreed_paise": {
+          "$ref": "#/$defs/paise"
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "party_id",
+        "party_name",
+        "terms_kind",
+        "earned_paise",
+        "paid_paise",
+        "balance_paise"
+      ],
+      "additionalProperties": false
+    },
+    "season_summary": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "season_id": {
+          "type": "string"
+        },
+        "sales_paise": {
+          "$ref": "#/$defs/paise"
+        },
+        "costs_paise": {
+          "$ref": "#/$defs/paise"
+        },
+        "profit_paise": {
+          "type": "integer"
+        },
+        "costs_by_category": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/paise"
+          }
+        },
+        "dues_to_pay_paise": {
+          "$ref": "#/$defs/paise"
+        },
+        "dues_to_receive_paise": {
+          "$ref": "#/$defs/paise"
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "season_id",
+        "sales_paise",
+        "costs_paise",
+        "profit_paise",
+        "costs_by_category",
+        "dues_to_pay_paise",
+        "dues_to_receive_paise"
+      ],
+      "additionalProperties": false
+    },
+    "month_totals": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "sales_paise": {
+          "$ref": "#/$defs/paise"
+        },
+        "costs_paise": {
+          "$ref": "#/$defs/paise"
+        },
+        "costs_by_category": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/paise"
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "month",
+        "sales_paise",
+        "costs_paise",
+        "costs_by_category"
+      ],
+      "additionalProperties": false
+    },
+    "entry_list": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entry_id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "labour_payment",
+                  "labour_advance",
+                  "work_day",
+                  "piece_work",
+                  "input_purchase",
+                  "udhaar_repayment",
+                  "sale",
+                  "other_expense",
+                  "other_income",
+                  "worker_terms"
+                ]
+              },
+              "amount_paise": {
+                "$ref": "#/$defs/paise"
+              },
+              "date": {
+                "$ref": "#/$defs/date"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "voided"
+                ]
+              },
+              "party_name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "entry_id",
+              "kind",
+              "amount_paise",
+              "date",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "clarify": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "names": {
+                "$ref": "#/$defs/LocalisedText"
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "field",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "diagnosis": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "diagnosis_id": {
+          "type": "string"
+        },
+        "crop": {
+          "$ref": "#/$defs/Named"
+        },
+        "escalate": {
+          "type": "boolean"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "problem_id": {
+                "type": "string"
+              },
+              "names": {
+                "$ref": "#/$defs/LocalisedText"
+              },
+              "confidence": {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "matched": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "problem_id",
+              "names",
+              "confidence",
+              "matched"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "diagnosis_id",
+        "crop",
+        "escalate",
+        "candidates"
+      ],
+      "additionalProperties": false
+    },
+    "remedy": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "diagnosis_id": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "names": {
+          "$ref": "#/$defs/LocalisedText"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LocalisedText"
+          }
+        },
+        "dose": {
+          "$ref": "#/$defs/LocalisedText"
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "diagnosis_id",
+        "problem_id",
+        "names",
+        "actions"
+      ],
+      "additionalProperties": false
+    },
+    "escalate": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "helpline": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "phone"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "reason",
+        "helpline"
+      ],
+      "additionalProperties": false
+    },
+    "roundup": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "price": {
+          "type": "object",
+          "properties": {
+            "crop": {
+              "$ref": "#/$defs/Named"
+            },
+            "best_mandi": {
+              "$ref": "#/$defs/Named"
+            },
+            "modal_paise": {
+              "$ref": "#/$defs/paise"
+            },
+            "change_paise": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "crop",
+            "best_mandi",
+            "modal_paise",
+            "change_paise"
+          ],
+          "additionalProperties": false
+        },
+        "dues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "party_name": {
+                "type": "string"
+              },
+              "balance_paise": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "party_name",
+              "balance_paise"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "todos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "dues",
+        "todos"
+      ],
+      "additionalProperties": false
+    },
+    "briefing": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "briefing_id": {
+          "type": "string"
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "price": {
+          "type": "object",
+          "properties": {
+            "crop": {
+              "$ref": "#/$defs/Named"
+            },
+            "best_mandi": {
+              "$ref": "#/$defs/Named"
+            },
+            "modal_paise": {
+              "$ref": "#/$defs/paise"
+            },
+            "change_paise": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "crop",
+            "best_mandi",
+            "modal_paise",
+            "change_paise"
+          ],
+          "additionalProperties": false
+        },
+        "dues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "party_name": {
+                "type": "string"
+              },
+              "balance_paise": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "party_name",
+              "balance_paise"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "todos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "briefing_id",
+        "date",
+        "dues",
+        "todos"
+      ],
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "village": {
+          "type": "string"
+        },
+        "district": {
+          "type": "string"
+        },
+        "workers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "crops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "crop": {
+                "$ref": "#/$defs/Named"
+              },
+              "area_acres": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "crop",
+              "area_acres"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "mandis": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Named"
+          }
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "workers",
+        "crops",
+        "mandis"
+      ],
+      "additionalProperties": false
+    },
+    "notice": {
+      "type": "object",
+      "properties": {
+        "speak": {
+          "type": "string"
+        },
+        "as_of": {
+          "$ref": "#/$defs/datetime"
+        },
+        "source": {
+          "type": "string"
+        },
+        "notice_kind": {
+          "type": "string",
+          "enum": [
+            "disclaimer",
+            "consent",
+            "error",
+            "info"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "speak",
+        "as_of",
+        "source",
+        "notice_kind",
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "card_type": {
+      "type": "string",
+      "enum": [
+        "price_today",
+        "price_trend",
+        "mandi_compare",
+        "entry_confirm",
+        "entry_saved",
+        "entry_cancelled",
+        "entry_voided",
+        "balance",
+        "season_summary",
+        "month_totals",
+        "entry_list",
+        "clarify",
+        "diagnosis",
+        "remedy",
+        "escalate",
+        "roundup",
+        "briefing",
+        "profile",
+        "notice"
+      ]
+    },
+    "by_card_type": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "price_today"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/price_today"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "price_trend"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/price_trend"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "mandi_compare"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/mandi_compare"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "entry_confirm"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/entry_confirm"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "entry_saved"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/entry_saved"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "entry_cancelled"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/entry_cancelled"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "entry_voided"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/entry_voided"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "balance"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/balance"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "season_summary"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/season_summary"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "month_totals"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/month_totals"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "entry_list"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/entry_list"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "clarify"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/clarify"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "diagnosis"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/diagnosis"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "remedy"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/remedy"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "escalate"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/escalate"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "roundup"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/roundup"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "briefing"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/briefing"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "profile"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/profile"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "card_type": {
+                "const": "notice"
+              }
+            },
+            "required": [
+              "card_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/notice"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

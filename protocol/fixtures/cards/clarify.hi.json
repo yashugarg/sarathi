@@ -1,0 +1,23 @@
+{
+  "type": "card",
+  "id": "s-clarify",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-clar-01",
+  "card_type": "clarify",
+  "payload": {
+    "speak": "रामू पटेल या रामू यादव?",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "ledger",
+    "field": "party",
+    "options": [
+      {
+        "value": "party_ramu_patel",
+        "label": "रामू पटेल"
+      },
+      {
+        "value": "party_ramu_yadav",
+        "label": "रामू यादव"
+      }
+    ]
+  }
+}

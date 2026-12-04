@@ -1,0 +1,30 @@
+{
+  "type": "card",
+  "id": "s-entry_list",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-list-01",
+  "card_type": "entry_list",
+  "payload": {
+    "speak": "पिछले हफ़्ते दो एंट्री हैं।",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "ledger",
+    "entries": [
+      {
+        "entry_id": "entry-02",
+        "kind": "labour_payment",
+        "amount_paise": 100000,
+        "date": "2026-11-18",
+        "status": "active",
+        "party_name": "रामू"
+      },
+      {
+        "entry_id": "entry-01",
+        "kind": "labour_advance",
+        "amount_paise": 40000,
+        "date": "2026-11-20",
+        "status": "voided",
+        "party_name": "रामू"
+      }
+    ]
+  }
+}

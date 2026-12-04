@@ -1,0 +1,26 @@
+{
+  "type": "card",
+  "id": "s-entry_confirm",
+  "ts": "2026-11-20T06:30:00+05:30",
+  "card_id": "card-draft-01",
+  "card_type": "entry_confirm",
+  "payload": {
+    "speak": "रामू, पेशगी, चार सौ रुपये (₹400), आज। सही है?",
+    "as_of": "2026-11-20T06:00:00+05:30",
+    "source": "ledger",
+    "draft_id": "draft-01",
+    "card_version": 2,
+    "kind": "labour_advance",
+    "date": "2026-11-20",
+    "total_paise": 40000,
+    "missing": [],
+    "lines": [
+      {
+        "party_name": "रामू",
+        "category": "peshgi",
+        "amount_paise": 40000
+      }
+    ]
+  },
+  "replaces": "card-draft-01"
+}
