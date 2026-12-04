@@ -1,10 +1,7 @@
 from fastapi import FastAPI
 
-<<<<<<< HEAD
 from sarathi.admin.routes import router as admin_router
-=======
 from sarathi.coordinator.coordinator import Coordinator
->>>>>>> dff699f (10: coordinator, tool registry and confirm gate (V-3, V-5, V-7, R-7, X-1, X-2))
 from sarathi.gateway.live import LiveDeps, build_live_router
 from sarathi.integrations.firebase_auth import FirebaseTokenVerifier
 from sarathi.logging import configure_logging

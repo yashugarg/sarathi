@@ -156,7 +156,7 @@ class CoordinatorSession:
         if role == "farmer":
             self.gate.add_farmer_chunk(text, final)
             return
-        if not self._out:
+        if not self._out or self.gate.awaiting_readback:
             await self.gate.end_of_farmer_turn()
         self._out += (" " if self._out and self._out_final else "") + text
         self._out_final = final

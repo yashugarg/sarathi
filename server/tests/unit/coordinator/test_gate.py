@@ -41,8 +41,18 @@ class Rig:
     async def call(self, name, **args):
         return await self.s.run(name, args)
 
+    async def readback(self):
+        await self.s.on_caption("sarathi", "रामू को पेशगी, सही है?", True)
+
     async def draft(self, rupees=500, draft_id="d1"):
-        return await self.call("hisaab_draft", draft_id=draft_id, rupees=rupees)
+        out = await self.call("hisaab_draft", draft_id=draft_id, rupees=rupees)
+        await self.readback()  # the model reads the card back; only then does a reply count
+        return out
+
+    async def amend(self, rupees, draft_id="d1"):
+        out = await self.call("hisaab_amend", draft_id=draft_id, rupees=rupees)
+        await self.readback()
+        return out
 
     async def entries(self):
         return await self.store.list_entries(FARMER)
@@ -112,7 +122,7 @@ async def test_a_haan_said_before_an_amend_does_not_confirm_the_amended_version(
     await r.say("हाँ")
     await r.s.on_turn_complete()  # classified: v1 now has spoken_ok_at
 
-    await r.call("hisaab_amend", draft_id="d1", rupees=400)
+    await r.amend(400)
     out = await r.call("hisaab_confirm", draft_id="d1")
 
     assert out["status"] == "needs_farmer_yes"
@@ -122,7 +132,7 @@ async def test_a_haan_said_before_an_amend_does_not_confirm_the_amended_version(
 async def test_a_fresh_haan_to_the_amended_card_confirms_the_amended_amount():
     r = await rig()
     await r.draft(500)
-    await r.call("hisaab_amend", draft_id="d1", rupees=400)
+    await r.amend(400)
     await r.say("हाँ")
 
     await r.call("hisaab_confirm", draft_id="d1")
@@ -134,7 +144,7 @@ async def test_unclassified_haan_buffered_before_an_amend_is_dropped_too():
     r = await rig()
     await r.draft(500)
     await r.say("हाँ")  # still in the buffer when the amend lands
-    await r.call("hisaab_amend", draft_id="d1", rupees=400)
+    await r.amend(400)
 
     out = await r.call("hisaab_confirm", draft_id="d1")
 
@@ -156,7 +166,7 @@ async def test_tap_on_the_shown_version_saves_without_any_words():
 async def test_tap_on_a_stale_version_is_rejected():
     r = await rig()
     await r.draft(500)
-    await r.call("hisaab_amend", draft_id="d1", rupees=400)
+    await r.amend(400)
 
     await r.tap(version=1)
 
@@ -273,3 +283,56 @@ async def test_slow_write_is_not_cancelled_and_commits_once_with_the_card_follow
 
     assert len(await r.entries()) == 1
     assert r.sink.cards[-1].card_type == "entry_saved"
+
+
+async def test_amend_racing_a_pending_voice_confirm_never_saves_the_amended_amount():
+    r = await rig(confirm_wait_s=0.5, confirm_settle_s=0.05)
+    await r.draft(400)
+    confirm = asyncio.create_task(r.call("hisaab_confirm", draft_id="d1"))
+    await asyncio.sleep(0.05)  # confirm now holds the gate, waiting for the transcript
+    amend = asyncio.create_task(r.amend(5000))
+    await asyncio.sleep(0.05)
+    await r.say("हाँ")  # said to the Card that showed 400
+
+    out, _ = await asyncio.gather(confirm, amend)
+
+    assert out["status"] == "stale"
+    assert await r.entries() == []
+    draft = await r.store.get_draft(FARMER, "d1")
+    assert (draft.card_version, draft.spoken_ok_at) == (2, None)
+
+
+async def test_amend_landing_between_tap_check_and_commit_is_refused_by_the_store():
+    r = await rig()
+    await r.draft(400)
+    original = r.store.get_draft
+    raced = False
+
+    async def get_then_amend(farmer_id, draft_id):
+        nonlocal raced
+        d = await original(farmer_id, draft_id)
+        if not raced:
+            raced = True
+            await r.store.put_draft(
+                d.model_copy(
+                    update={"card_version": 2, "fields": {**d.fields, "amount_paise": 500000}}
+                ),
+                r.clock(),
+            )
+        return d
+
+    r.store.get_draft = get_then_amend
+    await r.tap(version=1)
+
+    assert await r.entries() == []
+
+
+async def test_a_late_chunk_of_the_request_turn_is_not_a_yes():
+    r = await rig()
+    await r.call("hisaab_draft", draft_id="d1", rupees=500)  # no read-back yet
+    await r.say("...हाँ लिख दो")  # tail of "रामू को 500 पेशगी लिख दो" arriving after the Card
+
+    out = await r.call("hisaab_confirm", draft_id="d1")
+
+    assert out["status"] == "needs_farmer_yes"
+    assert await r.entries() == []

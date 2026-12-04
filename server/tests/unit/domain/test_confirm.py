@@ -51,3 +51,19 @@ def test_english_lexicon_classifies_the_same_way():
 )
 def test_spoken_amounts(said, expected):
     assert spoken_amounts(said, LEX) == expected
+
+
+@pytest.mark.parametrize(
+    ("said", "expected"),
+    [
+        ("हाँ पचास था", Decision.NEGATE),
+        ("हाँ बीस", Decision.NEGATE),
+        ("हाँ ठीक, नई", Decision.NEGATE),
+        ("हाँ नहि", Decision.NEGATE),
+        ("ओके", Decision.AFFIRM),
+        ("ओ के", Decision.AFFIRM),
+        ("हाँ लिख दो", Decision.AFFIRM),  # दो here is a verb, not a number
+    ],
+)
+def test_lexicon_gaps_do_not_fail_open(said, expected):
+    assert classify(said, LEX) == expected

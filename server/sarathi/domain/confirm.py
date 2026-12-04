@@ -49,14 +49,27 @@ def _has_phrase(tokens: list[str], phrases: list[str]) -> bool:
     return any(f" {' '.join(_tokens(p))} " in padded for p in phrases)
 
 
+def _is_number(token: str, words: set[str]) -> bool:
+    if token in words or any(c.isdigit() for c in token):
+        return True
+    try:
+        parse_amount(token)  # plain numerals such as पचास or twenty
+    except AmountParseError:
+        return False
+    return True
+
+
 def classify(text: str, lexicon: Lexicon) -> Decision:
     tokens = _tokens(text)
     if _has_phrase(tokens, lexicon.negate):
         return Decision.NEGATE
-    if any(c.isdigit() for t in tokens for c in t) or any(
-        t in {_norm(w) for w in lexicon.number_words} for t in tokens
-    ):
-        return Decision.NEGATE  # "हाँ 500" is a correction, not a yes
+    # Affirm phrases are removed first: "कर दो" holds the numeral दो but is not a number.
+    rest = f" {' '.join(tokens)} "
+    for phrase in sorted(lexicon.affirm, key=len, reverse=True):
+        rest = rest.replace(f" {' '.join(_tokens(phrase))} ", " ")
+    words = {_norm(w) for w in lexicon.number_words}
+    if any(_is_number(t, words) for t in rest.split()):
+        return Decision.NEGATE  # "हाँ पचास था" is a correction, not a yes
     if _has_phrase(tokens, lexicon.affirm):
         return Decision.AFFIRM
     return Decision.UNCLEAR

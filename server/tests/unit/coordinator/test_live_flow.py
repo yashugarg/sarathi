@@ -104,13 +104,20 @@ async def test_invalid_args_reach_the_model_as_a_typed_error_and_the_session_sur
 
 async def test_confirm_arriving_800ms_before_the_haan_transcript_is_accepted(env):
     provider = FakeVoiceProvider(
-        [draft(500), Unawaited(confirm()), Sleep(0.8), Caption("farmer", "हाँ", True)]
+        [
+            draft(500),
+            Caption("sarathi", "रामू को पेशगी, सही है?", True),
+            TurnComplete(),
+            Unawaited(confirm()),
+            Sleep(0.8),
+            Caption("farmer", "हाँ", True),
+        ]
     )
     with open_ws(env.client(provider)) as ws:
         ws.send_json(START)
         ws.receive_json()
         ws.send_bytes(b"\x00" * 1280)
-        msgs = recv(ws, 3 + 4)
+        msgs = recv(ws, 3 + 2 + 4)
         finish(ws)
 
     assert ("card", "entry_saved") in kinds(msgs)

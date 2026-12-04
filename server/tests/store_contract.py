@@ -7,7 +7,7 @@ import pytest
 
 from sarathi.domain.ledger import EntryKind, EntryStatus, Party, PartyKind
 from sarathi.domain.workers import TermsKind, WorkerTerms
-from sarathi.store.errors import DraftIncomplete, DraftNotOpen
+from sarathi.store.errors import DraftIncomplete, DraftNotOpen, DraftVersionMismatch
 from sarathi.store.models import Draft, DraftStatus, Farmer
 from sarathi.store.service import Store
 
@@ -154,3 +154,14 @@ async def test_worker_terms_draft_creates_party_with_terms(store, fid):
     )
     party = await store.get_party(fid, "geeta")
     assert party.name == "Geeta" and party.terms.rate_paise == 500
+
+
+async def test_confirm_refuses_a_draft_amended_since_the_confirmed_version(store, fid):
+    await seed(store, fid)
+    d = draft(fid, "v1", EntryKind.LABOUR_ADVANCE, party_id="ramu", amount_paise=40000)
+    await store.put_draft(d.model_copy(update={"card_version": 2}), NOW)
+    with pytest.raises(DraftVersionMismatch):
+        await store.confirm_draft(fid, "v1", NOW, expected_version=1)
+    assert await store.list_entries(fid) == []
+    entry = await store.confirm_draft(fid, "v1", NOW, expected_version=2)
+    assert entry.amount_paise == 40000

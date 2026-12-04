@@ -18,13 +18,14 @@ import yaml
 from sarathi.domain.confirm import Decision, Lexicon, classify
 from sarathi.domain.ledger import Entry
 from sarathi.gateway.strings import text
-from sarathi.store.errors import DraftIncomplete, DraftNotOpen, NotFound
+from sarathi.store.errors import DraftIncomplete, DraftNotOpen, DraftVersionMismatch, NotFound
 from sarathi.store.models import ConfirmUtterance, Draft, DraftStatus
 from sarathi.store.service import Store
 
 Reason = Literal[
     "ok",
     "rejected",  # the farmer said no or corrected the number
+    "stale",  # the Draft was amended after the version being confirmed was shown
     "needs_farmer_yes",  # no usable "haan" yet: ask once, tap is on screen
     "readback_failed",  # the spoken read-back had a wrong number: tap only
     "not_open",
@@ -51,9 +52,11 @@ class GateDecision:
 
     def speak(self, locale: str) -> str:
         """The Hindi sentence for a refusal, for the Tool's `for_model`."""
-        key = {"not_open": "draft_not_open", "incomplete": "draft_incomplete"}.get(
-            self.reason, f"draft_{self.reason}" if self.reason == "not_found" else self.reason
-        )
+        key = {
+            "not_open": "draft_not_open",
+            "incomplete": "draft_incomplete",
+            "stale": "needs_farmer_yes",
+        }.get(self.reason, f"draft_{self.reason}" if self.reason == "not_found" else self.reason)
         return text(key, locale)
 
 
@@ -86,10 +89,15 @@ class ConfirmGate:
         self._lock = asyncio.Lock()
         self._shown: dict[str, int] = {}  # draft_id -> card_version this Session showed
         self._current: str | None = None  # the Draft the farmer is answering
+        # Set when a new version is presented: farmer chunks still arriving belong to the turn
+        # that asked for it, not to an answer. Cleared when the model starts speaking.
+        self._stale_turn = False
 
     # --- transcript of the current farmer turn ---
 
     def add_farmer_chunk(self, chunk: str, final: bool) -> None:
+        if self._stale_turn:
+            return
         sep = " " if self._buf and self._buf_final else ""
         self._buf += sep + chunk
         self._buf_final = final
@@ -98,7 +106,12 @@ class ConfirmGate:
     async def end_of_farmer_turn(self) -> None:
         """The model started answering: classify whatever the farmer said."""
         async with self._lock:
+            self._stale_turn = False
             await self._settle()
+
+    @property
+    def awaiting_readback(self) -> bool:
+        return self._stale_turn
 
     # --- Card presentation ---
 
@@ -126,6 +139,7 @@ class ConfirmGate:
                     now,
                 )
                 self._buf = ""  # older words belong to an older version
+                self._stale_turn = True
             self._shown[draft_id] = draft.card_version
             self._current = draft_id
 
@@ -145,7 +159,8 @@ class ConfirmGate:
         if early is not None:
             return early
         assert draft is not None
-        if self._shown.get(draft_id) != draft.card_version or self._current != draft_id:
+        shown = self._shown.get(draft_id)
+        if shown != draft.card_version or self._current != draft_id:
             return GateDecision("needs_farmer_yes", draft)  # the farmer hasn't seen this version
         if draft.readback_failed_version == draft.card_version:
             return GateDecision("readback_failed", draft)
@@ -155,7 +170,10 @@ class ConfirmGate:
                 await self._wait_for_transcript()
             if self._buf:
                 await self._settle()
-                draft = await self._store.get_draft(self._farmer, draft_id) or draft
+            draft = await self._store.get_draft(self._farmer, draft_id) or draft
+            if draft.card_version != shown:
+                # amended while we waited: the yes was for the version the farmer saw
+                return GateDecision("stale", draft)
         if draft.confirm_utterance and draft.confirm_utterance.decision == Decision.NEGATE:
             return GateDecision("rejected", draft)
         if self._has_yes(draft):
@@ -196,7 +214,10 @@ class ConfirmGate:
                 self._now(),
                 source=via if via == "tap" else "voice",
                 utterance_text=decision.utterance,
+                expected_version=decision.draft.card_version if decision.draft else None,
             )
+        except DraftVersionMismatch:
+            return ConfirmResult(GateDecision("stale", decision.draft))
         except DraftNotOpen:
             return ConfirmResult(GateDecision("not_open", decision.draft))
         except DraftIncomplete:
@@ -244,6 +265,8 @@ class ConfirmGate:
         draft = await self._store.get_draft(self._farmer, self._current)
         if draft is None or draft.status != DraftStatus.OPEN:
             return
+        if draft.card_version != self._shown.get(self._current):
+            return  # words can only answer the version that was shown
         decision = classify(text, self._lex)
         if decision == Decision.UNCLEAR:
             return
