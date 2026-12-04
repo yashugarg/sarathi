@@ -7,13 +7,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from sarathi.admin.auth import require_scheduler
+from sarathi.domain.prices import pinned_points
 from sarathi.integrations.agmarknet import SnapshotSource, load_config
 from sarathi.jobs.backfill import rows_from_csv, run_backfill
 from sarathi.jobs.mandi_ingest import (
     get_backend,
     get_now,
     get_row_source,
-    pinned_points,
     run_ingest,
 )
 from sarathi.main import create_app
@@ -100,7 +100,9 @@ async def test_mixed_varieties_use_only_the_pinned_variety(backend):
     series = await store.get_price_series("wheat", "indore")
     assert series.variety == "Lokwan"
     assert any(p.variety == "Sharbati" for p in series.points)  # stored, unused
-    assert max(p.modal_paise for p in pinned_points(series)) < 300_000  # no Sharbati (₹3,300)
+    assert (
+        max(p.modal_paise for p in pinned_points(series.points, series.variety)) < 300_000
+    )  # no Sharbati (₹3,300)
     assert (await store.get_prices_today("wheat")).by_mandi["indore"].modal == 275_000
 
 
@@ -199,7 +201,7 @@ def client(backend):
 def test_job_endpoints_reject_callers_without_oidc(client):
     _, c = client
     assert c.post("/internal/jobs/mandi-ingest").status_code == 401
-    assert c.post("/internal/jobs/mandi-backfill?days=90").status_code == 401
+    assert c.post("/internal/jobs/mandi-backfill?days=30").status_code == 401
 
 
 def test_job_endpoints_run_for_the_scheduler(client, backend):
@@ -207,5 +209,5 @@ def test_job_endpoints_run_for_the_scheduler(client, backend):
     app.dependency_overrides[require_scheduler] = lambda: None
     r = c.post("/internal/jobs/mandi-ingest")
     assert r.status_code == 200 and r.json()["status"] == "ok"
-    r = c.post("/internal/jobs/mandi-backfill?days=90")
+    r = c.post("/internal/jobs/mandi-backfill?days=30")
     assert r.status_code == 200 and r.json()["rows"] > 0

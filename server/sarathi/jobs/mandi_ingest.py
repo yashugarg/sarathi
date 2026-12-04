@@ -2,7 +2,7 @@
 
 Ingest is per mandi and crop, never per farmer. Re-running with the same rows writes the same
 documents (idempotent). Each series is pinned to one variety; points of other varieties stay in
-`points` but must be read through `pinned_points`, so a trend never mixes varieties.
+`points` but must be read through `domain.prices.pinned_points`, so a trend never mixes varieties.
 """
 
 import math
@@ -14,8 +14,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query
 
 from sarathi.admin.auth import require_scheduler
-from sarathi.domain.prices import PricePoint as DomainPoint
-from sarathi.domain.prices import price_today
+from sarathi.domain.prices import pinned_points, price_today
 from sarathi.integrations.agmarknet import (
     AgmarknetClient,
     MandiConfig,
@@ -34,19 +33,13 @@ IST = timezone(timedelta(hours=5, minutes=30))
 KEEP_DAYS = 120
 PIN_WINDOW_DAYS = 90
 PIN_MIN_RATIO = 0.6
+# One request per commodity per day: long backfills would outlive a Cloud Run request.
+# Use `make mandi-backfill` (the CLI) for 90 days.
+MAX_HTTP_BACKFILL_DAYS = 30
 
 
 def ist_today(now: datetime) -> date:
     return now.astimezone(IST).date()
-
-
-def pinned_points(series: PriceSeries) -> list[DomainPoint]:
-    """The only points trend, change and ranking may use: the pinned variety's, by date."""
-    return [
-        DomainPoint(date=p.date, min_paise=p.min, modal_paise=p.modal, max_paise=p.max)
-        for p in sorted(series.points, key=lambda p: p.date)
-        if p.variety == series.variety
-    ]
 
 
 def choose_variety(points: Iterable[PricePoint], preferred: list[str], today: date) -> str | None:
@@ -124,7 +117,7 @@ async def upsert_prices(
                 mandi_id=mandi.id,
                 variety=variety,
                 points=points,
-                last_date=max((p.date for p in points if p.variety == variety), default=None),
+                last_date=max((q.date for q in pinned_points(points, variety)), default=None),
                 source=source,
                 fetched_at=now,
             )
@@ -132,7 +125,7 @@ async def upsert_prices(
             if variety is None:
                 unpinned.append(f"{crop.id}_{mandi.id}")
                 continue
-            tp = price_today(pinned_points(series), today)
+            tp = price_today(pinned_points(series.points, series.variety), today)
             if tp is None:
                 continue
             if tp.stale:
@@ -230,7 +223,7 @@ async def mandi_backfill(
     backend: Annotated[Backend, Depends(get_backend)],
     source: Annotated[RowSource, Depends(get_row_source)],
     now: Annotated[datetime, Depends(get_now)],
-    days: Annotated[int, Query(ge=1, le=120)] = 90,
+    days: Annotated[int, Query(ge=1, le=MAX_HTTP_BACKFILL_DAYS)] = 30,
 ) -> dict[str, Any]:
     from sarathi.jobs.backfill import run_backfill
 

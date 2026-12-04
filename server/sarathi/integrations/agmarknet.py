@@ -74,6 +74,13 @@ def _rupees_to_paise(v: Any) -> int | None:
         return None
 
 
+def _normalize_keys(row: dict[str, Any]) -> dict[str, Any]:
+    """`Arrival_Date`, `Modal_x0020_Price`, `modal price` -> `arrival_date`, `modal_price`."""
+    return {
+        str(k).strip().lower().replace("_x0020_", "_").replace(" ", "_"): v for k, v in row.items()
+    }
+
+
 def parse_rows(rows: Iterable[dict[str, Any]], cfg: MandiConfig) -> tuple[list[Observation], int]:
     """Map and validate raw rows. Returns (observations, rejected count).
 
@@ -82,9 +89,11 @@ def parse_rows(rows: Iterable[dict[str, Any]], cfg: MandiConfig) -> tuple[list[O
     """
     mandi_by_market = {m.agmarknet_market.lower(): m.id for m in cfg.mandis}
     crop_by_commodity = {c.agmarknet_commodity.lower(): c.id for c in cfg.crops}
+    varieties = {c.id: {v.lower(): v for v in c.varieties} for c in cfg.crops}
     out: dict[tuple[str, str, date, str], Observation] = {}
     rejected = 0
-    for r in rows:
+    for raw in rows:
+        r = _normalize_keys(raw)
         mandi = mandi_by_market.get(str(r.get("market", "")).strip().lower())
         crop = crop_by_commodity.get(str(r.get("commodity", "")).strip().lower())
         if mandi is None or crop is None:
@@ -98,7 +107,13 @@ def parse_rows(rows: Iterable[dict[str, Any]], cfg: MandiConfig) -> tuple[list[O
         hi = _rupees_to_paise(r.get("max_price"))
         mid = _rupees_to_paise(r.get("modal_price"))
         variety = str(r.get("variety", "")).strip()
-        if lo is None or hi is None or mid is None or not variety or not (0 < lo <= mid <= hi):
+        # Config spelling, so "LOKWAN" and "Lokwan" are one variety everywhere downstream.
+        variety = varieties[crop].get(variety.lower(), variety)
+        if lo is None or hi is None or mid is None or not variety:
+            rejected += 1
+            continue
+        # Same rule as domain PricePoint: Agmarknet sometimes reports min 0.
+        if not (0 <= lo <= mid <= hi and mid > 0):
             rejected += 1
             continue
         out[(crop, mandi, day, variety)] = Observation(

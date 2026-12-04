@@ -36,3 +36,41 @@ def test_same_day_duplicates_keep_the_last_row():
 def test_each_variety_is_kept_as_its_own_observation():
     obs, _ = parse_rows(_records(), load_config())
     assert {o.variety for o in obs if o.mandi_id == "indore"} == {"Lokwan", "Sharbati"}
+
+
+def _row(**over):
+    base = {
+        "market": "Indore",
+        "commodity": "Wheat",
+        "variety": "Lokwan",
+        "arrival_date": "03/12/2026",
+        "min_price": "2600",
+        "max_price": "2900",
+        "modal_price": "2750",
+    }
+    return {**base, **over}
+
+
+def test_min_price_zero_is_accepted_but_zero_modal_is_not():
+    obs, rejected = parse_rows([_row(min_price="0")], load_config())
+    assert (obs[0].min_paise, obs[0].modal_paise, rejected) == (0, 275_000, 0)
+    assert parse_rows([_row(modal_price="0")], load_config()) == ([], 1)
+
+
+def test_variety_spelling_is_normalised_to_the_config_spelling():
+    obs, _ = parse_rows([_row(variety="LOKWAN"), _row(variety="mill quality")], load_config())
+    assert {o.variety for o in obs} == {"Lokwan", "Mill Quality"}
+
+
+def test_api_field_keys_in_resource_style_are_normalised():
+    row = {
+        "Market": "Indore",
+        "Commodity": "Wheat",
+        "Variety": "Lokwan",
+        "Arrival_Date": "03/12/2026",
+        "Min_x0020_Price": "2600",
+        "Max_x0020_Price": "2900",
+        "Modal_x0020_Price": "2750",
+    }
+    obs, rejected = parse_rows([row], load_config())
+    assert (len(obs), rejected, obs[0].modal_paise) == (1, 0, 275_000)
