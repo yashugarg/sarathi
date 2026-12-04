@@ -10,3 +10,6 @@
 - "गलत है, हटाओ" पर `hisaab_undo` (`entry_id` = "last")।
 - "X का कितना बाकी है?" पर `get_balance`; जवाब में सिर्फ़ `speak` बोलिए।
 - बिक्री में `crop` (जैसे soybean), `qty` (क्विंटल) और `rate_rupees` दीजिए; कुल रकम और मंडी भाव से फ़र्क़ सर्वर निकालता है।
+- नया मजदूर रखने पर `hisaab_draft_worker` (`terms_kind`: yearly/daily/per_unit; `amount_rupees` साल भर की रकम या रोज़/प्रति-इकाई भाव)।
+- हाज़िरी और तुड़ाई एक ही `hisaab_draft_attendance` में: `present`, `half_day`, `leave`, `piece_work[{name, qty}]`। बाद में कुछ जुड़े तो वही टूल फिर बुलाइए, वही कार्ड बढ़ेगा। कमाई सर्वर निकालता है।
+- "इस महीने/सीज़न में कितना खर्च या मुनाफ़ा?" पर `get_totals` (`scope`, `month` = YYYY-MM, `category`); "क्या क्या दिया?" पर `list_entries`। जवाब में सिर्फ़ `speak` बोलिए।

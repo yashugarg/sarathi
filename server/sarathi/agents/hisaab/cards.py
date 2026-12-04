@@ -47,8 +47,57 @@ def ask(ctx: ToolContext, d: Draft) -> str:
     return text(f"ask_{field}", ctx.locale)
 
 
+def _name(ctx: ToolContext, prefix: str, key: str) -> str:
+    try:
+        return text(f"{prefix}_{key}", ctx.locale)
+    except KeyError:
+        return key  # an id with no localised name still reads as itself
+
+
+def category_name(ctx: ToolContext, category: str) -> str:
+    return _name(ctx, "cat", category)
+
+
+def month_name(ctx: ToolContext, month: int) -> str:
+    return text(f"month_{month}", ctx.locale)
+
+
+def attendance_readback(ctx: ToolContext, d: Draft) -> str:
+    parts = []
+    for ln in d.fields["lines"]:
+        party = ln["party_name"]
+        if ln["kind"] == EntryKind.PIECE_WORK.value:
+            part = text("att_piece", ctx.locale, party=party, qty=ln["qty"], unit=ln["unit"])
+        else:
+            part = text(f"att_{ln['attendance']}", ctx.locale, party=party)
+        if ln["amount_paise"]:
+            amount = speak_amount(ln["amount_paise"], ctx.locale)
+            part = text("att_earn", ctx.locale, line=part, amount=amount)
+        parts.append(part)
+    when = _when(ctx, date.fromisoformat(d.fields["date"]))
+    joined = ", ".join(parts)
+    return text("readback_attendance", ctx.locale, when=when, lines=joined)
+
+
+def worker_readback(ctx: ToolContext, d: Draft) -> str:
+    f = d.fields
+    amount = f.get("amount_paise") or f.get("rate_paise") or 0
+    return text(
+        f"readback_worker_terms_{f['terms_kind']}",
+        ctx.locale,
+        party=f["party_name"],
+        amount=speak_amount(amount, ctx.locale),
+        unit=f.get("unit", ""),
+        when=_when(ctx, date.fromisoformat(f["start_date"])),
+    )
+
+
 def readback(ctx: ToolContext, d: Draft) -> str:
     f = d.fields
+    if f.get("lines"):
+        return attendance_readback(ctx, d)
+    if d.kind == EntryKind.WORKER_TERMS:
+        return worker_readback(ctx, d)
     key = f"readback_{d.kind.value}"
     if d.kind == EntryKind.INPUT_PURCHASE and f.get("credit"):
         key += "_credit"
@@ -77,11 +126,38 @@ def draft_speak(ctx: ToolContext, d: Draft) -> str:
 
 
 def draft_numbers(d: Draft) -> list[int]:
+    if d.fields.get("lines"):
+        return [ln["amount_paise"] for ln in d.fields["lines"] if ln["amount_paise"]]
     return [v for k in ("amount_paise", "rate_paise") if (v := d.fields.get(k)) is not None]
+
+
+def _attendance_line(ln: dict) -> dict:
+    line: dict = {"amount_paise": ln["amount_paise"], "party_name": ln["party_name"]}
+    if ln.get("attendance"):
+        line["attendance"] = ln["attendance"]
+    if ln["kind"] == EntryKind.PIECE_WORK.value:
+        line |= {
+            "qty": float(Decimal(ln["qty"])),
+            "unit": ln["unit"],
+            "rate_paise": ln["rate_paise"],
+        }
+    return line
 
 
 def confirm_card(ctx: ToolContext, d: Draft, replaces: str | None = None) -> Card:
     f = d.fields
+    if f.get("lines"):
+        lines = [_attendance_line(ln) for ln in f["lines"]]
+        total = sum(ln["amount_paise"] for ln in lines)
+        return _confirm(ctx, d, replaces, EntryKind.WORK_DAY, f["date"], total, lines)
+    if d.kind == EntryKind.WORKER_TERMS:
+        amount = f.get("amount_paise") or f.get("rate_paise") or 0
+        line = {"amount_paise": amount, "party_name": f.get("party_name", "")}
+        if f.get("terms_kind") != "yearly" and f.get("rate_paise"):
+            line["rate_paise"] = f["rate_paise"]
+        if f.get("unit"):
+            line["unit"] = f["unit"]
+        return _confirm(ctx, d, replaces, d.kind, f["date"], amount, [line])
     line: dict = {"amount_paise": f.get("amount_paise", 0)}
     for src, dst in (("party_name", "party_name"), ("category", "category"), ("unit", "unit"),
                      ("rate_paise", "rate_paise"), ("crop_name", "crop")):  # fmt: skip
@@ -91,15 +167,28 @@ def confirm_card(ctx: ToolContext, d: Draft, replaces: str | None = None) -> Car
         line["crop"] = f["crop"]
     if f.get("qty") is not None:
         line["qty"] = float(Decimal(str(f["qty"])))
+    day = f.get("date") or ctx.today.isoformat()
+    return _confirm(ctx, d, replaces, d.kind, day, f.get("amount_paise", 0), [line])
+
+
+def _confirm(
+    ctx: ToolContext,
+    d: Draft,
+    replaces: str | None,
+    kind: EntryKind,
+    day: str,
+    total: int,
+    lines: list[dict],
+) -> Card:
     payload = {
         **_base(ctx, draft_speak(ctx, d)),
         "draft_id": d.id,
         "card_version": d.card_version,
-        "kind": d.kind.value,
-        "date": f.get("date") or ctx.today.isoformat(),
-        "total_paise": f.get("amount_paise", 0),
+        "kind": kind.value,
+        "date": day,
+        "total_paise": total,
         "missing": list(d.missing),
-        "lines": [line],
+        "lines": lines,
     }
     return Card("entry_confirm", payload, card_id=confirm_id(d.id), replaces=replaces)
 

@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from sarathi.agents.hisaab import cards
+from sarathi.agents.hisaab import cards, workers
 from sarathi.agents.hisaab.drafts import Applied, DraftInput, apply, to_draft
 from sarathi.agents.hisaab.parties import find_party
 from sarathi.coordinator.registry import ToolContext
@@ -114,6 +114,8 @@ async def hisaab_amend(ctx: ToolContext, args: AmendArgs) -> ToolResult:
     d = await _open_draft(ctx, args.draft_id)
     if d is None:
         return _refusal(ctx, "not_open", "draft_not_open")
+    if d.fields.get("lines") or d.kind == EntryKind.WORKER_TERMS:
+        return _refusal(ctx, "use_draft_tool", "attendance_amend")  # these have their own Tools
     was_clarify = bool(d.fields.get("party_candidates"))
     current = None if "kind" in d.missing else d.kind
     a = await apply(ctx, current, d.fields, args)
@@ -149,6 +151,13 @@ async def confirm_draft(
         return ToolResult(
             {"status": reason, "speak": result.decision.speak(ctx.locale), "numbers": []}
         )
+    draft = await ctx.store.get_draft(ctx.farmer_id, draft_id)
+    if draft and draft.fields.get("lines"):
+        card, for_model = await workers.attendance_saved(ctx, result.entry, draft)
+        return ToolResult(for_model, card)
+    if draft and draft.kind == EntryKind.WORKER_TERMS:
+        card, for_model = workers.worker_saved(ctx, result.entry, draft)
+        return ToolResult(for_model, card)
     return await _saved(ctx, result.entry, draft_id)
 
 
@@ -192,18 +201,22 @@ async def undo_entry(ctx: ToolContext, entry_id: str) -> ToolResult:
         return _refusal(ctx, "not_found", "undo_none")
     if entry.status == EntryStatus.VOIDED:
         return _refusal(ctx, "already_voided", "already_voided")
-    entry = await ctx.store.void_entry(ctx.farmer_id, entry.id, ctx.now)
+    voided = await ctx.store.void_entry_group(ctx.farmer_id, entry.id, ctx.now)
+    if not voided:
+        return _refusal(ctx, "already_voided", "already_voided")
+    total = sum(e.amount_paise for e in voided)  # only what this call removed
+    group_id = entry.id.split("-")[0]  # attendance lines are `<id>-<n>`; the Card is the first's
     party = await ctx.store.get_party(ctx.farmer_id, entry.party_id) if entry.party_id else None
-    speak = text("voided", ctx.locale, amount=speak_amount(entry.amount_paise, ctx.locale))
-    numbers = [entry.amount_paise]
+    speak = text("voided", ctx.locale, amount=speak_amount(total, ctx.locale))
+    numbers = [total]
     payload: dict[str, Any] = {
         "as_of": ctx.now.isoformat(timespec="seconds"),
         "source": "ledger",
-        "entry_id": entry.id,
+        "entry_id": group_id,
         "kind": entry.kind.value,
-        "amount_paise": entry.amount_paise,
+        "amount_paise": total,
     }
-    if party:
+    if party and len(voided) == 1:
         payload["party_name"] = party.name
         if entry.kind in cards.BALANCE_KINDS:
             bal = await ctx.store.get_balance(ctx.farmer_id, party.id)
@@ -211,9 +224,9 @@ async def undo_entry(ctx: ToolContext, entry_id: str) -> ToolResult:
             speak += " " + cards.balance_sentence(ctx, party.name, balance)
             numbers.append(abs(balance))
     payload["speak"] = speak
-    card = Card("entry_voided", payload, f"card-void-{entry.id}", cards.saved_id(entry.id))
+    card = Card("entry_voided", payload, f"card-void-{group_id}", cards.saved_id(group_id))
     return ToolResult(
-        {"status": "voided", "entry_id": entry.id, "speak": speak, "numbers": numbers}, card
+        {"status": "voided", "entry_id": group_id, "speak": speak, "numbers": numbers}, card
     )
 
 
