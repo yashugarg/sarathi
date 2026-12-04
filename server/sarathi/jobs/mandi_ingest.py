@@ -5,6 +5,7 @@ documents (idempotent). Each series is pinned to one variety; points of other va
 `points` but must be read through `domain.prices.pinned_points`, so a trend never mixes varieties.
 """
 
+import logging
 import math
 from collections import defaultdict
 from collections.abc import Iterable
@@ -24,11 +25,13 @@ from sarathi.integrations.agmarknet import (
     load_config,
     parse_rows,
 )
+from sarathi.integrations.fcm import FcmPush, Push
 from sarathi.settings import Settings, get_settings
 from sarathi.store.backend import Backend
 from sarathi.store.models import Crop, Mandi, MandiPriceToday, PricePoint, PriceSeries, PricesToday
 from sarathi.store.service import Store
 
+log = logging.getLogger(__name__)
 IST = timezone(timedelta(hours=5, minutes=30))
 KEEP_DAYS = 120
 PIN_WINDOW_DAYS = 90
@@ -162,7 +165,11 @@ async def record_run(
 
 
 async def run_ingest(
-    backend: Backend, source: RowSource, cfg: MandiConfig, now: datetime
+    backend: Backend,
+    source: RowSource,
+    cfg: MandiConfig,
+    now: datetime,
+    push: Push | None = None,
 ) -> dict[str, Any]:
     """Fetch the latest day per crop and upsert it. A failing commodity is reported, not fatal."""
     today = ist_today(now)
@@ -182,7 +189,18 @@ async def run_ingest(
     errors += [f"no pinned variety: {s}" for s in notes["unpinned"]]
     status = "ok" if observations and not errors else "partial" if observations else "failed"
     run_id = await record_run(backend, "mandi-ingest", now, len(observations), errors, status)
+    if push is not None and observations:
+        await _notify_prices_updated(Store(backend), push)
     return {"run_id": run_id, "status": status, "rows": len(observations), "errors": errors}
+
+
+async def _notify_prices_updated(store: Store, push: Push) -> None:
+    """Widget refresh (data-only). One farmer's push failing must not fail the ingest."""
+    for farmer in await store.list_farmers():
+        try:
+            await push.data(farmer.id, {"type": "prices_updated"})
+        except Exception:  # noqa: BLE001
+            log.exception("prices_updated push failed", extra={"farmer": farmer.id})
 
 
 # --- HTTP: Cloud Scheduler, OIDC (HLD §7, §16) ---
@@ -205,6 +223,10 @@ def get_row_source(settings: Annotated[Settings, Depends(get_settings)]) -> RowS
     return AgmarknetClient(api_key=key)
 
 
+def get_push() -> Push:
+    return FcmPush()
+
+
 def get_now() -> datetime:
     return datetime.now(UTC)
 
@@ -214,8 +236,9 @@ async def mandi_ingest(
     backend: Annotated[Backend, Depends(get_backend)],
     source: Annotated[RowSource, Depends(get_row_source)],
     now: Annotated[datetime, Depends(get_now)],
+    push: Annotated[Push, Depends(get_push)],
 ) -> dict[str, Any]:
-    return await run_ingest(backend, source, load_config(), now)
+    return await run_ingest(backend, source, load_config(), now, push)
 
 
 @router.post("/mandi-backfill")

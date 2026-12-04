@@ -9,10 +9,12 @@ from fastapi.testclient import TestClient
 from sarathi.admin.auth import require_scheduler
 from sarathi.domain.prices import pinned_points
 from sarathi.integrations.agmarknet import SnapshotSource, load_config
+from sarathi.integrations.fcm import FakePush
 from sarathi.jobs.backfill import rows_from_csv, run_backfill
 from sarathi.jobs.mandi_ingest import (
     get_backend,
     get_now,
+    get_push,
     get_row_source,
     run_ingest,
 )
@@ -191,6 +193,7 @@ def client(backend):
     app = create_app()
     app.dependency_overrides[get_backend] = lambda: backend
     app.dependency_overrides[get_now] = lambda: NOW
+    app.dependency_overrides[get_push] = lambda: FakePush()
     app.dependency_overrides[get_row_source] = lambda: FakeSource(
         history(60) + [raw("Indore", "Lokwan", TODAY, 2750)]
     )
@@ -211,3 +214,24 @@ def test_job_endpoints_run_for_the_scheduler(client, backend):
     assert r.status_code == 200 and r.json()["status"] == "ok"
     r = c.post("/internal/jobs/mandi-backfill?days=30")
     assert r.status_code == 200 and r.json()["rows"] > 0
+
+
+async def test_successful_ingest_pushes_prices_updated_to_each_farmer(backend):
+    from sarathi.store.models import Farmer
+
+    store = Store(backend)
+    await store.put_farmer(Farmer(id="f1", name="A"))
+    await store.put_farmer(Farmer(id="f2", name="B"))
+    await preload(backend, history(60))
+    push = FakePush()
+    await run_ingest(backend, FakeSource([raw("Indore", "Lokwan", TODAY, 2750)]), CFG, NOW, push)
+    assert sorted(push.data_messages, key=lambda m: m[0]) == [
+        ("f1", {"type": "prices_updated"}),
+        ("f2", {"type": "prices_updated"}),
+    ]
+
+
+async def test_failed_ingest_sends_no_push(backend):
+    push = FakePush()
+    await run_ingest(backend, FakeSource([]), CFG, NOW, push)
+    assert push.data_messages == []
