@@ -244,3 +244,31 @@ def test_price_point_rejects_inconsistent_prices():
 def test_price_point_allows_min_zero_from_agmarknet():
     p = PricePoint(date=TODAY, min_paise=0, modal_paise=480000, max_paise=500000)
     assert p.min_paise == 0
+
+
+# --- pinned_points ---
+
+
+class _Stored:
+    def __init__(self, d, modal, variety):
+        self.date, self.modal, self.variety = d, modal, variety
+        self.min, self.max = modal - 100, modal + 100
+
+
+def test_pinned_points_use_only_the_pinned_variety_when_two_report_the_same_day():
+    from datetime import date
+
+    from sarathi.domain.prices import pinned_points
+
+    day = date(2026, 12, 3)
+    pts = [_Stored(day, 330_000, "Sharbati"), _Stored(day, 275_000, "Lokwan")]
+    assert [p.modal_paise for p in pinned_points(pts, "Lokwan")] == [275_000]
+    assert [p.modal_paise for p in pinned_points(pts, "LOKWAN")] == [275_000]
+
+
+def test_unpinned_series_has_no_usable_points():
+    from datetime import date
+
+    from sarathi.domain.prices import pinned_points
+
+    assert pinned_points([_Stored(date(2026, 12, 3), 275_000, "Lokwan")], None) == []

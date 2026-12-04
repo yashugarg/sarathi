@@ -4,10 +4,10 @@ Prices are integer paise per quintal. Percentages are rounded to one decimal, ha
 zero, using exact fractions so no float error leaks into a number the farmer hears (H-18).
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, timedelta
 from fractions import Fraction
-from typing import Literal
+from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -190,3 +190,28 @@ def insight_facts(
         runner_up_price=runner_up.price if runner_up else None,
         gap_paise=runner_up.gap_paise if runner_up else None,
     )
+
+
+class StoredPoint(Protocol):
+    """What `pinned_points` reads; the store's PricePoint fits (domain can't import store)."""
+
+    date: date
+    min: int
+    modal: int
+    max: int
+    variety: str | None
+
+
+def pinned_points(points: Iterable[StoredPoint], pinned: str | None) -> list[PricePoint]:
+    """The only points trend, change and ranking may use: the pinned variety's, by date.
+
+    A Price series stores every variety (HLD §11); an unpinned series has no usable points.
+    """
+    if pinned is None:
+        return []
+    want = pinned.casefold()
+    return [
+        PricePoint(date=p.date, min_paise=p.min, modal_paise=p.modal, max_paise=p.max)
+        for p in sorted(points, key=lambda p: p.date)
+        if p.variety is not None and p.variety.casefold() == want
+    ]

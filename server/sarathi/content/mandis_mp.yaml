@@ -1,0 +1,41 @@
+# Mandi ingest config (HLD §11, PRD M-7). Agmarknet market/commodity/variety names must match the
+# data.gov.in rows exactly; verify against real responses when the key is available (ticket 11).
+state: Madhya Pradesh
+
+mandis:
+  - id: indore
+    names: { hi: इंदौर, en: Indore }
+    district: Indore
+    agmarknet_market: Indore
+  - id: dewas
+    names: { hi: देवास, en: Dewas }
+    district: Dewas
+    agmarknet_market: Dewas
+  - id: ujjain
+    names: { hi: उज्जैन, en: Ujjain }
+    district: Ujjain
+    agmarknet_market: Ujjain
+  - id: sanwer
+    names: { hi: सांवेर, en: Sanwer }
+    district: Indore
+    agmarknet_market: Sanwer
+  - id: mhow
+    names: { hi: महू, en: Mhow }
+    district: Indore
+    agmarknet_market: Mhow
+
+# varieties: preferred order; a series is pinned to the first one reported on >= 60% of the last
+# 90 days. Other varieties are stored but never used, and never substituted silently.
+crops:
+  - id: soybean
+    names: { hi: सोयाबीन, en: Soybean }
+    agmarknet_commodity: Soyabean
+    varieties: [Yellow, Soyabean, Other]
+  - id: wheat
+    names: { hi: गेहूँ, en: Wheat }
+    agmarknet_commodity: Wheat
+    varieties: [Lokwan, Mill Quality, Other]
+  - id: chana
+    names: { hi: चना, en: Chana }
+    agmarknet_commodity: Bengal Gram(Gram)(Whole)
+    varieties: [Desi, Other]

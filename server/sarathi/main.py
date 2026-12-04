@@ -8,6 +8,7 @@ from sarathi.integrations.firebase_auth import FirebaseTokenVerifier
 from sarathi.integrations.storage import CloudAudioStore
 from sarathi.integrations.tts import CloudTts
 from sarathi.jobs.briefing import BriefingDeps, build_briefing_router
+from sarathi.jobs.mandi_ingest import router as mandi_jobs_router
 from sarathi.logging import configure_logging
 from sarathi.settings import get_settings
 from sarathi.store.memory import memory_store
@@ -18,6 +19,7 @@ def create_app(live: LiveDeps | None = None, briefing: BriefingDeps | None = Non
     settings = get_settings()
     app = FastAPI(title="sarathi-api")
     app.include_router(admin_router)
+    app.include_router(mandi_jobs_router)
 
     # Not /healthz: Cloud Run reserves paths ending in "z".
     @app.get("/health")

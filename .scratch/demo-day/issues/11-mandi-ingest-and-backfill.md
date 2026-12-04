@@ -12,15 +12,22 @@ First, settle where 90 days of history comes from (HLD §11; Part A7). If there'
 
 **Blocked by:** 06, 07a. The real-project backfill criterion needs GCP credentials and the data.gov.in key (Yashu).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 **Owns:** `server/sarathi/integrations/agmarknet.py`, `server/sarathi/jobs/mandi_ingest.py`, `server/sarathi/jobs/backfill.py`, `server/sarathi/content/mandis_mp.yaml`, `seed/mandi_snapshot/`
 
 **Refs:** PRD M-1, M-6, M-7, M-8; HLD §11
 
-- [ ] Unit tests on recorded API responses (fixtures), with no network: mapping, validation and dedupe by date
-- [ ] Integration test (emulator): running ingest twice gives the same documents
+- [x] Unit tests on recorded API responses (fixtures), with no network: mapping, validation and dedupe by date
+- [x] Integration test (emulator): running ingest twice gives the same documents
 - [ ] Backfill has loaded ≥ 60 of the last 90 days for 5 Mandis × 3 crops in the real project; gaps are listed in Comments
-- [ ] A mixed-variety fixture (Lokwan + Sharbati on the same day) → the series uses only the pinned variety; the missing pinned variety → Stale price, not a substitute
-- [ ] Snapshot mode passes the same tool-level tests as live mode
+- [x] A mixed-variety fixture (Lokwan + Sharbati on the same day) → the series uses only the pinned variety; the missing pinned variety → Stale price, not a substitute
+- [x] Snapshot mode passes the same tool-level tests as live mode
 - [ ] Comments record the history source and how fresh the data is (same day or next day)
+
+## Comments
+
+Built: Agmarknet client + SnapshotSource (`integrations/agmarknet.py`), ingest + OIDC job routes (`jobs/mandi_ingest.py`), backfill via API or CSV import (`jobs/backfill.py`), CLI `jobs/mandi_cli.py`, `content/mandis_mp.yaml`, `make mandi-snapshot-load | mandi-backfill | mandi-snapshot-refresh`. Series keep all varieties in `points`; consumers must read through `pinned_points(series)`.
+Open (human): run `make mandi-backfill` with GCP creds and `DATAGOV_API_KEY` in `server/.env.local`; verify the resource id, market/commodity/variety names and whether the API serves history (else `mandi_cli backfill --csv export.csv`); list gaps here; then `make mandi-snapshot-refresh`. `seed/mandi_snapshot/rows.json` is a SYNTHETIC placeholder (ends 3 Dec) until then. The emulator integration test passes against the Firestore emulator. `DATAGOV_API_KEY` and `MANDI_SOURCE` already exist in settings.py; Yashu must add the tfvars/Secret Manager entries (infra untouched). History source and data freshness are unconfirmed.
+Widget push: `run_ingest` calls `FcmPush.data(farmer_id, {"type": "prices_updated"})` for every farmer after an ingest that stored rows (ticket 16 landed).
+Review fixes: `pinned_points(points, variety)` now lives in `domain/prices.py`; variety spelling is normalised to the config spelling in `parse_rows`; API field keys are normalised (`Modal_x0020_Price`); min 0 accepted. HTTP `mandi-backfill` is capped at `days<=30` (default 30); use `make mandi-backfill` (CLI, 90 days) for the long run.

@@ -26,10 +26,19 @@ emulators: ## Start Auth, Firestore and Storage emulators
 deploy: ## Build server/ and deploy it to Cloud Run (infra/deploy.sh)
 	infra/deploy.sh
 
+mandi-snapshot-load: ## Load seed/mandi_snapshot into Firestore (demo fallback)
+	cd $(SERVER) && uv run python -m sarathi.jobs.mandi_cli load-snapshot
+
+mandi-backfill: ## Backfill 90 days of real mandi prices (needs GCP creds + DATAGOV_API_KEY)
+	cd $(SERVER) && uv run python -m sarathi.jobs.mandi_cli backfill --days 90
+
+mandi-snapshot-refresh: ## Freeze stored prices into seed/mandi_snapshot
+	cd $(SERVER) && uv run python -m sarathi.jobs.mandi_cli refresh-snapshot
+
 evals: ## Run evals (stub)
 	@echo "not implemented yet"; exit 1
 
 reset-demo: ## Reset demo farmer data (stub)
 	@echo "not implemented yet"; exit 1
 
-.PHONY: test-rules help dev test test-int lint emulators deploy evals reset-demo
+.PHONY: mandi-snapshot-load mandi-backfill mandi-snapshot-refresh test-rules help dev test test-int lint emulators deploy evals reset-demo
