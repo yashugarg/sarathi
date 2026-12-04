@@ -74,7 +74,7 @@ async def test_undo_last_voids_and_restores_the_previous_balance(env):
     assert await env.balance("ramu") == 240000
     assert "₹2,400" in undone.for_model["speak"]
     again = await env.call("hisaab_undo", {"entry_id": "last"})
-    assert again.for_model["status"] == "not_found"
+    assert again.for_model["status"] == "already_voided"
 
 
 async def test_tap_undo_does_the_same(env):
@@ -160,3 +160,38 @@ async def test_find_party_is_a_read_tool_that_returns_the_match(env):
     assert r.for_model["status"] == "none"
     r = await env.call("find_party", {"name": "रामू जी"})
     assert (r.for_model["status"], r.for_model["party_id"]) == ("found", "ramu")
+
+
+async def test_undo_last_twice_voids_only_the_newest_entry(env):
+    await draft_and_tap_confirm(env, kind="labour_advance", party="रामू", amount_rupees=300)
+    await draft_and_tap_confirm(env, kind="labour_advance", party="रामू", amount_rupees=400)
+    first = await env.call("hisaab_undo", {"entry_id": "last"})
+    second = await env.call("hisaab_undo", {"entry_id": "last"})
+    assert first.card.payload["amount_paise"] == 40000
+    assert second.for_model["status"] == "already_voided"
+    active = [e for e in await env.store.list_entries(FARMER) if e.status == "active"]
+    assert [e.amount_paise for e in active] == [30000]
+    assert await env.balance("ramu") == 210000  # ₹2,400 - ₹300
+
+
+async def test_amending_a_sales_amount_rederives_rate_and_modal_difference(env):
+    r = await env.call(
+        "hisaab_draft", {"kind": "sale", "crop": "soybean", "qty": 10, "amount_rupees": 48500}
+    )
+    assert r.card.payload["lines"][0]["rate_paise"] == 485000  # ₹4,850
+    r = await env.call("hisaab_amend", {"amount_rupees": 47000})
+    assert r.card.payload["lines"][0]["rate_paise"] == 470000  # ₹4,700
+    p = r.card.payload
+    await env.tap("entry_confirm", "confirm", p, card_version=p["card_version"])
+    (entry,) = await env.store.list_entries(FARMER)
+    assert (entry.amount_paise, entry.rate_paise, entry.vs_modal_paise) == (4700000, 470000, -10000)
+
+
+async def test_amend_without_an_id_targets_the_draft_on_screen_not_another_open_one(env):
+    first = await env.call(
+        "hisaab_draft", {"kind": "labour_advance", "party": "रामू", "amount_rupees": 100}
+    )
+    await env.call("hisaab_draft", {"kind": "labour_advance", "party": "रामू", "amount_rupees": 200})
+    await env.gate.present(first.for_model["draft_id"])  # the app is now showing the first Card
+    r = await env.call("hisaab_amend", {"amount_rupees": 150})
+    assert r.for_model["draft_id"] == first.for_model["draft_id"]

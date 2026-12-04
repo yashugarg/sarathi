@@ -1,5 +1,7 @@
 """HLD 15.1 end to end: gateway WebSocket, coordinator and Hisaab, scripted by FakeVoiceProvider."""
 
+from datetime import datetime, timedelta
+
 import pytest
 from starlette.testclient import TestClient
 
@@ -83,9 +85,9 @@ async def test_draft_clarify_amend_amend_400_confirm_makes_one_entry_of_400(env)
     assert [c["card_type"] for c in cards] == ["entry_confirm"] * 3 + ["entry_saved"]
     assert cards[1]["replaces"] == cards[0]["card_id"] == cards[2]["replaces"]
     saved = cards[3]["payload"]
-    assert (saved["amount_paise"], saved["balance_paise"], saved["undo_until"]) == (
-        40000, 200000, saved["undo_until"],
-    )  # fmt: skip
+    assert (saved["amount_paise"], saved["balance_paise"]) == (40000, 200000)
+    window = datetime.fromisoformat(saved["undo_until"]) - datetime.fromisoformat(saved["as_of"])
+    assert window == timedelta(seconds=10)  # H-3
 
     entries = await env.store.list_entries(FARMER)
     assert [e.amount_paise for e in entries] == [40000]  # one Entry, of ₹400

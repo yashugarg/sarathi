@@ -104,7 +104,12 @@ async def apply(
     f["date"] = (inp.date or date.fromisoformat(f.get("date") or ctx.today.isoformat())).isoformat()
 
     if kind == EntryKind.SALE:
-        await _sale_fields(ctx, f, explicit_amount=inp.amount_rupees is not None)
+        await _sale_fields(
+            ctx,
+            f,
+            explicit_amount=inp.amount_rupees is not None,
+            explicit_rate=inp.rate_rupees is not None,
+        )
 
     def check() -> Any:
         d = date.fromisoformat(f["date"]) if f.get("date") else None
@@ -129,12 +134,28 @@ async def apply(
     )
 
 
-async def _sale_fields(ctx: ToolContext, f: dict, *, explicit_amount: bool) -> None:
+async def _sale_fields(
+    ctx: ToolContext, f: dict, *, explicit_amount: bool, explicit_rate: bool
+) -> None:
+    """Keep amount = qty x rate. Whichever was not said is derived, and re-derived on each amend."""
     f.setdefault("unit", "quintal")
     qty = Decimal(f["qty"]) if f.get("qty") else None
-    if qty and f.get("rate_paise") and not explicit_amount:
+    if explicit_amount and explicit_rate:
+        f.pop("derived", None)
+    elif explicit_amount:
+        f["derived"] = "rate"
+    elif explicit_rate:
+        f["derived"] = "amount"
+    derived = f.get("derived")
+    if qty and derived == "rate" and f.get("amount_paise"):
+        f["rate_paise"] = int((Decimal(f["amount_paise"]) / qty).to_integral_value(ROUND_HALF_UP))
+    elif qty and derived == "amount" and f.get("rate_paise"):
         f["amount_paise"] = int((qty * f["rate_paise"]).to_integral_value(ROUND_HALF_UP))
-    elif qty and f.get("amount_paise") and not f.get("rate_paise"):
+    elif qty and not derived and f.get("rate_paise") and not f.get("amount_paise"):
+        f["derived"] = "amount"
+        f["amount_paise"] = int((qty * f["rate_paise"]).to_integral_value(ROUND_HALF_UP))
+    elif qty and not derived and f.get("amount_paise") and not f.get("rate_paise"):
+        f["derived"] = "rate"
         f["rate_paise"] = int((Decimal(f["amount_paise"]) / qty).to_integral_value(ROUND_HALF_UP))
     f.pop("vs_modal_paise", None)
     modal = await modal_price(ctx, f.get("crop"), f.get("mandi_id"), date.fromisoformat(f["date"]))
