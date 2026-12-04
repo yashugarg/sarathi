@@ -13,7 +13,7 @@ from sarathi.jobs.briefing import BriefingDeps, build_briefing_router
 from sarathi.jobs.mandi_ingest import router as mandi_jobs_router
 from sarathi.logging import configure_logging
 from sarathi.settings import get_settings
-from sarathi.store.firestore import firestore_store
+from sarathi.store.firestore import lazy_firestore_store
 from sarathi.store.memory import memory_store
 from sarathi.voice.adk_live import GeminiLiveProvider
 
@@ -35,7 +35,7 @@ def create_app(live: LiveDeps | None = None, briefing: BriefingDeps | None = Non
     store = (
         memory_store()
         if settings.store_backend == "memory"
-        else firestore_store(firestore.AsyncClient(project=settings.gcp_project))
+        else lazy_firestore_store(lambda: firestore.AsyncClient(project=settings.gcp_project))
     )
     coordinator = Coordinator(store)
     # VOICE_PROVIDER=none: sessions get a recoverable error

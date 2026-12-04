@@ -35,9 +35,13 @@ class FakeLive:
     def __init__(self, script: list[Any]):
         self.script = list(script)
         self.sent: list[tuple[str, dict[str, Any]]] = []
+        self.dead = False  # sends raise, like a closed websocket
+        self.gate: asyncio.Event | None = None  # hold the script until set
 
     async def receive(self):
         while self.script:
+            if self.gate is not None:
+                await self.gate.wait()
             item = self.script.pop(0)
             if isinstance(item, Exception):
                 raise item
@@ -48,9 +52,13 @@ class FakeLive:
         await asyncio.Event().wait()
 
     async def send_realtime_input(self, **kw: Any) -> None:
+        if self.dead:
+            raise ConnectionError("socket closed")
         self.sent.append(("realtime", kw))
 
     async def send_tool_response(self, **kw: Any) -> None:
+        if self.dead:
+            raise ConnectionError("socket closed")
         self.sent.append(("tool", kw))
 
 
@@ -217,6 +225,85 @@ async def test_go_away_reconnects_with_resumption_handle():
     await session.close()
 
 
+async def test_send_on_dead_socket_reconnects_and_session_continues():
+    first, second = FakeLive([]), FakeLive([content(turn_complete=True)])
+    client = FakeClient([first, second])
+    session = await provider(client).open(CONFIG)
+    first.dead = True
+    await session.send_audio(b"\x00" * 4)  # frame dropped, no exception
+    await session.send_text("hello")  # waits for the reconnect, retries once
+    assert len(client.connects) == 2
+    assert second.sent == [("realtime", {"text": "hello"})]
+    await session.send_audio(b"\x01" * 4)  # audio flows again
+    assert second.sent[-1][1]["audio"].data == b"\x01" * 4
+    assert await take(session, 1) == [TurnComplete()]
+    await session.close()
+
+
+async def test_go_away_mid_reply_waits_for_turn_boundary():
+    audio = types.Content(parts=[types.Part(inline_data=types.Blob(data=b"a"))])
+    first = FakeLive(
+        [
+            content(model_turn=audio),
+            msg(go_away=types.LiveServerGoAway(time_left="5s")),
+            content(model_turn=audio),
+            content(turn_complete=True),
+        ]
+    )
+    client = FakeClient([first, FakeLive([])])
+    session = await provider(client).open(CONFIG)
+    assert await take(session, 3) == [AudioOut(b"a"), AudioOut(b"a"), TurnComplete()]
+    for _ in range(50):
+        if len(client.connects) == 2:
+            break
+        await asyncio.sleep(0.01)
+    assert len(client.connects) == 2  # recycled only after the reply finished
+    await session.close()
+
+
+async def test_tool_result_after_reconnect_goes_as_text_not_stale_response():
+    call = msg(
+        tool_call=types.LiveServerToolCall(
+            function_calls=[types.FunctionCall(id="c1", name="draft_entry", args={})]
+        )
+    )
+    first = FakeLive([call, msg(go_away=types.LiveServerGoAway(time_left="5s"))])
+    second = FakeLive([])
+    client = FakeClient([first, second])
+    session = await provider(client).open(CONFIG)
+    (ev,) = await take(session, 1)
+    assert isinstance(ev, ToolCall)
+    for _ in range(50):
+        if len(client.connects) == 2:
+            break
+        await asyncio.sleep(0.01)
+    await session.send_tool_result("c1", "draft_entry", {"speak": "ड्राफ्ट बन गया"})
+    kinds = [k for k, _ in second.sent]
+    assert kinds == ["realtime"]  # no tool response with an unknown call id
+    text = second.sent[0][1]["text"]
+    assert "draft_entry" in text and "ड्राफ्ट बन गया" in text
+    await session.close()
+
+
+async def test_cancelled_tool_call_result_is_dropped():
+    first = FakeLive(
+        [
+            msg(
+                tool_call=types.LiveServerToolCall(
+                    function_calls=[types.FunctionCall(id="c1", name="t", args={})]
+                )
+            ),
+            msg(tool_call_cancellation=types.LiveServerToolCallCancellation(ids=["c1"])),
+        ]
+    )
+    session = await provider(FakeClient([first])).open(CONFIG)
+    await take(session, 1)
+    await asyncio.sleep(0.02)
+    await session.send_tool_result("c1", "t", {"speak": "x"})
+    assert first.sent == []
+    await session.close()
+
+
 async def test_dropped_socket_resumes_then_gives_up_loudly():
     first = FakeLive([ConnectionError("boom")])
     client = FakeClient([first, OSError("a"), OSError("b"), OSError("c")])
@@ -237,7 +324,7 @@ async def test_close_ends_events_and_is_idempotent():
     assert await take(session, 1) == []
 
 
-def test_only_voice_imports_genai_or_adk():
+def test_only_voice_and_integrations_import_genai_or_adk():
     root = pathlib.Path(__file__).parents[3] / "sarathi"
     pat = re.compile(
         r"^\s*(from|import)\s+google\.(genai|adk)|^\s*from\s+google\s+import\s+genai", re.M
@@ -245,7 +332,8 @@ def test_only_voice_imports_genai_or_adk():
     offenders = [
         str(p.relative_to(root))
         for p in root.rglob("*.py")
-        if "voice" not in p.relative_to(root).parts and pat.search(p.read_text())
+        if p.relative_to(root).parts[0] not in ("voice", "integrations")
+        and pat.search(p.read_text())
     ]
     assert offenders == []
 
@@ -257,13 +345,22 @@ async def test_live_hindi_round_trip_calls_get_time():
 
     p = GeminiLiveProvider.from_settings(Settings())
     session = await p.open(CONFIG)
+    called, audio, captions = [], 0, []
     try:
         await session.send_text("नमस्ते! अभी समय क्या हुआ है? get_time टूल से देखो।")
         async with asyncio.timeout(30):
             async for ev in session.events():
                 if isinstance(ev, ToolCall):
+                    called.append(ev.name)
                     await session.send_tool_result(ev.call_id, ev.name, {"speak": "तीन बजे हैं"})
-                if isinstance(ev, TurnComplete):
+                elif isinstance(ev, AudioOut):
+                    audio += len(ev.pcm)
+                elif isinstance(ev, Caption) and ev.role == "sarathi":
+                    captions.append(ev.text)
+                elif isinstance(ev, TurnComplete) and called:
                     break
     finally:
         await session.close()
+    assert called == ["get_time"]
+    assert audio > 0
+    assert "".join(captions).strip()

@@ -8,6 +8,7 @@ session-resumption handle and stay inside `events()` (HLD §7.2 step 5).
 """
 
 import asyncio
+import json
 import logging
 import uuid
 from collections.abc import AsyncIterator, Callable
@@ -137,6 +138,12 @@ class GeminiLiveSession:
         self._queue: asyncio.Queue[Any] = asyncio.Queue()
         self._open_caption = {"farmer": False, "sarathi": False}
         self._task: asyncio.Task | None = None
+        self._dropped = asyncio.Event()  # a send hit a dead socket: reconnect now
+        self._go_away = False
+        self._speaking = False  # model audio since the last turn boundary
+        self._epoch = 0  # bumps per connection; tool calls belong to one epoch
+        self._pending: dict[str, tuple[int, str]] = {}  # call_id -> (epoch, name)
+        self._cancelled: set[str] = set()
 
     async def start(self) -> None:
         await self._connect()
@@ -145,27 +152,67 @@ class GeminiLiveSession:
     # --- VoiceSession ---
 
     async def send_audio(self, pcm: bytes) -> None:
-        live = await self._wait_live()
-        await live.send_realtime_input(audio=types.Blob(data=pcm, mime_type=INPUT_MIME))
+        # Frames arrive every 40 ms: during a reconnect they are dropped, not queued.
+        if not self._ready.is_set():
+            return
+        await self._send(
+            lambda live: live.send_realtime_input(audio=types.Blob(data=pcm, mime_type=INPUT_MIME)),
+            droppable=True,
+        )
 
     async def send_activity(self, start: bool) -> None:
         if not self._hold_to_talk:
             return  # automatic VAD decides turns
-        live = await self._wait_live()
         if start:
-            await live.send_realtime_input(activity_start=types.ActivityStart())
+            await self._send(
+                lambda live: live.send_realtime_input(activity_start=types.ActivityStart())
+            )
         else:
-            await live.send_realtime_input(activity_end=types.ActivityEnd())
+            await self._send(
+                lambda live: live.send_realtime_input(activity_end=types.ActivityEnd())
+            )
 
     async def send_text(self, text: str) -> None:
-        live = await self._wait_live()
-        await live.send_realtime_input(text=text)
+        await self._send(lambda live: live.send_realtime_input(text=text))
 
     async def send_tool_result(self, call_id: str, name: str, result: dict[str, Any]) -> None:
-        live = await self._wait_live()
-        await live.send_tool_response(
-            function_responses=[types.FunctionResponse(id=call_id, name=name, response=result)]
+        if call_id in self._cancelled:
+            self._cancelled.discard(call_id)
+            return  # the model withdrew the call (barge-in); nothing is waiting for it
+        epoch = self._pending.pop(call_id, (None, name))[0]
+        if epoch != self._epoch:
+            # The connection was recycled since the call: the resumed session does not know this
+            # call_id, so tell the model what happened as a text turn instead.
+            body = json.dumps(result, ensure_ascii=False)
+            await self.send_text(f"[context update] tool {name} finished: {body}")
+            return
+        await self._send(
+            lambda live: live.send_tool_response(
+                function_responses=[types.FunctionResponse(id=call_id, name=name, response=result)]
+            )
         )
+
+    async def _send(self, fn: Callable[[Any], Any], *, droppable: bool = False) -> None:
+        """Run `fn` on the live socket; on a dead socket trigger a reconnect and retry once."""
+        for attempt in (1, 2):
+            if droppable and not self._ready.is_set():
+                return
+            live = await self._wait_live()
+            try:
+                await fn(live)
+                return
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                if self._closing:
+                    raise
+                log.warning("live send failed; reconnecting", exc_info=True)
+                self._ready.clear()
+                self._dropped.set()
+                if droppable or attempt == 2:
+                    if droppable:
+                        return
+                    raise
 
     async def events(self) -> AsyncIterator[VoiceEvent]:
         while True:
@@ -223,6 +270,8 @@ class GeminiLiveSession:
 
     async def _reconnect(self) -> None:
         await self._disconnect()
+        self._dropped.clear()  # after the disconnect: a send failure during it is the same drop
+        self._epoch += 1
         for attempt, delay in enumerate(self._backoff[:MAX_RECONNECTS], start=1):
             await asyncio.sleep(delay)
             try:
@@ -238,14 +287,23 @@ class GeminiLiveSession:
     async def _run(self) -> None:
         try:
             while not self._closing:
+                self._go_away = False
+                recv = asyncio.create_task(self._receive(self._live))
+                kick = asyncio.create_task(self._dropped.wait())
                 try:
-                    await self._receive(self._live)
+                    await asyncio.wait({recv, kick}, return_when=asyncio.FIRST_COMPLETED)
+                    if recv.done():
+                        recv.result()
                 except asyncio.CancelledError:
                     raise
                 except Exception:
                     if self._closing:
                         break
                     log.warning("live connection dropped", exc_info=True)
+                finally:
+                    for t in (recv, kick):
+                        t.cancel()
+                    await asyncio.gather(recv, kick, return_exceptions=True)
                 if self._closing:
                     break
                 await self._reconnect()  # GoAway or a dropped socket: resume with the handle
@@ -263,8 +321,12 @@ class GeminiLiveSession:
             async for msg in live.receive():
                 seen = True
                 if msg.go_away is not None:
-                    return
+                    self._go_away = True
+                    if not self._speaking:
+                        return
                 self._handle_message(msg)
+                if self._go_away and not self._speaking:
+                    return  # reply finished: recycle at the turn boundary, speech not cut off
             if not seen:
                 raise ConnectionError("live stream ended")
 
@@ -287,7 +349,13 @@ class GeminiLiveSession:
             self._handle = update.new_handle
         if msg.tool_call is not None:
             for fc in msg.tool_call.function_calls or []:
-                self._emit(ToolCall(fc.id or uuid.uuid4().hex, fc.name or "", dict(fc.args or {})))
+                call_id = fc.id or uuid.uuid4().hex
+                self._pending[call_id] = (self._epoch, fc.name or "")
+                self._emit(ToolCall(call_id, fc.name or "", dict(fc.args or {})))
+        if msg.tool_call_cancellation is not None:
+            for call_id in msg.tool_call_cancellation.ids or []:
+                if self._pending.pop(call_id, None) is not None:
+                    self._cancelled.add(call_id)
         sc = msg.server_content
         if sc is None:
             return
@@ -298,11 +366,14 @@ class GeminiLiveSession:
             for part in sc.model_turn.parts or []:
                 if part.inline_data is not None and part.inline_data.data:
                     self._close_captions("farmer")
+                    self._speaking = True
                     self._emit(AudioOut(part.inline_data.data))
         if sc.output_transcription is not None:
             t = sc.output_transcription
             self._close_captions("farmer")
             self._caption("sarathi", t.text, bool(t.finished))
+        if sc.interrupted or sc.turn_complete:
+            self._speaking = False
         if sc.interrupted:
             self._close_captions("farmer", "sarathi")
             self._emit(Interrupted())
