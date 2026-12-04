@@ -58,7 +58,7 @@ def _is_url(value) -> bool:
 
 
 def test_kb_has_enough_problems() -> None:
-    assert 12 <= len(FILES) <= 20
+    assert len(FILES) >= 12  # no upper bound: uncovered Problems get added later
     crops = {p.parent.name for p in FILES}
     assert crops == CROPS
 

@@ -62,3 +62,5 @@ This is research and content work, not code. Use the `research` skill. Cite prim
 - **Symptoms, look-alikes and Hindi aliases** are standard descriptions and farmer terms, not copied from a single cited page. Confirm local usage of the Hindi names.
 - **IISR Indore FAQ** (`iisrindore.icar.gov.in`) did not resolve from the research machine, so it was cited from a search snippet only.
 - Not researched: Bihar hairy caterpillar (the DPPQS advisory PDF is a scan), blue beetle, Rhizoctonia aerial blight, bacterial pustule, collar rot, powdery mildew and Karnal bunt. Add if the pilot area needs them.
+- Outside the owned paths: `server/tests/unit/test_crop_kb_schema.py` (the schema-test AC needs it) and `pyyaml` in `server/pyproject.toml`/`uv.lock`.
+- For ticket 15: `symptoms`, `timing` and `ppe` are English only. They are fine as model context, but must not be shown on a `hi` Card as-is (NF-24); add `hi` text or render from `names.hi` plus localised labels.
