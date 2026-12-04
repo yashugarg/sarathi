@@ -153,6 +153,24 @@ class TestRankMandis:
     def test_empty(self):
         assert rank_mandis({}) == []
 
+    def test_stale_higher_price_ranks_after_fresh_and_has_no_gap(self):
+        # M-6: Dewas's 1 Dec price is higher, but Indore reported today (4 Dec).
+        today = date(2026, 12, 4)
+        ranked = rank_mandis(
+            {
+                "dewas": price_today([pt("2026-11-28", 4800), pt("2026-12-01", 5000)], today),
+                "ujjain": price_today([pt("2026-11-30", 5100)], today),
+                "indore": price_today([pt("2026-11-28", 4700), pt("2026-12-04", 4800)], today),
+                "sanwer": price_today([pt("2026-12-04", 4750)], today),
+            }
+        )
+        assert [(r.mandi_id, r.gap_paise) for r in ranked] == [
+            ("indore", 0),
+            ("sanwer", 5000),
+            ("dewas", None),
+            ("ujjain", None),
+        ]
+
 
 class TestCheckSale:
     def test_above_modal(self):
@@ -196,6 +214,19 @@ class TestInsightFacts:
         assert insight_facts({}, TODAY, 7) is None
         assert insight_facts({"indore": []}, TODAY, 7) is None
 
+    def test_staler_mandi_is_not_the_runner_up(self):
+        today = date(2026, 12, 4)
+        facts = insight_facts(
+            {
+                "indore": [pt("2026-11-28", 4700), pt("2026-12-04", 4800)],
+                "dewas": [pt("2026-11-28", 4800), pt("2026-12-01", 5000)],
+            },
+            today,
+            7,
+        )
+        assert facts.best_mandi_id == "indore" and facts.best_price.date == today
+        assert facts.runner_up_mandi_id is None and facts.gap_paise is None
+
     def test_mandi_without_data_is_ignored(self):
         facts = insight_facts(
             {"dewas": [], "indore": [pt("2026-11-26", 4575), pt("2026-12-03", 4850)]}, TODAY, 7
@@ -206,3 +237,10 @@ class TestInsightFacts:
 def test_price_point_rejects_inconsistent_prices():
     with pytest.raises(ValueError):
         PricePoint(date=TODAY, min_paise=500, modal_paise=400, max_paise=600)
+    with pytest.raises(ValueError):
+        PricePoint(date=TODAY, min_paise=0, modal_paise=0, max_paise=0)
+
+
+def test_price_point_allows_min_zero_from_agmarknet():
+    p = PricePoint(date=TODAY, min_paise=0, modal_paise=480000, max_paise=500000)
+    assert p.min_paise == 0

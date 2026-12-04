@@ -34,3 +34,5 @@ Decisions for a human to check:
 - `briefing.load_templates` reads the packaged YAML via importlib.resources, so `domain/` depends on PyYAML (added to pyproject). Callers pass names already localised (crop, mandi, party, plot); the briefing reads at most 2 dues and 2 follow-ups.
 - Ranking mixes dates if mandis last reported on different days; the briefing headlines the best price with its own date.
 - Hindi phrasing (e.g. "रामू को ₹2,400 देना बाक़ी है", "कल का भाव: ...") is mine and needs a native-speaker pass.
+
+Review fixes (PR #1): only mandis at the latest reported date are ranked and compared (M-6), staler ones follow with `gap_paise=None`; templates are loaded by `sarathi.i18n.load_templates` and passed into the renderers, and `yaml` is now forbidden in `domain/`. `PricePoint` allows `min_paise == 0`.

@@ -30,8 +30,9 @@ class PricePoint(_Frozen):
 
     @model_validator(mode="after")
     def _ordered(self) -> "PricePoint":
-        if not 0 < self.min_paise <= self.modal_paise <= self.max_paise:
-            raise ValueError("expected 0 < min <= modal <= max")
+        # Agmarknet rows sometimes carry min 0; modal must be positive (it is a % base).
+        if not (0 <= self.min_paise <= self.modal_paise <= self.max_paise and self.modal_paise > 0):
+            raise ValueError("expected 0 <= min <= modal <= max and modal > 0")
         return self
 
 
@@ -61,7 +62,9 @@ class Trend(_Frozen):
 class RankedMandi(_Frozen):
     mandi_id: str
     price: TodayPrice
-    gap_paise: int  # best modal minus this modal
+    # Best modal minus this modal. None when this mandi's latest price is older than the best's:
+    # prices from different days are never compared (M-6).
+    gap_paise: int | None
 
 
 class SaleCheck(_Frozen):
@@ -134,13 +137,25 @@ def trend(series: Sequence[PricePoint], today: date, days: TrendDays) -> Trend |
 
 
 def rank_mandis(prices: Mapping[str, TodayPrice | None]) -> list[RankedMandi]:
-    """Best modal first. Ties keep the caller's order (the farmer's own mandi order)."""
+    """Only mandis at the latest reported date are ranked against each other (M-6).
+
+    Those come first, best modal first, with a gap from the best. Mandis whose latest price is
+    older follow, newest first, with `gap_paise=None`: a stale price is never ranked above, or
+    compared with, a fresher one. Ties keep the caller's order (the farmer's own mandi order).
+    """
     present = [(m, p) for m, p in prices.items() if p is not None]
-    present.sort(key=lambda item: -item[1].modal_paise)  # sort is stable
     if not present:
         return []
-    best = present[0][1].modal_paise
-    return [RankedMandi(mandi_id=m, price=p, gap_paise=best - p.modal_paise) for m, p in present]
+    latest = max(p.date for _, p in present)
+    fresh = sorted((x for x in present if x[1].date == latest), key=lambda x: -x[1].modal_paise)
+    older = sorted(
+        (x for x in present if x[1].date < latest),
+        key=lambda x: (-x[1].date.toordinal(), -x[1].modal_paise),
+    )
+    best = fresh[0][1].modal_paise
+    return [RankedMandi(mandi_id=m, price=p, gap_paise=best - p.modal_paise) for m, p in fresh] + [
+        RankedMandi(mandi_id=m, price=p, gap_paise=None) for m, p in older
+    ]
 
 
 def check_sale(rate_paise: int, series: Sequence[PricePoint], on: date) -> SaleCheck | None:
@@ -164,7 +179,8 @@ def insight_facts(
     best_trend = trend(series_by_mandi[best.mandi_id], today, days)
     if best_trend is None:
         return None
-    runner_up = ranked[1] if len(ranked) > 1 else None
+    # Same-day mandis only (M-6); a staler mandi is left out of the comparison.
+    runner_up = ranked[1] if len(ranked) > 1 and ranked[1].gap_paise is not None else None
     return InsightFacts(
         days=days,
         trend=best_trend,

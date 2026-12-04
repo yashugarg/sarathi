@@ -1,16 +1,14 @@
 """Briefing and Insight text (HLD §13, AD-10): computed facts + locale -> template -> string.
 
 No model is involved. Every number arrives already computed in prices.py or the ledger; this
-module only picks words. Templates live in sarathi/i18n/<locale>/briefing.yaml.
+module only picks words. Templates live in sarathi/i18n/<locale>/briefing.yaml; the caller loads
+them with `sarathi.i18n.load_templates` and passes the mapping in, so domain/ does no I/O.
 """
 
 from collections.abc import Mapping
 from datetime import date
-from functools import cache
-from importlib import resources
 from typing import Any, Literal
 
-import yaml
 from pydantic import BaseModel, ConfigDict
 
 from sarathi.domain.prices import InsightFacts, RankedMandi, TodayPrice
@@ -47,13 +45,6 @@ class BriefingFacts(BaseModel):
     insight: InsightFacts | None
     dues: list[Due]
     follow_ups: list[FollowUp]
-
-
-@cache
-def load_templates(locale: str) -> dict[str, Any]:
-    # Packaged static strings, not runtime I/O; a missing locale raises FileNotFoundError.
-    path = resources.files("sarathi.i18n").joinpath(locale, "briefing.yaml")
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def _rupees(paise: int) -> str:
@@ -121,10 +112,10 @@ def render_insight(
     crop_name: str,
     mandi_names: Mapping[str, str],
     today: date,
-    locale: str,
+    templates: Mapping[str, Any],
 ) -> str:
     """One line, e.g. "सोयाबीन एक हफ़्ते में 6% ऊपर, आज इंदौर देवास से ₹120 ज़्यादा" (M-2)."""
-    t = load_templates(locale)
+    t = templates
     return t["insight_line"].format(
         trend=_trend_clause(t, facts, crop_name),
         compare=_compare_clause(t, facts, mandi_names, today),
@@ -145,13 +136,15 @@ def _price_sentence(t: Mapping[str, Any], facts: BriefingFacts) -> str:
     if age >= 2:  # M-6: older than yesterday is said plainly, with its date
         return p["older"].format(**values, date=_date_text(t, best.price.date))
     when = "today" if age == 0 else "yesterday"  # "कल का भाव"
-    shape = "multi" if len(facts.ranking) > 1 else "single"
+    # "highest at X" only when another mandi reported the same day (M-6)
+    same_day = len(facts.ranking) > 1 and facts.ranking[1].gap_paise is not None
+    shape = "multi" if same_day else "single"
     return p[f"{when}_{shape}"].format(**values)
 
 
-def render_briefing(facts: BriefingFacts, locale: str) -> str:
+def render_briefing(facts: BriefingFacts, templates: Mapping[str, Any]) -> str:
     """Parts with nothing to say (no insight, dues, follow-ups) are left out."""
-    t = load_templates(locale)
+    t = templates
     parts = [t["greeting"].format(name=facts.farmer_name), _price_sentence(t, facts)]
     if facts.insight is not None:
         trend = _trend_clause(t, facts.insight, facts.crop_name)
