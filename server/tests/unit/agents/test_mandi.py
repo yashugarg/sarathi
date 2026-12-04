@@ -174,6 +174,26 @@ async def test_trend_card_high_low_and_points():
     assert [x["modal_paise"] for x in p["points"]] == [400000, 490000, 485000]
 
 
+async def test_trend_card_chart_starts_at_the_baseline_the_percent_uses():
+    # 7 days back is 11-13; the nearest price within slack is 11-11 (Rs4000): 4000 -> 4400 = 10%
+    pts = [pp("2026-11-11", 4000), pp("2026-11-18", 4200), pp("2026-11-20", 4400)]
+    r = await call(await make_store(series("indore", *pts)), "get_price_trend", {"days": 7})
+
+    assert "दस प्रतिशत (10%)" in r.for_model["speak"]
+    p = r.card.payload
+    assert p["low"] == {"paise": 400000, "date": "2026-11-11"}
+    assert [x["date"] for x in p["points"]] == ["2026-11-11", "2026-11-18", "2026-11-20"]
+    assert card_errors(r.card) == []
+
+
+async def test_flat_trend_card_does_not_show_a_nonzero_change_pct():
+    # 4850 -> 4896 is +0.95%: flat, which would round to 1.0 beside "flat"
+    pts = [pp("2026-11-13", 4850), pp("2026-11-20", 4896)]
+    r = await call(await make_store(series("indore", *pts)), "get_price_trend", {"days": 7})
+
+    assert r.card.payload["direction"] == "flat" and r.card.payload["change_pct"] == 0.0
+
+
 async def test_trend_with_one_price_says_so_and_has_no_card():
     r = await call(await make_store(series("indore", pp("2026-11-20", 4850))), "get_price_trend")
     assert r.card is None
