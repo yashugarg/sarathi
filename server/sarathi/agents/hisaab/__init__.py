@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from sarathi.agents.hisaab import reports, workers
 from sarathi.agents.hisaab import tools as t
 from sarathi.agents.hisaab.cards import draft_card
 from sarathi.coordinator.registry import ActionDef, Agent, ToolDef
@@ -43,6 +44,32 @@ AGENT = Agent(
             "write",
         ),
         ToolDef("get_balance", "How much is owed to or by a person.", t.BalanceArgs, t.get_balance),
+        ToolDef(
+            "hisaab_draft_worker",
+            "Start adding a worker with Terms (yearly, daily or per unit); not saved yet.",
+            workers.WorkerArgs,
+            workers.hisaab_draft_worker,
+            "write",
+        ),
+        ToolDef(
+            "hisaab_draft_attendance",
+            "One Draft for a day's attendance and piece work; call again to add more people.",
+            workers.AttendanceArgs,
+            workers.hisaab_draft_attendance,
+            "write",
+        ),
+        ToolDef(
+            "get_totals",
+            "Sales, costs by category and profit for the season or a month.",
+            reports.TotalsArgs,
+            reports.get_totals,
+        ),
+        ToolDef(
+            "list_entries",
+            "Recent saved entries, optionally for one person, kind or since a date.",
+            reports.ListArgs,
+            reports.list_entries,
+        ),
     ),  # fmt: skip
     actions=(
         ActionDef("entry_confirm", "confirm", t.tap_confirm),
@@ -51,4 +78,5 @@ AGENT = Agent(
         ActionDef("clarify", "choose", t.tap_choose),
     ),
     draft_card=draft_card,
+    summary_today=reports.summary_today,
 )
