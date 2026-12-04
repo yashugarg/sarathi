@@ -6,19 +6,23 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from sarathi.coordinator.registry import ToolContext, ToolDef
+from sarathi.coordinator.summary import AgentSummary, Named, PriceSummary, SummaryContext
 from sarathi.domain.money import number_words, speak_amount
 from sarathi.domain.prices import (
     PricePoint,
     RankedMandi,
     TodayPrice,
     TrendDays,
+    insight_facts,
+    pinned_points,
     price_today,
     rank_mandis,
     trend,
 )
 from sarathi.gateway.results import Card, ToolResult
 from sarathi.i18n import load_templates
-from sarathi.store.models import Crop, Mandi, PriceSeries
+from sarathi.store.models import Crop, Farmer, Mandi, PriceSeries
+from sarathi.store.service import Store
 
 
 class CropArgs(BaseModel):
@@ -54,10 +58,8 @@ def _date_text(ctx: ToolContext, d: date) -> str:
 
 
 def _points(series: PriceSeries) -> list[PricePoint]:
-    return [
-        PricePoint(date=p.date, min_paise=p.min, modal_paise=p.modal, max_paise=p.max)
-        for p in series.points
-    ]
+    # Only the pinned variety's points: varieties are never mixed (HLD §11)
+    return pinned_points(series.points, series.variety)
 
 
 class _Prices:
@@ -78,21 +80,20 @@ class _Prices:
         return rank_mandis({m: price_today(self.points(m), today) for m in self.series})
 
 
-async def _load(ctx: ToolContext, crop_id: str | None) -> _Prices | str:
+async def _load(store: Store, farmer: Farmer | None, crop_id: str | None) -> _Prices | str:
     """The loaded prices, or the i18n key of why there are none."""
-    farmer = await ctx.store.get_farmer(ctx.farmer_id)
-    crop = await ctx.store.get_crop(crop_id or (farmer.main_crop if farmer else None) or "")
+    crop = await store.get_crop(crop_id or (farmer.main_crop if farmer else None) or "")
     if crop is None:
         return "unknown_crop"
     mandis: dict[str, Mandi] = {}
     series: dict[str, PriceSeries] = {}
     for mid in farmer.mandi_ids if farmer else []:
-        mandi = await ctx.store.get_mandi(mid)
+        mandi = await store.get_mandi(mid)
         if mandi is None:
             return "unknown_mandi"
         mandis[mid] = mandi
-        s = await ctx.store.get_price_series(crop.id, mid)
-        if s is not None and s.points:
+        s = await store.get_price_series(crop.id, mid)
+        if s is not None and _points(s):
             series[mid] = s
     return _Prices(crop, mandis, series)
 
@@ -138,7 +139,7 @@ def _no_prices(ctx: ToolContext, p: _Prices) -> ToolResult:
 
 
 async def get_prices_today(ctx: ToolContext, args: CropArgs) -> ToolResult:
-    loaded = await _load(ctx, args.crop)
+    loaded = await _load(ctx.store, await ctx.store.get_farmer(ctx.farmer_id), args.crop)
     if isinstance(loaded, str):
         return _error(ctx, loaded)
     ranked = loaded.ranked(ctx.today)
@@ -166,7 +167,7 @@ async def get_prices_today(ctx: ToolContext, args: CropArgs) -> ToolResult:
 
 
 async def compare_mandis(ctx: ToolContext, args: CropArgs) -> ToolResult:
-    loaded = await _load(ctx, args.crop)
+    loaded = await _load(ctx.store, await ctx.store.get_farmer(ctx.farmer_id), args.crop)
     if isinstance(loaded, str):
         return _error(ctx, loaded)
     ranked = loaded.ranked(ctx.today)
@@ -214,7 +215,7 @@ def _pct_text(ctx: ToolContext, pct: float) -> str:
 
 
 async def get_price_trend(ctx: ToolContext, args: TrendArgs) -> ToolResult:
-    loaded = await _load(ctx, args.crop)
+    loaded = await _load(ctx.store, await ctx.store.get_farmer(ctx.farmer_id), args.crop)
     if isinstance(loaded, str):
         return _error(ctx, loaded)
     mandi_id = args.mandi or next(iter(loaded.mandis), None)
@@ -254,27 +255,20 @@ async def get_price_trend(ctx: ToolContext, args: TrendArgs) -> ToolResult:
     return ToolResult({"speak": speak, "numbers": []}, card)
 
 
-async def summary_today(ctx: ToolContext) -> dict[str, Any] | None:
-    """Roundup provider (ticket 16): the `price` part of the roundup Card plus a spoken line.
-
-    None when the farmer has no price. `change_paise` is omitted when there is no earlier report.
-    """
-    loaded = await _load(ctx, None)
+async def summary_today(ctx: SummaryContext) -> AgentSummary:
+    """Roundup provider: the farmer's main crop across their mandis (HLD §13)."""
+    loaded = await _load(ctx.store, ctx.farmer, None)
     if isinstance(loaded, str):
-        return None
-    ranked = loaded.ranked(ctx.today)
-    if not ranked:
-        return None
-    top = ranked[0]
-    out: dict[str, Any] = {
-        "crop": _named(loaded.crop),
-        "best_mandi": _named(loaded.mandis[top.mandi_id]),
-        "modal_paise": top.price.modal_paise,
-        "speak": _speak_today(ctx, loaded, top),
-    }
-    if top.price.change_paise is not None:
-        out["change_paise"] = top.price.change_paise
-    return out
+        return AgentSummary()
+    by_mandi = {m: loaded.points(m) for m in loaded.series}
+    return AgentSummary(
+        price=PriceSummary(
+            crop=Named(id=loaded.crop.id, names=loaded.crop.names),
+            mandis=[Named(id=m.id, names=m.names) for m in loaded.mandis.values()],
+            ranking=loaded.ranked(ctx.today),
+            insight=insight_facts(by_mandi, ctx.today),
+        )
+    )
 
 
 TOOLS = (

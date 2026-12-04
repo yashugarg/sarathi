@@ -5,6 +5,6 @@ from pathlib import Path
 from sarathi.agents.mandi.tools import TOOLS, summary_today
 from sarathi.coordinator.registry import Agent
 
-AGENT = Agent(name="mandi", package=Path(__file__).parent, tools=TOOLS)
+AGENT = Agent(name="mandi", package=Path(__file__).parent, tools=TOOLS, summary_today=summary_today)
 
-__all__ = ["AGENT", "summary_today"]
+__all__ = ["AGENT"]

@@ -12,8 +12,10 @@ import pytest
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
-from sarathi.agents.mandi import AGENT, summary_today
+from sarathi.agents.mandi import AGENT
 from sarathi.coordinator.registry import ToolContext, ToolRegistry
+from sarathi.coordinator.roundup import agent as roundup_agent
+from sarathi.coordinator.summary import SummaryContext
 from sarathi.gateway.results import IST
 from sarathi.store.memory import memory_store
 from sarathi.store.models import Crop, Farmer, Mandi, PricePoint, PriceSeries
@@ -30,19 +32,23 @@ def card_errors(card) -> list[str]:
     return [e.message for e in Draft202012Validator(schema, registry=reg).iter_errors(card.payload)]
 
 
-def pp(iso: str, modal: int) -> PricePoint:
+def pp(iso: str, modal: int, variety: str | None = "Yellow") -> PricePoint:
     return PricePoint(
         date=date.fromisoformat(iso),
         min=(modal - 100) * 100,
         modal=modal * 100,
         max=(modal + 80) * 100,
+        variety=variety,
     )
 
 
-def series(mandi: str, *pts: PricePoint, crop="soybean") -> PriceSeries:
+def series(
+    mandi: str, *pts: PricePoint, crop="soybean", variety: str | None = "Yellow"
+) -> PriceSeries:
     return PriceSeries(
         crop_id=crop,
         mandi_id=mandi,
+        variety=variety,
         points=list(pts),
         last_date=pts[-1].date,
         fetched_at=datetime(2026, 11, 20, 6, 0, tzinfo=IST),
@@ -182,19 +188,49 @@ async def test_no_prices_and_unknown_crop_are_short_messages_without_a_card():
     assert bad.card is None and bad.for_model["error"] == "unknown_crop"
 
 
-async def test_summary_today_shape_for_the_roundup():
-    ctx = ToolContext("f1", "s1", "hi", NOW, await make_store(INDORE, DEWAS), None)  # type: ignore[arg-type]
-    s = await summary_today(ctx)
+async def test_two_varieties_on_one_date_never_mix():
+    # Pinned Yellow went 4730 -> 4850; a Black lot at 9000 on the same dates must not count
+    mixed = series(
+        "indore",
+        pp("2026-11-19", 4730),
+        pp("2026-11-19", 9000, "Black"),
+        pp("2026-11-20", 4850),
+        pp("2026-11-20", 9500, "Black"),
+    )
+    r = await call(await make_store(mixed), "get_prices_today")
+    row = r.card.payload["rows"][0]
+    assert (row["modal_paise"], row["change_paise"]) == (485000, 12000)
+    t = await call(await make_store(mixed), "get_price_trend", {"days": 7})
+    assert t.card.payload["high"]["paise"] == 485000
+    assert [x["modal_paise"] for x in t.card.payload["points"]] == [473000, 485000]
 
-    assert s is not None
-    assert {k: s[k] for k in ("modal_paise", "change_paise")} == {
+
+async def test_unpinned_series_is_skipped():
+    unpinned = series("indore", pp("2026-11-20", 4850), variety=None)
+    r = await call(await make_store(unpinned, DEWAS), "get_prices_today")
+    assert [x["mandi"]["id"] for x in r.card.payload["rows"]] == ["dewas"]
+
+
+async def test_roundup_with_the_real_mandi_agent_is_a_schema_valid_card():
+    store = await make_store(INDORE, DEWAS)
+    ctx = ToolContext("f1", "s1", "hi", NOW, store, None)  # type: ignore[arg-type]
+
+    async def late(_):
+        raise AssertionError
+
+    reg = ToolRegistry([AGENT, roundup_agent(lambda: [AGENT])])
+    r = await reg.call(ctx, "get_daily_roundup", {}, late)
+
+    assert r.card.card_type == "roundup" and card_errors(r.card) == []
+    assert r.card.payload["price"] == {
+        "crop": {"id": "soybean", "names": {"hi": "सोयाबीन", "en": "Soybean"}},
+        "best_mandi": {"id": "indore", "names": {"hi": "इंदौर", "en": "Indore"}},
         "modal_paise": 485000,
         "change_paise": 12000,
     }
-    assert s["best_mandi"]["id"] == "indore" and s["crop"]["id"] == "soybean"
-    assert "₹4,850" in s["speak"]
 
 
-async def test_summary_today_is_none_without_prices():
-    ctx = ToolContext("f1", "s1", "hi", NOW, await make_store(), None)  # type: ignore[arg-type]
-    assert await summary_today(ctx) is None
+async def test_summary_today_without_prices_has_no_price():
+    farmer = await (await make_store()).get_farmer("f1")
+    s = await AGENT.summary_today(SummaryContext(farmer, await make_store(), NOW))
+    assert s.price is not None and s.price.ranking == []
