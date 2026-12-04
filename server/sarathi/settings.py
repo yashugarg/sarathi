@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     gcp_location: str = "us-central1"
     live_model: str = "gemini-3.8-live"
     live_voice: str = "Despina"
+    live_hold_to_talk: bool = False  # True: automatic VAD off, app sends activity start/end
+    voice_provider: Literal["gemini", "none"] = "gemini"
+    store_backend: Literal["firestore", "memory"] = "firestore"
+    google_genai_use_vertexai: bool = True  # FALSE: Gemini Developer API (synthetic data only)
+    google_api_key: SecretStr | None = None  # AI Studio key; env or .env.local, never committed
     diag_model: str = "gemini-3.8-flash"
     tts_voice: str = "hi-IN-Chirp3-HD-Despina"
     mandi_source: Literal["live", "snapshot"] = "snapshot"

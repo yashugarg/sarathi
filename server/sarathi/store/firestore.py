@@ -10,8 +10,29 @@ from sarathi.store.service import Store
 
 
 class FirestoreBackend:
-    def __init__(self, client: firestore.AsyncClient) -> None:
-        self._c = client
+    def __init__(
+        self,
+        client: firestore.AsyncClient | None = None,
+        *,
+        factory: Callable[[], firestore.AsyncClient] | None = None,
+    ) -> None:
+        self._client = client
+        self._factory = factory
+
+    @property
+    def _c(self) -> firestore.AsyncClient:
+        # Lazy so importing the app (and /health) works without credentials.
+        if self._client is None:
+            try:
+                self._client = self._factory() if self._factory else None
+            except Exception as exc:
+                raise RuntimeError(
+                    "Firestore client unavailable: set up credentials "
+                    "(gcloud auth application-default login) or FIRESTORE_EMULATOR_HOST"
+                ) from exc
+            if self._client is None:
+                raise RuntimeError("FirestoreBackend has no client")
+        return self._client
 
     async def get(self, path: str) -> Doc | None:
         snap = await self._c.document(path).get()
@@ -66,3 +87,7 @@ class _FirestoreTxn:
 
 def firestore_store(client: firestore.AsyncClient) -> Store:
     return Store(FirestoreBackend(client))
+
+
+def lazy_firestore_store(factory: Callable[[], firestore.AsyncClient]) -> Store:
+    return Store(FirestoreBackend(factory=factory))
