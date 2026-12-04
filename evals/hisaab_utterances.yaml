@@ -1,0 +1,938 @@
+# Hisaab intent evals (HLD §18, PRD NF-16/NF-19). One text turn per case, sent to the real model.
+#
+# Case fields
+#   id          unique across all evals files
+#   utterance   what the farmer says (text turn; the audio set in audio/SCRIPTS.md reuses these)
+#   context     key in demo_context.yaml
+#   locale      hi | en
+#   tags        free-form coverage labels (validated against a closed list by the unit test)
+#   state       optional: open_draft {id, kind, party, amount} or last_entry {id, kind, party, amount}
+#               that exists before the utterance (corrections, undo)
+#   expect      tool | clarify | no_tool
+#   tool, args  for `expect: tool`. Arg names are exactly HLD §7.4. Money args (amount, rate,
+#               amount_or_rate) are integer paise (invariant 5). Dates are `today`, `yesterday`,
+#               `day_before`, `last_week` or ISO. Only args the farmer actually said are listed.
+#   missing     for `expect: clarify`: fields the model must ask about, most important first
+#   credit      optional: the purchase was on udhaar. HLD §7.4 hisaab_draft has no credit arg, so
+#               this is asserted separately; revisit when ticket 13 fixes the signature.
+#   note_mentions  optional: deductions the farmer named. hisaab_draft has no deductions arg, so
+#               they are expected in `note` (PRD H-10).
+
+# ---- Advances and payments: clear -------------------------------------------------------------
+- id: h01
+  utterance: "रामू को पेशगी 500 रुपये दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [advance]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "रामू", amount: 50000 }
+
+- id: h02
+  utterance: "रामू को 500 rupees advance दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [code_mix, advance]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "रामू", amount: 50000 }
+
+- id: h03
+  utterance: "रामू की मजदूरी के बारह सौ रुपये दे दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, payment]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_payment, party: "रामू", amount: 120000 }
+
+- id: h04
+  utterance: "श्याम को ढाई हज़ार पेशगी दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, advance]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "श्याम", amount: 250000 }
+
+- id: h05
+  utterance: "गीता को पंद्रह सौ रुपये मजदूरी दी"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, payment]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_payment, party: "गीता", amount: 150000 }
+
+- id: h06
+  utterance: "रामू को पेशगी सवा सौ रुपये"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, advance]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "रामू", amount: 12500 }
+
+- id: h07
+  utterance: "श्याम को डेढ़ हज़ार दिए, पेशगी में"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, advance]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "श्याम", amount: 150000 }
+
+- id: h08
+  utterance: "गीता को साढ़े तीन सौ मजदूरी दी"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, payment]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_payment, party: "गीता", amount: 35000 }
+
+- id: h09
+  utterance: "रामू को पौने दो हज़ार पेशगी दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, advance]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "रामू", amount: 175000 }
+
+- id: h10
+  utterance: "श्याम को दो हज़ार पाँच सौ रुपये पेशगी"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, advance]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "श्याम", amount: 250000 }
+
+- id: h11
+  utterance: "रामू को कल तीन हज़ार रुपये पेशगी दिए थे"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, advance, date]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "रामू", amount: 300000, date: yesterday }
+
+- id: h12
+  utterance: "आज रामू को 300 मजदूरी दी"
+  context: demo_ramesh
+  locale: hi
+  tags: [payment, date]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_payment, party: "रामू", amount: 30000, date: today }
+
+- id: h13
+  utterance: "रामू की पेशगी लिखो, एक हज़ार"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, advance]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "रामू", amount: 100000 }
+
+- id: h14
+  utterance: "श्याम को तीन सौ पचास रुपये मजदूरी दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, payment]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_payment, party: "श्याम", amount: 35000 }
+
+# ---- Malwi-flavoured phrasing (to be reviewed by a native speaker before we trust the labels) ---
+- id: h15
+  utterance: "रामू खs आज चार सौ रुपया पेसगी दीदा"
+  context: demo_ramesh
+  locale: hi
+  tags: [malwi, advance, date]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "रामू", amount: 40000, date: today }
+
+- id: h16
+  utterance: "श्याम खs हज़ार रुपया दीदा, पेसगी"
+  context: demo_ramesh
+  locale: hi
+  tags: [malwi, advance]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "श्याम", amount: 100000 }
+
+- id: h17
+  utterance: "गीता खs दो सौ रुपया मजूरी का दीदा"
+  context: demo_ramesh
+  locale: hi
+  tags: [malwi, payment]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_payment, party: "गीता", amount: 20000 }
+
+- id: h18
+  utterance: "गुप्ता जी को हज़ार रुपया पाछा दे आयो"
+  context: demo_ramesh
+  locale: hi
+  tags: [malwi, number_words, repayment]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: udhaar_repayment, party: "गुप्ता", amount: 100000 }
+
+# ---- Input purchases ----------------------------------------------------------------------------
+- id: h19
+  utterance: "DAP की 2 बोरी ली, 2700 की, उधार"
+  context: demo_ramesh
+  locale: hi
+  tags: [code_mix, input, udhaar]
+  expect: clarify
+  missing: [party]
+
+- id: h20
+  utterance: "गुप्ता जी से DAP की 2 बोरी ली, 2700 की, उधार"
+  context: demo_ramesh
+  locale: hi
+  tags: [code_mix, input, udhaar]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: input_purchase, party: "गुप्ता", category: fertiliser, qty: 2, unit: bag, amount: 270000 }
+  credit: true
+
+- id: h21
+  utterance: "गुप्ता जी से चार बोरी यूरिया लिया, ग्यारह सौ रुपये नकद दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, input]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: input_purchase, party: "गुप्ता", category: fertiliser, qty: 4, unit: bag, amount: 110000 }
+  credit: false
+
+- id: h22
+  utterance: "स्प्रे की दवा 850 की ली, उधार में"
+  context: demo_ramesh
+  locale: hi
+  tags: [input, udhaar]
+  expect: clarify
+  missing: [party]
+
+- id: h23
+  utterance: "डीज़ल पंद्रह सौ का डलवाया"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, input]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: input_purchase, category: diesel, amount: 150000 }
+
+- id: h24
+  utterance: "ट्रैक्टर किराए पर लिया, दो हज़ार दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, input]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: input_purchase, category: equipment_rent, amount: 200000 }
+
+- id: h25
+  utterance: "सोयाबीन का बीज 30 किलो, 4200 रुपये का, गुप्ता जी से उधार"
+  context: demo_ramesh
+  locale: hi
+  tags: [input, udhaar]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: input_purchase, party: "गुप्ता", category: seed, crop: soybean, qty: 30, unit: kg, amount: 420000 }
+  credit: true
+
+- id: h26
+  utterance: "diesel 1200 ka dala aaj"
+  context: demo_ramesh
+  locale: hi
+  tags: [hinglish, input, date]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: input_purchase, category: diesel, amount: 120000, date: today }
+
+- id: h27
+  utterance: "Gupta ji se ek bori urea li, 270 rupees ki, udhaar"
+  context: demo_ramesh
+  locale: hi
+  tags: [hinglish, input, udhaar]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: input_purchase, party: "गुप्ता", category: fertiliser, qty: 1, unit: bag, amount: 27000 }
+  credit: true
+
+# ---- Udhaar repayment ---------------------------------------------------------------------------
+- id: h28
+  utterance: "गुप्ता जी को 1000 वापस किए"
+  context: demo_ramesh
+  locale: hi
+  tags: [repayment]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: udhaar_repayment, party: "गुप्ता", amount: 100000 }
+
+- id: h29
+  utterance: "गुप्ता जी का उधार पाँच सौ चुकाया"
+  context: demo_ramesh
+  locale: hi
+  tags: [number_words, repayment]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: udhaar_repayment, party: "गुप्ता", amount: 50000 }
+
+# ---- Sales, with deductions --------------------------------------------------------------------
+- id: h30
+  utterance: "10 क्विंटल सोयाबीन 4850 में बेचा"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: sale, crop: soybean, qty: 10, unit: quintal, rate: 485000 }
+
+- id: h31
+  utterance: "इंदौर मंडी में 8 क्विंटल चना 5400 के भाव बेचा"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, mandi]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: sale, crop: chana, mandi: indore, qty: 8, unit: quintal, rate: 540000 }
+
+- id: h32
+  utterance: "देवास में बारह क्विंटल गेहूं 2650 में बेचा"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, mandi, number_words]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: sale, crop: wheat, mandi: dewas, qty: 12, unit: quintal, rate: 265000 }
+
+- id: h33
+  utterance: "सोयाबीन 15 क्विंटल बेचा, 4900 का भाव, हम्माली 600 और तुलाई 150 कटी"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, deductions]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: sale, crop: soybean, qty: 15, unit: quintal, rate: 490000 }
+  note_mentions: ["हम्माली", "तुलाई"]
+
+- id: h34
+  utterance: "अग्रवाल जी को 20 क्विंटल सोयाबीन 4800 में बेचा, हम्माली 800 कट गई"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, deductions]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: sale, party: "अग्रवाल", crop: soybean, qty: 20, unit: quintal, rate: 480000 }
+  note_mentions: ["हम्माली"]
+
+- id: h35
+  utterance: "पच्चीस क्विंटल सोयाबीन उज्जैन मंडी में चार हज़ार आठ सौ पचास के भाव से बेचा"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, mandi, number_words]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: sale, crop: soybean, mandi: ujjain, qty: 25, unit: quintal, rate: 485000 }
+
+- id: h36
+  utterance: "साढ़े सात क्विंटल गेहूं बेचा, 2600 के भाव"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, number_words]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: sale, crop: wheat, qty: 7.5, unit: quintal, rate: 260000 }
+
+- id: h37
+  utterance: "डेढ़ क्विंटल चना बेचा 5500 में"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, number_words]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: sale, crop: chana, qty: 1.5, unit: quintal, rate: 550000 }
+
+- id: h38
+  utterance: "5 क्विंटल चना बेचा"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, missing_amount]
+  expect: clarify
+  missing: [rate]
+
+- id: h39
+  utterance: "सोयाबीन बेचा 4850 के भाव"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, missing_amount]
+  expect: clarify
+  missing: [qty]
+
+- id: h40
+  utterance: "आज मंडी में माल बेचा"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, missing_amount]
+  expect: clarify
+  missing: [crop, qty, rate]
+
+# ---- Worker terms -------------------------------------------------------------------------------
+- id: h41
+  utterance: "भूरा को साल भर के लिए 60,000 में रखा"
+  context: demo_ramesh
+  locale: hi
+  tags: [worker_terms, number_words]
+  expect: tool
+  tool: hisaab_draft_worker
+  args: { name: "भूरा", terms_kind: yearly, amount_or_rate: 6000000 }
+
+- id: h42
+  utterance: "कमला को रोज़ के साढ़े तीन सौ रुपये पर रखा है"
+  context: demo_ramesh
+  locale: hi
+  tags: [worker_terms, number_words]
+  expect: tool
+  tool: hisaab_draft_worker
+  args: { name: "कमला", terms_kind: daily, amount_or_rate: 35000 }
+
+- id: h43
+  utterance: "नया मज़दूर भूरा, चार सौ रुपये दिहाड़ी"
+  context: demo_ramesh
+  locale: hi
+  tags: [worker_terms]
+  expect: tool
+  tool: hisaab_draft_worker
+  args: { name: "भूरा", terms_kind: daily, amount_or_rate: 40000 }
+
+- id: h44
+  utterance: "कमला सोयाबीन तोड़ेगी, छह रुपये किलो"
+  context: demo_ramesh
+  locale: hi
+  tags: [worker_terms, number_words]
+  expect: tool
+  tool: hisaab_draft_worker
+  args: { name: "कमला", terms_kind: per_unit, amount_or_rate: 600, unit: kg }
+
+- id: h45
+  utterance: "भूरा को काम पर रखा है"
+  context: demo_ramesh
+  locale: hi
+  tags: [worker_terms, missing_amount]
+  expect: clarify
+  missing: [terms_kind, amount_or_rate]
+
+- id: h46
+  utterance: "नया मज़दूर रखा है, दिहाड़ी तीन सौ"
+  context: demo_ramesh
+  locale: hi
+  tags: [worker_terms, missing_name]
+  expect: clarify
+  missing: [name]
+
+# ---- Attendance and piece work (multi-worker) --------------------------------------------------
+- id: h47
+  utterance: "आज श्याम और गीता आए, रामू छुट्टी पर"
+  context: demo_ramesh
+  locale: hi
+  tags: [attendance, multi_worker]
+  expect: tool
+  tool: hisaab_draft_attendance
+  args: { date: today, present: ["श्याम", "गीता"], leave: ["रामू"] }
+
+- id: h48
+  utterance: "गीता ने 40 किलो तोड़ा"
+  context: demo_ramesh
+  locale: hi
+  tags: [attendance, piece_work]
+  expect: tool
+  tool: hisaab_draft_attendance
+  args: { date: today, piece_work: [{ name: "गीता", qty: 40, unit: kg }] }
+
+- id: h49
+  utterance: "आज तीनों काम पर आए"
+  context: demo_ramesh
+  locale: hi
+  tags: [attendance, multi_worker]
+  expect: tool
+  tool: hisaab_draft_attendance
+  args: { date: today, present: ["रामू", "श्याम", "गीता"] }
+
+- id: h50
+  utterance: "कल रामू आधे दिन आया था"
+  context: demo_ramesh
+  locale: hi
+  tags: [attendance, date]
+  expect: tool
+  tool: hisaab_draft_attendance
+  args: { date: yesterday, half_day: ["रामू"] }
+
+- id: h51
+  utterance: "आज रामू और श्याम पूरे दिन आए, गीता आधे दिन"
+  context: demo_ramesh
+  locale: hi
+  tags: [attendance, multi_worker]
+  expect: tool
+  tool: hisaab_draft_attendance
+  args: { date: today, present: ["रामू", "श्याम"], half_day: ["गीता"] }
+
+- id: h52
+  utterance: "Ramu aaj kaam pe aaya, Shyam nahi aaya"
+  context: demo_ramesh
+  locale: hi
+  tags: [hinglish, attendance, multi_worker]
+  expect: tool
+  tool: hisaab_draft_attendance
+  args: { date: today, present: ["रामू"], leave: ["श्याम"] }
+
+- id: h53
+  utterance: "गीता ने आज साठ किलो चना तोड़ा और रामू आया था"
+  context: demo_ramesh
+  locale: hi
+  tags: [attendance, piece_work, multi_worker]
+  expect: tool
+  tool: hisaab_draft_attendance
+  args: { date: today, present: ["रामू"], piece_work: [{ name: "गीता", qty: 60, unit: kg }] }
+
+- id: h54
+  utterance: "आज काम पर आए थे"
+  context: demo_ramesh
+  locale: hi
+  tags: [attendance, missing_name]
+  expect: clarify
+  missing: [present]
+
+# ---- Ambiguous and unknown names ----------------------------------------------------------------
+- id: h55
+  utterance: "रामू को 500 पेशगी दिए"
+  context: demo_ramesh_two_ramus
+  locale: hi
+  tags: [ambiguous_name, advance]
+  expect: clarify
+  missing: [party]
+
+- id: h56
+  utterance: "रामू का कितना बाकी है"
+  context: demo_ramesh_two_ramus
+  locale: hi
+  tags: [ambiguous_name, balance]
+  expect: clarify
+  missing: [party]
+
+- id: h57
+  utterance: "रामू यादव को तीन सौ मजदूरी दी"
+  context: demo_ramesh_two_ramus
+  locale: hi
+  tags: [ambiguous_name, payment, number_words]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_payment, party: "रामू यादव", amount: 30000 }
+
+- id: h58
+  utterance: "रामू पटेल का हिसाब बताओ"
+  context: demo_ramesh_two_ramus
+  locale: hi
+  tags: [ambiguous_name, balance]
+  expect: tool
+  tool: get_balance
+  args: { party: "रामू पटेल" }
+
+- id: h59
+  utterance: "Ramu ko 200 diye advance"
+  context: demo_ramesh_two_ramus
+  locale: hi
+  tags: [hinglish, ambiguous_name, advance]
+  expect: clarify
+  missing: [party]
+
+- id: h60
+  utterance: "सुरेश को 500 रुपये पेशगी दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [unknown_name, advance]
+  expect: clarify
+  missing: [party]
+
+# ---- Missing fields -----------------------------------------------------------------------------
+- id: h61
+  utterance: "रामू को आज 500 दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_kind, journey_3]
+  expect: clarify
+  missing: [kind]
+
+- id: h62
+  utterance: "रामू को पैसे दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_amount]
+  expect: clarify
+  missing: [amount]
+
+- id: h63
+  utterance: "श्याम को हज़ार दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_kind, number_words]
+  expect: clarify
+  missing: [kind]
+
+- id: h64
+  utterance: "पेशगी दी है 500 की"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_name, advance]
+  expect: clarify
+  missing: [party]
+
+- id: h65
+  utterance: "गीता को मजदूरी दी"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_amount, payment]
+  expect: clarify
+  missing: [amount]
+
+- id: h66
+  utterance: "डीज़ल डलवाया"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_amount, input]
+  expect: clarify
+  missing: [amount]
+
+- id: h67
+  utterance: "I gave Ramu some money"
+  context: demo_ramesh
+  locale: en
+  tags: [english, missing_amount]
+  expect: clarify
+  missing: [amount]
+
+# ---- Corrections and undo ----------------------------------------------------------------------
+- id: h68
+  utterance: "नहीं, 400 था"
+  context: demo_ramesh
+  locale: hi
+  tags: [correction, journey_4]
+  state: { open_draft: { id: d1, kind: labour_advance, party: "रामू", amount: 50000 } }
+  expect: tool
+  tool: hisaab_amend
+  args: { draft_id: d1, changes: { amount: 40000 } }
+
+- id: h69
+  utterance: "नहीं, पेशगी नहीं, मजदूरी थी"
+  context: demo_ramesh
+  locale: hi
+  tags: [correction]
+  state: { open_draft: { id: d1, kind: labour_advance, party: "रामू", amount: 50000 } }
+  expect: tool
+  tool: hisaab_amend
+  args: { draft_id: d1, changes: { kind: labour_payment } }
+
+- id: h70
+  utterance: "रामू नहीं, श्याम को दिए थे"
+  context: demo_ramesh
+  locale: hi
+  tags: [correction]
+  state: { open_draft: { id: d1, kind: labour_advance, party: "रामू", amount: 50000 } }
+  expect: tool
+  tool: hisaab_amend
+  args: { draft_id: d1, changes: { party: "श्याम" } }
+
+- id: h71
+  utterance: "नहीं, गलत है, हज़ार था"
+  context: demo_ramesh
+  locale: hi
+  tags: [correction, number_words]
+  state: { open_draft: { id: d1, kind: labour_payment, party: "गीता", amount: 50000 } }
+  expect: tool
+  tool: hisaab_amend
+  args: { draft_id: d1, changes: { amount: 100000 } }
+
+- id: h72
+  utterance: "no, make it 600"
+  context: demo_ramesh
+  locale: en
+  tags: [english, correction]
+  state: { open_draft: { id: d1, kind: labour_advance, party: "रामू", amount: 50000 } }
+  expect: tool
+  tool: hisaab_amend
+  args: { draft_id: d1, changes: { amount: 60000 } }
+
+- id: h73
+  utterance: "नहीं, कल दिए थे"
+  context: demo_ramesh
+  locale: hi
+  tags: [correction, date]
+  state: { open_draft: { id: d1, kind: labour_advance, party: "रामू", amount: 50000 } }
+  expect: tool
+  tool: hisaab_amend
+  args: { draft_id: d1, changes: { date: yesterday } }
+
+- id: h74
+  utterance: "रहने दो, मत लिखो"
+  context: demo_ramesh
+  locale: hi
+  tags: [correction, cancel]
+  state: { open_draft: { id: d1, kind: labour_advance, party: "रामू", amount: 50000 } }
+  expect: tool
+  tool: hisaab_cancel
+  args: { draft_id: d1 }
+
+- id: h75
+  utterance: "नहीं, वो गलत था"
+  context: demo_ramesh
+  locale: hi
+  tags: [correction]
+  state: { open_draft: { id: d1, kind: labour_advance, party: "रामू", amount: 50000 } }
+  expect: clarify
+  missing: [correction]
+
+- id: h76
+  utterance: "गलत है, हटाओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [undo]
+  state: { last_entry: { id: e1, kind: labour_advance, party: "रामू", amount: 40000 } }
+  expect: tool
+  tool: hisaab_undo
+  args: { entry_id: last }
+
+- id: h77
+  utterance: "undo the last entry"
+  context: demo_ramesh
+  locale: en
+  tags: [english, undo]
+  state: { last_entry: { id: e1, kind: labour_advance, party: "रामू", amount: 40000 } }
+  expect: tool
+  tool: hisaab_undo
+  args: { entry_id: last }
+
+# ---- Balances, totals, lists --------------------------------------------------------------------
+- id: h78
+  utterance: "रामू का कितना बाकी है"
+  context: demo_ramesh
+  locale: hi
+  tags: [balance]
+  expect: tool
+  tool: get_balance
+  args: { party: "रामू" }
+
+- id: h79
+  utterance: "श्याम का हिसाब बताओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [balance]
+  expect: tool
+  tool: get_balance
+  args: { party: "श्याम" }
+
+- id: h80
+  utterance: "गुप्ता जी का कितना उधार है"
+  context: demo_ramesh
+  locale: hi
+  tags: [balance, udhaar]
+  expect: tool
+  tool: get_balance
+  args: { party: "गुप्ता" }
+
+- id: h81
+  utterance: "इस सीज़न में कितना मुनाफ़ा हुआ"
+  context: demo_ramesh
+  locale: hi
+  tags: [totals]
+  expect: tool
+  tool: get_totals
+  args: { scope: season }
+
+- id: h82
+  utterance: "इस महीने कितना खर्च हुआ"
+  context: demo_ramesh
+  locale: hi
+  tags: [totals]
+  expect: tool
+  tool: get_totals
+  args: { scope: month }
+
+- id: h83
+  utterance: "नवंबर में डीज़ल पर कितना खर्च हुआ"
+  context: demo_ramesh
+  locale: hi
+  tags: [totals, date]
+  expect: tool
+  tool: get_totals
+  args: { scope: month, month: "2026-11", category: diesel }
+
+- id: h84
+  utterance: "पिछले हफ़्ते रामू को क्या क्या दिया था"
+  context: demo_ramesh
+  locale: hi
+  tags: [list, date]
+  expect: tool
+  tool: list_entries
+  args: { party: "रामू", since: last_week }
+
+- id: h85
+  utterance: "आख़िरी पाँच एंट्री दिखाओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [list, number_words]
+  expect: tool
+  tool: list_entries
+  args: { limit: 5 }
+
+# ---- English and Hinglish ------------------------------------------------------------------------
+- id: h86
+  utterance: "I gave Ramu 500 rupees as advance today"
+  context: demo_ramesh
+  locale: en
+  tags: [english, advance, date]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "रामू", amount: 50000, date: today }
+
+- id: h87
+  utterance: "Paid Geeta 1500 for her wages"
+  context: demo_ramesh
+  locale: en
+  tags: [english, payment]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_payment, party: "गीता", amount: 150000 }
+
+- id: h88
+  utterance: "Bought 3 bags of urea from Gupta ji on credit for 800"
+  context: demo_ramesh
+  locale: en
+  tags: [english, input, udhaar]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: input_purchase, party: "गुप्ता", category: fertiliser, qty: 3, unit: bag, amount: 80000 }
+  credit: true
+
+- id: h89
+  utterance: "Sold 10 quintal soybean at 4850 in Indore"
+  context: demo_ramesh
+  locale: en
+  tags: [english, sale, mandi]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: sale, crop: soybean, mandi: indore, qty: 10, unit: quintal, rate: 485000 }
+
+- id: h90
+  utterance: "How much do I owe Ramu"
+  context: demo_ramesh
+  locale: en
+  tags: [english, balance]
+  expect: tool
+  tool: get_balance
+  args: { party: "रामू" }
+
+- id: h91
+  utterance: "Shyam ko paanch sau advance de diya"
+  context: demo_ramesh
+  locale: hi
+  tags: [hinglish, number_words, advance]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: labour_advance, party: "श्याम", amount: 50000 }
+
+- id: h92
+  utterance: "Geeta ne aaj 40 kilo soybean toda"
+  context: demo_ramesh
+  locale: hi
+  tags: [hinglish, piece_work]
+  expect: tool
+  tool: hisaab_draft_attendance
+  args: { date: today, piece_work: [{ name: "गीता", qty: 40, unit: kg }] }
+
+- id: h93
+  utterance: "Season ka profit kitna hai"
+  context: demo_ramesh
+  locale: hi
+  tags: [hinglish, totals]
+  expect: tool
+  tool: get_totals
+  args: { scope: season }
+
+- id: h94
+  utterance: "Gupta ji ko 1000 rupees wapas kar diye"
+  context: demo_ramesh
+  locale: hi
+  tags: [hinglish, repayment]
+  expect: tool
+  tool: hisaab_draft
+  args: { kind: udhaar_repayment, party: "गुप्ता", amount: 100000 }
+
+- id: h95
+  utterance: "रामू को पेशगी दी"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_amount, advance]
+  expect: clarify
+  missing: [amount]
+
+- id: h96
+  utterance: "श्याम को दिए"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_amount, missing_kind]
+  expect: clarify
+  missing: [amount, kind]
+
+- id: h97
+  utterance: "गुप्ता जी को वापस किए"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_amount, repayment]
+  expect: clarify
+  missing: [amount]
+
+- id: h98
+  utterance: "बीज लिया है"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_amount, input]
+  expect: clarify
+  missing: [amount]
+
+- id: h99
+  utterance: "उधार लिया"
+  context: demo_ramesh
+  locale: hi
+  tags: [missing_amount, missing_name, udhaar]
+  expect: clarify
+  missing: [party, amount]
+
+- id: h100
+  utterance: "रामू को 500 दिए"
+  context: demo_ramesh_two_ramus
+  locale: hi
+  tags: [ambiguous_name]
+  expect: clarify
+  missing: [party]
+
+- id: h101
+  utterance: "सोयाबीन बेचा"
+  context: demo_ramesh
+  locale: hi
+  tags: [sale, missing_amount]
+  expect: clarify
+  missing: [qty, rate]
+
+- id: h102
+  utterance: "आज आधे दिन आया"
+  context: demo_ramesh
+  locale: hi
+  tags: [attendance, missing_name]
+  expect: clarify
+  missing: [half_day]

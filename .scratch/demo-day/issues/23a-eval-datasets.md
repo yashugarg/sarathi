@@ -26,12 +26,17 @@ Also write 15–20 short scripts for audio recording (ticket 23 records them).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Owns:** `evals/*.yaml`, `evals/audio/SCRIPTS.md`
 
 **Refs:** PRD NF-16, NF-19, V-5, H-1, H-5; HLD §18
 
-- [ ] ≥ 90 cases in total, ≥ 20% of them expecting a clarify
-- [ ] Every expected arg is consistent with `seed/demo_farmer.yaml` names (or that file's planned names, if ticket 07b isn't merged yet)
-- [ ] A schema validation test over the YAML files passes
+- [x] ≥ 90 cases in total, ≥ 20% of them expecting a clarify
+- [x] Every expected arg is consistent with `seed/demo_farmer.yaml` names (or that file's planned names, if ticket 07b isn't merged yet)
+- [x] A schema validation test over the YAML files passes
+
+## Comments
+
+142 utterance cases (25.4% clarify) + 48 confirm replies + 18 audio scripts; `server/tests/unit/test_eval_datasets.py` and `pyyaml` sit outside Owns because the schema-test AC needs them.
+Names not pinned by the HLD live in `evals/demo_context.yaml` (07b should match); open tool questions (credit/deductions on `hisaab_draft`, dated price asks, screen ids) and the Malwi read of h15–h18, m04 are listed on PR #3.

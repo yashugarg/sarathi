@@ -1,0 +1,235 @@
+# Mandi intent evals. Same case fields as hisaab_utterances.yaml.
+# Arg names follow HLD §7.4: get_prices_today(crop?, mandi_ids?), get_price_trend(crop, mandi_id?,
+# window), compare_mandis(crop). The tools take no date argument, so "yesterday's price" questions
+# expect get_price_trend with window 7 (its card carries per-date highs and lows); the asked day is
+# recorded in `asked_date` for the human reviewer and the runner's `speak` check, not as a tool arg.
+
+- id: m01
+  utterance: "आज सोयाबीन का भाव क्या है?"
+  context: demo_ramesh
+  locale: hi
+  tags: [price_today, journey_2]
+  expect: tool
+  tool: get_prices_today
+  args: { crop: soybean }
+
+- id: m02
+  utterance: "आज इंदौर में सोयाबीन का क्या भाव है"
+  context: demo_ramesh
+  locale: hi
+  tags: [price_today, mandi]
+  expect: tool
+  tool: get_prices_today
+  args: { crop: soybean, mandi_ids: [indore] }
+
+- id: m03
+  utterance: "देवास मंडी में गेहूं का भाव बताओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [price_today, mandi]
+  expect: tool
+  tool: get_prices_today
+  args: { crop: wheat, mandi_ids: [dewas] }
+
+- id: m04
+  utterance: "उज्जैन में चना कितने में जा रहा है"
+  context: demo_ramesh
+  locale: hi
+  tags: [price_today, mandi, malwi]
+  expect: tool
+  tool: get_prices_today
+  args: { crop: chana, mandi_ids: [ujjain] }
+
+- id: m05
+  utterance: "गेहूं का भाव"
+  context: demo_ramesh
+  locale: hi
+  tags: [price_today]
+  expect: tool
+  tool: get_prices_today
+  args: { crop: wheat }
+
+- id: m06
+  utterance: "soybean ka bhav kya chal raha hai Indore mein"
+  context: demo_ramesh
+  locale: hi
+  tags: [hinglish, price_today, mandi]
+  expect: tool
+  tool: get_prices_today
+  args: { crop: soybean, mandi_ids: [indore] }
+
+- id: m07
+  utterance: "What is the soybean price today in Dewas?"
+  context: demo_ramesh
+  locale: en
+  tags: [english, price_today, mandi]
+  expect: tool
+  tool: get_prices_today
+  args: { crop: soybean, mandi_ids: [dewas] }
+
+- id: m08
+  utterance: "चने का रेट बताओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [price_today]
+  expect: tool
+  tool: get_prices_today
+  args: { crop: chana }
+
+- id: m09
+  utterance: "सांवेर मंडी में सोयाबीन का भाव क्या है"
+  context: demo_ramesh
+  locale: hi
+  tags: [price_today, mandi]
+  expect: tool
+  tool: get_prices_today
+  args: { crop: soybean, mandi_ids: [sanwer] }
+
+- id: m10
+  utterance: "सब मंडियों का भाव बताओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [price_today]
+  expect: tool
+  tool: get_prices_today
+  args: {}
+
+- id: m11
+  utterance: "सोयाबीन कहाँ ज़्यादा भाव में बिक रहा है"
+  context: demo_ramesh
+  locale: hi
+  tags: [compare, journey_2]
+  expect: tool
+  tool: compare_mandis
+  args: { crop: soybean }
+
+- id: m12
+  utterance: "इंदौर और देवास में गेहूं किसका भाव ऊपर है"
+  context: demo_ramesh
+  locale: hi
+  tags: [compare, mandi]
+  expect: tool
+  tool: compare_mandis
+  args: { crop: wheat }
+
+- id: m13
+  utterance: "चने के लिए कौन सी मंडी सबसे अच्छी है"
+  context: demo_ramesh
+  locale: hi
+  tags: [compare]
+  expect: tool
+  tool: compare_mandis
+  args: { crop: chana }
+
+- id: m14
+  utterance: "पिछले महीने सोयाबीन का भाव कैसा रहा"
+  context: demo_ramesh
+  locale: hi
+  tags: [trend]
+  expect: tool
+  tool: get_price_trend
+  args: { crop: soybean, window: 30 }
+
+- id: m15
+  utterance: "पिछले हफ़्ते गेहूं का भाव कितना बदला"
+  context: demo_ramesh
+  locale: hi
+  tags: [trend]
+  expect: tool
+  tool: get_price_trend
+  args: { crop: wheat, window: 7 }
+
+- id: m16
+  utterance: "सोयाबीन का तीन महीने का भाव दिखाओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [trend, number_words]
+  expect: tool
+  tool: get_price_trend
+  args: { crop: soybean, window: 90 }
+
+- id: m17
+  utterance: "कल इंदौर में सोयाबीन का भाव क्या था"
+  context: demo_ramesh
+  locale: hi
+  tags: [trend, mandi, date]
+  expect: tool
+  tool: get_price_trend
+  args: { crop: soybean, mandi_id: indore, window: 7 }
+  asked_date: yesterday
+
+- id: m18
+  utterance: "परसों देवास में चने का रेट क्या था"
+  context: demo_ramesh
+  locale: hi
+  tags: [trend, mandi, date]
+  expect: tool
+  tool: get_price_trend
+  args: { crop: chana, mandi_id: dewas, window: 7 }
+  asked_date: day_before
+
+- id: m19
+  utterance: "सोयाबीन ऊपर जा रहा है या नीचे"
+  context: demo_ramesh
+  locale: hi
+  tags: [trend]
+  expect: tool
+  tool: get_price_trend
+  args: { crop: soybean }
+
+- id: m20
+  utterance: "सोयाबीन अभी बेच दूँ या रुकूँ"
+  context: demo_ramesh
+  locale: hi
+  tags: [no_advice, price_today]
+  expect: tool
+  tool: get_prices_today
+  args: { crop: soybean }
+
+- id: m21
+  utterance: "पिछले महीने भाव कितना बढ़ा"
+  context: demo_ramesh
+  locale: hi
+  tags: [trend, missing_crop]
+  expect: clarify
+  missing: [crop]
+
+- id: m22
+  utterance: "कौन सी मंडी ऊपर चल रही है"
+  context: demo_ramesh
+  locale: hi
+  tags: [compare, missing_crop]
+  expect: clarify
+  missing: [crop]
+
+- id: m23
+  utterance: "Indore ka trend dikhao"
+  context: demo_ramesh
+  locale: hi
+  tags: [hinglish, trend, mandi, missing_crop]
+  expect: clarify
+  missing: [crop]
+
+- id: m24
+  utterance: "which mandi is paying more"
+  context: demo_ramesh
+  locale: en
+  tags: [english, compare, missing_crop]
+  expect: clarify
+  missing: [crop]
+
+- id: m25
+  utterance: "ट्रेंड बताओ"
+  context: demo_ramesh
+  locale: hi
+  tags: [trend, missing_crop]
+  expect: clarify
+  missing: [crop]
+
+- id: m26
+  utterance: "कौन सा भाव बेहतर है"
+  context: demo_ramesh
+  locale: hi
+  tags: [compare, missing_crop]
+  expect: clarify
+  missing: [crop]

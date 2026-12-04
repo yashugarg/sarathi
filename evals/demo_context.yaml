@@ -1,0 +1,43 @@
+# Names the eval sets are allowed to use. They match seed/demo_farmer.yaml (ticket 07b): keep the
+# two files in step. `planned: false` marks names first defined here (the dealer, the trader, the
+# second Ramu, the extra new workers); the second Ramu exists only in `demo_ramesh_two_ramus`.
+#
+# Money is integer paise. Party names are the Devanagari spelling a Tool arg should carry; the
+# model may hear a Latin or honorific variant, and find_party resolves it (HLD §10.1).
+
+contexts:
+  # The default demo farmer: Ramesh ji with one Ramu.
+  demo_ramesh:
+    farmer: { id: demo_ramesh, name: "रमेश", honorific: "जी", locale: hi, main_crop: soybean }
+    mandi_ids: [indore, dewas, ujjain]
+    parties:
+      - { id: ramu, name: "रामू", aliases: ["Ramu", "रामू भैया"], kind: labourer, terms: { kind: daily, rate_paise: 30000 } }
+      - { id: shyam, name: "श्याम", aliases: ["Shyam", "श्याम भैया"], kind: labourer, terms: { kind: yearly, amount_paise: 6000000 } }
+      - { id: geeta, name: "गीता", aliases: ["Geeta", "गीता बाई"], kind: labourer, terms: { kind: per_unit, unit: kg } }
+      - { id: gupta, name: "गुप्ता", aliases: ["गुप्ता जी", "Gupta", "Gupta ji", "गुप्ता कृषि केंद्र"], kind: dealer, planned: false }
+      - { id: agrawal, name: "अग्रवाल", aliases: ["अग्रवाल जी", "Agrawal", "अग्रवाल ट्रेडर्स"], kind: trader, planned: false }
+    # Names that are not yet parties: used by hisaab_draft_worker and by "unknown name" clarify cases.
+    new_names: ["भूरा", "कमला", "सुरेश"]
+
+  # Same farmer with two Ramus, for ambiguous-name cases (HLD §10.1, PRD H-5).
+  demo_ramesh_two_ramus:
+    farmer: { id: demo_ramesh, name: "रमेश", honorific: "जी", locale: hi, main_crop: soybean }
+    mandi_ids: [indore, dewas, ujjain]
+    parties:
+      - { id: ramu_patel, name: "रामू पटेल", aliases: ["रामू", "Ramu Patel"], kind: labourer, terms: { kind: daily, rate_paise: 30000 } }
+      - { id: ramu_yadav, name: "रामू यादव", aliases: ["रामू", "Ramu Yadav"], kind: labourer, planned: false, terms: { kind: daily, rate_paise: 35000 } }
+      - { id: shyam, name: "श्याम", aliases: ["Shyam"], kind: labourer, terms: { kind: yearly, amount_paise: 6000000 } }
+      - { id: geeta, name: "गीता", aliases: ["Geeta"], kind: labourer, terms: { kind: per_unit, unit: kg } }
+      - { id: gupta, name: "गुप्ता", aliases: ["गुप्ता जी", "Gupta ji"], kind: dealer, planned: false }
+    new_names: ["भूरा", "कमला", "सुरेश"]
+
+# Closed vocabularies the validation test checks expectations against.
+crops: [soybean, wheat, chana]
+# HLD §11 ingests Indore, Dewas, Ujjain, Sanwer and Mhow.
+mandis: [indore, dewas, ujjain, sanwer, mhow]
+# HLD §9.1 entry kinds that hisaab_draft can create.
+draft_kinds: [labour_payment, labour_advance, input_purchase, udhaar_repayment, sale, other_expense, other_income]
+categories: [seed, fertiliser, spray, diesel, equipment_rent, other]
+# HLD §6.3 screens as snake_case ids. Only `price_analysis` is spelled out in the HLD (§15.2); the
+# rest are planned names for the deep links `sarathi://screen/<name>`.
+screens: [home, farm_books, worker_ledger, price_analysis, diagnosis, briefing_player]

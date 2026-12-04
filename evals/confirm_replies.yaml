@@ -1,0 +1,392 @@
+# Confirm-reply set for domain/confirm.py (HLD §9.2, ADR-0005): what the farmer says right after
+# the read-back, and how the classifier must label it.
+#
+# Rules pinned here (deliberately boring):
+#   - negation wins: any negate word beats an affirm word ("हाँ… नहीं" is negate);
+#   - any number in the reply (digits or number words) is a correction, so negate ("नहीं, 400 था");
+#   - anything else without an affirm word is unclear and changes nothing.
+# Each reply is judged after this read-back, so `readback` is context only, never an input.
+
+- id: c01
+  reply: "हाँ"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c02
+  reply: "हां"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c03
+  reply: "हां जी"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c04
+  reply: "हाँ जी कर दो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c05
+  reply: "हां जी कर दो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c06
+  reply: "जी हाँ"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c07
+  reply: "हाँ हाँ"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: [repeat]
+
+- id: c08
+  reply: "हाँ, लिख दो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c09
+  reply: "ठीक है"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c10
+  reply: "ठीक है जी"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c11
+  reply: "सही है"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c12
+  reply: "हाँ सही है"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c13
+  reply: "कर दो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c14
+  reply: "लिख दो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: []
+
+- id: c15
+  reply: "हाँ भैया, सही है"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: [malwi]
+
+- id: c16
+  reply: "ओके"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: [code_mix]
+
+- id: c17
+  reply: "ok"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: [code_mix]
+
+- id: c18
+  reply: "हाँ ok कर दो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: affirm
+  tags: [code_mix]
+
+- id: c19
+  reply: "yes"
+  context: demo_ramesh
+  locale: en
+  readback: "Ramu, advance, 500 rupees, today. Is that right?"
+  label: affirm
+  tags: [english]
+
+- id: c20
+  reply: "yes, go ahead and save it"
+  context: demo_ramesh
+  locale: en
+  readback: "Ramu, advance, 500 rupees, today. Is that right?"
+  label: affirm
+  tags: [english]
+
+- id: c21
+  reply: "नहीं"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: []
+
+- id: c22
+  reply: "नहीं नहीं"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: [repeat]
+
+- id: c23
+  reply: "ना"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: []
+
+- id: c24
+  reply: "ना जी"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: []
+
+- id: c25
+  reply: "गलत है"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: []
+
+- id: c26
+  reply: "मत लिखो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: []
+
+- id: c27
+  reply: "रुको"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: []
+
+- id: c28
+  reply: "हाँ… नहीं रुको"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: [negation_wins]
+
+- id: c29
+  reply: "हाँ नहीं, ठहरो रुको"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: [negation_wins]
+
+- id: c30
+  reply: "हाँ जी, नहीं मत करो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: [negation_wins]
+
+- id: c31
+  reply: "ठीक है पर नहीं"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: [negation_wins]
+
+- id: c32
+  reply: "नहीं 400"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: [number]
+
+- id: c33
+  reply: "नहीं, 400 था"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: [number]
+
+- id: c34
+  reply: "नहीं, चार सौ था"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: [number, number_words]
+
+- id: c35
+  reply: "हाँ पर 600 कर दो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: [number, negation_wins]
+
+- id: c36
+  reply: "ठीक है, हज़ार लिखो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: negate
+  tags: [number, number_words]
+
+- id: c37
+  reply: "no"
+  context: demo_ramesh
+  locale: en
+  readback: "Ramu, advance, 500 rupees, today. Is that right?"
+  label: negate
+  tags: [english]
+
+- id: c38
+  reply: "no, it was 400"
+  context: demo_ramesh
+  locale: en
+  readback: "Ramu, advance, 500 rupees, today. Is that right?"
+  label: negate
+  tags: [english, number]
+
+- id: c39
+  reply: "हम्म"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: unclear
+  tags: []
+
+- id: c40
+  reply: "हूँ"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: unclear
+  tags: []
+
+- id: c41
+  reply: "क्या"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: unclear
+  tags: []
+
+- id: c42
+  reply: "क्या बोला"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: unclear
+  tags: []
+
+- id: c43
+  reply: "फिर से बोलो"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: unclear
+  tags: []
+
+- id: c44
+  reply: "रामू को ही दिया था"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: unclear
+  tags: []
+
+- id: c45
+  reply: "अच्छा"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: unclear
+  tags: []
+
+- id: c46
+  reply: "कितना हुआ"
+  context: demo_ramesh
+  locale: hi
+  readback: "रामू को ₹500 पेशगी, आज। सही है?"
+  label: unclear
+  tags: []
+
+- id: c47
+  reply: "what"
+  context: demo_ramesh
+  locale: en
+  readback: "Ramu, advance, 500 rupees, today. Is that right?"
+  label: unclear
+  tags: [english]
+
+- id: c48
+  reply: "hmm"
+  context: demo_ramesh
+  locale: en
+  readback: "Ramu, advance, 500 rupees, today. Is that right?"
+  label: unclear
+  tags: [english]
