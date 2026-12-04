@@ -213,7 +213,20 @@ class Store:
             season_default = (farmer_doc or {}).get("current_season_id") or DEFAULT_SEASON
             entry_fields = {k: v for k, v in draft.fields.items() if k in _ENTRY_FIELDS}
             entry_fields.setdefault("season_id", season_default)
-            entry = Entry.model_validate({**entry_fields, "id": entry_id, "kind": draft.kind})
+            # An attendance Draft holds one line per Worker; each becomes its own Entry (H-20).
+            # The first keeps the Draft's idempotency id, the rest are `<id>-<n>`.
+            entries_new = [
+                Entry.model_validate(
+                    {
+                        **entry_fields,
+                        **{k: v for k, v in line.items() if k in _ENTRY_FIELDS},
+                        "id": entry_id if i == 0 else f"{entry_id}-{i}",
+                        "kind": line.get("kind", draft.kind),
+                    }
+                )
+                for i, line in enumerate(draft.fields.get("lines") or [{}])
+            ]
+            entry = entries_new[0]
 
             entry_docs = await t.list(f"{base}/entries")
             party_docs = await t.list(f"{base}/parties")
@@ -224,21 +237,22 @@ class Store:
                 party = next(p for p in parties if p.id == entry.party_id)
                 t.set(f"{base}/parties/{party.id}", _dump(party), merge=True)
 
-            entries = [Entry.model_validate(d) for d in entry_docs] + [entry]
-            doc = {
-                **_dump(entry),
-                "month": entry.date.strftime("%Y-%m"),
-                "source": source,
-                "utterance_text": utterance_text,
-                "draft_id": draft_id,
-                "created_at": now,
-                **{
-                    k: draft.fields[k]  # worker_terms keeps its terms on the Entry
-                    for k in ("terms_kind", "start_date", "end_date")
-                    if k in draft.fields
-                },
-            }
-            t.set(f"{base}/entries/{entry_id}", doc)
+            entries = [Entry.model_validate(d) for d in entry_docs] + entries_new
+            for e in entries_new:
+                doc = {
+                    **_dump(e),
+                    "month": e.date.strftime("%Y-%m"),
+                    "source": source,
+                    "utterance_text": utterance_text,
+                    "draft_id": draft_id,
+                    "created_at": now,
+                    **{
+                        k: draft.fields[k]  # worker_terms keeps its terms on the Entry
+                        for k in ("terms_kind", "start_date", "end_date")
+                        if k in draft.fields
+                    },
+                }
+                t.set(f"{base}/entries/{e.id}", doc)
             t.set(
                 f"{base}/drafts/{draft_id}",
                 {
