@@ -131,6 +131,27 @@ async def test_attendance_with_piece_work_is_one_draft_and_updates_balances(env)
     assert await env.balance("geeta") == 0
 
 
+async def test_undo_of_a_line_removes_the_whole_draft_and_says_only_what_it_removed(env):
+    r = await env.call(
+        "hisaab_draft_attendance",
+        {"date": "2026-11-19", "present": ["रामू"], "piece_work": [{"name": "गीता", "qty": 40}]},
+    )
+    saved = await confirm_by_tap(env, r)  # Ramu ₹300 + Geeta ₹200
+    first = saved.card.payload["entry_id"]
+    undone = await env.call("hisaab_undo", {"entry_id": f"{first}-1"})
+    assert undone.card.payload["amount_paise"] == 50000
+    assert undone.for_model["numbers"] == [50000]
+    assert await env.balance("ramu") == 0 and await env.balance("geeta") == 0
+    again = await env.call("hisaab_undo", {"entry_id": "last"})
+    assert again.for_model["status"] == "already_voided"
+
+
+async def test_piece_work_for_a_worker_without_per_unit_terms_is_refused(env):
+    r = await env.call("hisaab_draft_attendance", {"piece_work": [{"name": "रामू", "qty": 40}]})
+    assert r.for_model["status"] == "no_piece_terms" and r.card is None
+    assert await env.store.open_drafts(FARMER, env.clock()) == []
+
+
 async def test_half_day_earns_half_the_daily_rate(env):
     r = await env.call("hisaab_draft_attendance", {"half_day": ["रामू"]})
     assert r.card.payload["lines"][0]["amount_paise"] == 15000

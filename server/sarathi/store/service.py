@@ -261,9 +261,8 @@ class Store:
                     "updated_at": now,
                 },
             )
-            _write_projections(
-                t, base, entries, parties, entry.season_id, now, touched=entry.party_id
-            )
+            party_ids = list(dict.fromkeys(e.party_id for e in entries_new if e.party_id))
+            _write_projections(t, base, entries, parties, entry.season_id, now, touched=party_ids)
             feed = FeedItem(
                 id=f"entry-{entry_id}",
                 agent="hisaab",
@@ -271,8 +270,9 @@ class Store:
                 params={
                     "entry_id": entry_id,
                     "entry_kind": entry.kind.value,
-                    "amount_paise": entry.amount_paise,
+                    "amount_paise": sum(e.amount_paise for e in entries_new),  # the whole Draft
                     "party_id": entry.party_id,
+                    "party_ids": party_ids,
                 },
                 card_type="entry_saved",
                 ts=now,
@@ -307,13 +307,74 @@ class Store:
             voided = next(e for e in entries if e.id == entry_id)
             parties = [Party.model_validate(d) for d in party_docs]
             _write_projections(
-                t, base, entries, parties, voided.season_id, now, touched=voided.party_id
+                t,
+                base,
+                entries,
+                parties,
+                voided.season_id,
+                now,
+                touched=[voided.party_id] if voided.party_id else [],
             )
             feed = FeedItem(
                 id=f"void-{entry_id}",
                 agent="hisaab",
                 kind="entry_voided",
                 params={"entry_id": entry_id, "amount_paise": voided.amount_paise},
+                card_type="entry_voided",
+                ts=now,
+            )
+            t.set(f"{base}/feed/{feed.id}", _dump(feed))
+            return voided
+
+        return await self._b.transaction(txn)
+
+    async def void_entry_group(
+        self, farmer_id: str, entry_id: str, now: datetime, reason: str | None = None
+    ) -> list[Entry]:
+        """Void every still-active Entry saved by the same Draft as `entry_id`, in one transaction.
+
+        Returns only what this call voided, so a spoken total never counts a line twice (H-3).
+        """
+        base = _farmer(farmer_id)
+
+        async def txn(t: Txn) -> list[Entry]:
+            raw = await t.get(f"{base}/entries/{entry_id}")
+            if raw is None:
+                raise NotFound(f"entry {entry_id}")
+            entry_docs = await t.list(f"{base}/entries")
+            party_docs = await t.list(f"{base}/parties")
+            draft_id = raw.get("draft_id")
+            active = EntryStatus.ACTIVE.value
+            group = {
+                d["id"]
+                for d in entry_docs
+                if d.get("status", active) == active
+                and (d["id"] == entry_id or (draft_id and d.get("draft_id") == draft_id))
+            }
+            docs = [
+                {**d, "status": EntryStatus.VOIDED.value, "voided_at": now, "voided_reason": reason}
+                if d["id"] in group
+                else d
+                for d in entry_docs
+            ]
+            for d in docs:
+                if d["id"] in group:
+                    t.set(f"{base}/entries/{d['id']}", d)
+            entries = [Entry.model_validate(d) for d in docs]
+            voided = [e for e in entries if e.id in group]
+            if not voided:
+                return []
+            parties = [Party.model_validate(d) for d in party_docs]
+            party_ids = list(dict.fromkeys(e.party_id for e in voided if e.party_id))
+            _write_projections(t, base, entries, parties, voided[0].season_id, now, party_ids)
+            feed = FeedItem(
+                id=f"void-{entry_id}",
+                agent="hisaab",
+                kind="entry_voided",
+                params={
+                    "entry_id": entry_id,
+                    "amount_paise": sum(e.amount_paise for e in voided),
+                },
                 card_type="entry_voided",
                 ts=now,
             )
@@ -397,13 +458,13 @@ def _write_projections(
     parties: list[Party],
     season_id: str | None,
     now: datetime,
-    touched: str | None,
+    touched: list[str],
 ) -> None:
     # Balances span all seasons; the summary is per Season.
     balances = project(entries, parties).parties
     for pid, bal in balances.items():
         data: Doc = _dump(bal)
-        if pid == touched:
+        if pid in touched:
             data["last_entry_at"] = now
         t.set(f"{base}/parties/{pid}", data, merge=True)
     season = season_id or DEFAULT_SEASON

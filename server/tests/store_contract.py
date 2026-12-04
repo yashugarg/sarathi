@@ -165,3 +165,47 @@ async def test_confirm_refuses_a_draft_amended_since_the_confirmed_version(store
     assert await store.list_entries(fid) == []
     entry = await store.confirm_draft(fid, "v1", NOW, expected_version=2)
     assert entry.amount_paise == 40000
+
+
+async def _attendance_draft(store, fid):
+    lines = [
+        {"party_id": "ramu", "kind": "work_day", "attendance": "present", "amount_paise": 30000},
+        {"party_id": "geeta", "kind": "piece_work", "qty": "40", "unit": "kg",
+         "rate_paise": 500, "amount_paise": 20000},
+    ]  # fmt: skip
+    terms = WorkerTerms(
+        kind=TermsKind.PER_UNIT, rate_paise=500, unit="kg", start_date=date(2026, 11, 1)
+    )
+    geeta = Party(id="geeta", name="Geeta", kind=PartyKind.LABOURER, terms=terms)
+    await store.put_party(fid, geeta)
+    await store.put_draft(draft(fid, "att", EntryKind.WORK_DAY, lines=lines), NOW)
+    return await store.confirm_draft(fid, "att", NOW)
+
+
+async def test_multi_line_draft_feed_carries_total_and_every_party(store, fid):
+    await seed(store, fid)
+    await _attendance_draft(store, fid)
+    (item,) = await store.list_feed(fid)
+    assert item.params["amount_paise"] == 50000
+    assert item.params["party_ids"] == ["ramu", "geeta"]
+    for pid in ("ramu", "geeta"):  # every line's party is touched, not only the first
+        assert (await store._b.get(f"farmers/{fid}/parties/{pid}"))["last_entry_at"] == NOW
+
+
+async def test_void_group_voids_all_active_lines_once_and_reports_only_those(store, fid):
+    await seed(store, fid)
+    first = await _attendance_draft(store, fid)
+    second_id = f"{first.id}-1"
+    assert (await store.get_entry(fid, second_id)).amount_paise == 20000
+    voided = await store.void_entry_group(fid, second_id, NOW)  # any line voids the whole Draft
+    assert sorted(e.amount_paise for e in voided) == [20000, 30000]
+    assert (await store.get_balance(fid, "geeta")).balance_paise == 0
+    assert await store.void_entry_group(fid, first.id, NOW) == []  # nothing left to void
+
+
+async def test_void_group_skips_lines_voided_earlier(store, fid):
+    await seed(store, fid)
+    first = await _attendance_draft(store, fid)
+    await store.void_entry(fid, f"{first.id}-1", NOW)
+    voided = await store.void_entry_group(fid, first.id, NOW)
+    assert [e.amount_paise for e in voided] == [30000]

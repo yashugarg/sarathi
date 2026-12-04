@@ -209,6 +209,10 @@ async def hisaab_draft_attendance(ctx: ToolContext, args: AttendanceArgs) -> Too
         p = resolve(name)
         if isinstance(p, ToolResult):
             return p  # nothing is saved until every name is understood
+        if build is _piece_line and not (p.terms and p.terms.kind == TermsKind.PER_UNIT):
+            # only per-unit Terms earn from Piece work: never read back an uncredited earning
+            speak = text("piece_no_terms", ctx.locale, party=p.name)
+            return ToolResult({"status": "no_piece_terms", "speak": speak, "numbers": []})
         new.append(build(p, arg))
 
     base = await _open_draft_of(ctx, lambda d: bool(d.fields.get("lines")))
