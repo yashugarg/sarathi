@@ -61,6 +61,7 @@ source_modules = ["sarathi.domain"]
 forbidden_modules = [
   "google",
   "firebase_admin",
+  "yaml",
   "fastapi",
   "sarathi.store",
   "sarathi.voice",
