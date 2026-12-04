@@ -1,0 +1,5 @@
+unauthenticated: "Could not sign you in, please reopen the app"
+bad_message: "Something went wrong, please try again"
+upstream_unavailable: "No answer right now, please ask again"
+get_time_speak: "The time is {time}"
+tool_error: "That did not work, please try again"
