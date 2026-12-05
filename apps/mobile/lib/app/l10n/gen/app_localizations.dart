@@ -976,6 +976,30 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'आपने कहा'**
   String get orbYouSaid;
+
+  /// No description provided for @appTagline.
+  ///
+  /// In hi, this message translates to:
+  /// **'आप बोलिए, सारथी काम करेगा'**
+  String get appTagline;
+
+  /// No description provided for @cropDisclaimer.
+  ///
+  /// In hi, this message translates to:
+  /// **'यह मशीन का अनुमान है। पक्का करने के लिए विशेषज्ञ से बात करें।'**
+  String get cropDisclaimer;
+
+  /// No description provided for @cropPhotoHint.
+  ///
+  /// In hi, this message translates to:
+  /// **'बीमार पत्ते को पास से, रोशनी में खींचिए'**
+  String get cropPhotoHint;
+
+  /// No description provided for @briefingDaily.
+  ///
+  /// In hi, this message translates to:
+  /// **'रोज़ सुबह 6 बजे नई बात आती है'**
+  String get briefingDaily;
 }
 
 class _AppLocalizationsDelegate

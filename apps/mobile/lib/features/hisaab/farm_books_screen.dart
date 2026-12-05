@@ -9,6 +9,7 @@ import '../../core/data/data_providers.dart';
 import '../../core/data/models.dart';
 import '../../core/data/offline_banner.dart';
 import '../../core/format/format.dart';
+import '../../core/ui/sarathi_ui.dart';
 
 class FarmBooksScreen extends ConsumerWidget {
   const FarmBooksScreen({super.key});
@@ -26,18 +27,8 @@ class FarmBooksScreen extends ConsumerWidget {
         parties.where((p) => !p.isWorker && p.balancePaise != 0).toList();
     final recent = entries.where((e) => !e.voided && e.amountPaise != 0).take(10);
 
-    Widget heading(String t) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
-          child: Text(t, style: Theme.of(context).textTheme.titleMedium),
-        );
-    // Each section sits on its own white card (design "Agent 2 · Hisab").
-    Widget section(List<Widget> children) => Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(children: children),
-          ),
-        );
+    Widget heading(String t) => SectionHeading(t);
+    Widget section(List<Widget> children) => SectionCard(children: children);
     Widget row(IconData icon, String label, int paise, {VoidCallback? onTap, Key? key}) =>
         ListTile(
           key: key,
@@ -60,7 +51,17 @@ class FarmBooksScreen extends ConsumerWidget {
               child: Text(l10n.dataNoData),
             )
           else ...[
-            _ProfitHero(summary: summary),
+            HeroPanel(
+              color: AgentStyle.hisaab.ink,
+              icon: Icons.trending_up,
+              label: l10n.dataSeasonProfit,
+              value: formatPaise(summary.profitPaise),
+              valueKey: const ValueKey('profit'),
+              parts: [
+                (Icons.sell, l10n.cardSales, formatPaise(summary.salesPaise)),
+                (Icons.shopping_cart, l10n.cardCosts, formatPaise(summary.costsPaise)),
+              ],
+            ),
             heading(l10n.dataWhereMoneyWent),
             section([
               Padding(
@@ -100,57 +101,6 @@ class FarmBooksScreen extends ConsumerWidget {
           const SizedBox(height: 24),
         ],
       ),
-    );
-  }
-}
-
-/// The season at a glance in Hisaab blue: profit large, sales and costs under it.
-class _ProfitHero extends StatelessWidget {
-  const _ProfitHero({required this.summary});
-  final SummaryDoc summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    const light = TextStyle(color: Color(0xFFCFDDF0), fontSize: 16);
-    const value = TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700);
-    Widget part(IconData icon, String label, int paise) => Expanded(
-          child: Row(children: [
-            Icon(icon, color: const Color(0xFFCFDDF0), size: 20),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: light),
-                Text(formatPaise(paise), style: value),
-              ]),
-            ),
-          ]),
-        );
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AgentStyle.hisaab.ink,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.trending_up, color: Color(0xFFCFDDF0), size: 22),
-          const SizedBox(width: 6),
-          Text(l10n.dataSeasonProfit, style: light),
-        ]),
-        Text(
-          formatPaise(summary.profitPaise),
-          key: const ValueKey('profit'),
-          style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 10),
-        Row(children: [
-          part(Icons.sell, l10n.cardSales, summary.salesPaise),
-          const SizedBox(width: 8),
-          part(Icons.shopping_cart, l10n.cardCosts, summary.costsPaise),
-        ]),
-      ]),
     );
   }
 }

@@ -564,4 +564,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orbYouSaid => 'You said';
+
+  @override
+  String get appTagline => 'You talk. Sarathi does the work.';
+
+  @override
+  String get cropDisclaimer =>
+      'This is a machine estimate. Talk to an expert to be sure.';
+
+  @override
+  String get cropPhotoHint => 'Take the sick leaf up close, in good light';
+
+  @override
+  String get briefingDaily => 'A new briefing arrives every morning at 6';
 }

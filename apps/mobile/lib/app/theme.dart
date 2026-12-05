@@ -120,6 +120,15 @@ ThemeData buildTheme() {
       ),
     ),
     listTileTheme: const ListTileThemeData(iconColor: SarathiColors.ink),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: SarathiColors.surface,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFD9D3C3)),
+      ),
+    ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         selectedBackgroundColor: SarathiColors.ink,

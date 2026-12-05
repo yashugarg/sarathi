@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
+import '../../app/theme.dart';
 import '../../core/data/data_providers.dart';
 import '../../core/data/models.dart';
 import '../../core/data/offline_banner.dart';
 import '../../core/format/format.dart';
+import '../../core/ui/sarathi_ui.dart';
 
 /// H-8: one worker's earned, paid and Balance, with their Entries. Opened by
 /// `party_id`, or by `party` (a spoken name matched against names and aliases).
@@ -40,14 +42,6 @@ class WorkerLedgerScreen extends ConsumerWidget {
     final entries = (ref.watch(entriesProvider).value?.value ?? const <EntryDoc>[])
         .where((e) => party != null && e.partyId == party.id && !e.voided);
 
-    Widget row(IconData icon, String label, int paise, {Key? key}) => ListTile(
-          key: key,
-          leading: Icon(icon, size: 28),
-          title: Text(label),
-          trailing: Text(formatPaise(paise),
-              style: Theme.of(context).textTheme.titleLarge),
-        );
-
     return Scaffold(
       appBar: AppBar(title: Text(party?.name ?? l10n.cardWorkers)),
       body: ListView(
@@ -61,15 +55,19 @@ class WorkerLedgerScreen extends ConsumerWidget {
                   : l10n.dataConnecting),
             )
           else ...[
-            row(Icons.work, l10n.cardEarned, party.earnedPaise),
-            row(Icons.payments, l10n.cardPaid, party.paidPaise),
-            row(Icons.account_balance_wallet, l10n.cardBalance, party.balancePaise,
-                key: const ValueKey('balance')),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-              child: Text(l10n.dataRecentEntries,
-                  style: Theme.of(context).textTheme.titleMedium),
+            HeroPanel(
+              color: AgentStyle.hisaab.ink,
+              icon: Icons.account_balance_wallet,
+              label: l10n.cardBalance,
+              value: formatPaise(party.balancePaise),
+              valueKey: const ValueKey('balance'),
+              parts: [
+                (Icons.work, l10n.cardEarned, formatPaise(party.earnedPaise)),
+                (Icons.payments, l10n.cardPaid, formatPaise(party.paidPaise)),
+              ],
             ),
+            SectionHeading(l10n.dataRecentEntries),
+            SectionCard(children: [
             for (final e in entries)
               ListTile(
                 key: ValueKey('entry-${e.id}'),
@@ -78,6 +76,8 @@ class WorkerLedgerScreen extends ConsumerWidget {
                 subtitle: Text(formatDate(e.date, lang)),
                 trailing: e.amountPaise == 0 ? null : Text(formatPaise(e.amountPaise)),
               ),
+            ]),
+            const SizedBox(height: 24),
           ],
         ],
       ),

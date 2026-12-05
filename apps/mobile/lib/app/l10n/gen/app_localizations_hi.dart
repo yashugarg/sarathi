@@ -565,4 +565,17 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get orbYouSaid => 'आपने कहा';
+
+  @override
+  String get appTagline => 'आप बोलिए, सारथी काम करेगा';
+
+  @override
+  String get cropDisclaimer =>
+      'यह मशीन का अनुमान है। पक्का करने के लिए विशेषज्ञ से बात करें।';
+
+  @override
+  String get cropPhotoHint => 'बीमार पत्ते को पास से, रोशनी में खींचिए';
+
+  @override
+  String get briefingDaily => 'रोज़ सुबह 6 बजे नई बात आती है';
 }

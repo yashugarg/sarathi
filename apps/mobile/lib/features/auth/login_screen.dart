@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
 import '../../app/router.dart';
+import '../../app/theme.dart';
+import '../../core/ui/sarathi_ui.dart';
 import 'auth_controller.dart';
 import 'auth_gateway.dart';
 
@@ -48,6 +50,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            const _Brand(),
+            const SizedBox(height: 28),
             Text(l.authPrompt, style: style.headlineMedium),
             const SizedBox(height: 24),
             if (!onCode) ...[
@@ -141,6 +145,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             const SizedBox(height: 32),
             OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(60),
+                backgroundColor: SarathiColors.surface,
+              ),
               key: const Key('trySample'),
               onPressed: s.busy ? null : c.trySampleFarmWithoutPhone,
               icon: const Icon(Icons.agriculture),
@@ -167,12 +175,15 @@ class WelcomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            const _Brand(),
+            const SizedBox(height: 28),
             Text(
               l.authWelcome,
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
               key: const Key('chooseSample'),
               onPressed: s.busy ? null : c.chooseSampleFarm,
               icon: const Icon(Icons.agriculture),
@@ -180,6 +191,10 @@ class WelcomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(64),
+                backgroundColor: SarathiColors.surface,
+              ),
               key: const Key('chooseOwn'),
               onPressed: s.busy
                   ? null
@@ -210,6 +225,33 @@ class WelcomeScreen extends ConsumerWidget {
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => const Scaffold(
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            SarathiMark(size: 72),
+            SizedBox(height: 24),
+            CircularProgressIndicator(),
+          ]),
+        ),
+      );
+}
+
+/// Sarathi's mark, name and promise at the top of sign-in and first run.
+class _Brand extends StatelessWidget {
+  const _Brand();
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    return Row(children: [
+      const SarathiMark(size: 64),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l.appName, style: t.displaySmall),
+          Text(l.appTagline, style: t.bodyMedium?.copyWith(color: SarathiColors.muted)),
+        ]),
+      ),
+    ]);
+  }
 }

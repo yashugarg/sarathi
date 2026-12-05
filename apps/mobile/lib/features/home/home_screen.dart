@@ -11,6 +11,7 @@ import '../../core/data/data_providers.dart';
 import '../../core/data/models.dart';
 import '../../core/data/offline_banner.dart';
 import '../../core/format/format.dart';
+import '../../core/ui/sarathi_ui.dart';
 
 /// R-1, P-3: Home puts the three agents (Mandi, Hisaab, Crop doctor) up front, each
 /// with today's number and a phrase to say, and the mic one tap away (design "Home A").
@@ -202,15 +203,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: SarathiColors.brand,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: const Icon(Icons.spa, color: SarathiColors.ground, size: 22),
-      ),
+      const SarathiMark(),
       const SizedBox(width: 10),
       Expanded(
         child: Text(appName, style: Theme.of(context).textTheme.titleLarge),

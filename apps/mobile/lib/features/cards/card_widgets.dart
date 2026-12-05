@@ -18,6 +18,16 @@ String _loc(LocalisedText? t, String lang) =>
 List<String> _locAll(List<LocalisedText> l, String lang) =>
     l.map((t) => _loc(t, lang)).where((s) => s.isNotEmpty).toList();
 
+/// Which agent a card belongs to, for its colour (Home, Talk and the cards share it).
+AgentStyle _agentOf(CardPayload p) => switch (p) {
+      PriceToday() || PriceTrend() || MandiCompare() => AgentStyle.mandi,
+      EntryConfirm() || EntrySaved() || EntryCancelled() || EntryVoided() || Balance() ||
+      SeasonSummary() || MonthTotals() || EntryList() =>
+        AgentStyle.hisaab,
+      Diagnosis() || Remedy() || Escalate() => AgentStyle.crop,
+      _ => AgentStyle.sarathi,
+    };
+
 /// Frame shared by every card: title, body, as-of line and the "सुनाओ" button.
 class CardShell extends StatelessWidget {
   const CardShell({
@@ -52,8 +62,16 @@ class CardShell extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, size: 28),
-                const SizedBox(width: 8),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: _agentOf(payload).tint,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, size: 24, color: _agentOf(payload).ink),
+                ),
+                const SizedBox(width: 10),
                 Expanded(child: Text(title, style: t.titleMedium)),
                 if (stale)
                   Chip(
@@ -635,13 +653,28 @@ class DiagnosisCard extends StatelessWidget {
       icon: Icons.local_florist,
       title: '${_loc(p.crop.names, lang)} · ${l.cardLikelyProblem}',
       children: [
-        for (final c in p.candidates)
-          _Line(
-            Icons.bug_report,
-            _loc(c.names, lang),
-            l.cardConfidence(c.confidence),
-            bold: c == p.candidates.first,
+        if (p.candidates.isNotEmpty)
+          // The most likely problem leads, large; the others follow as lines.
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_loc(p.candidates.first.names, lang),
+                  style: Theme.of(context).textTheme.titleLarge),
+              Container(
+                margin: const EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AgentStyle.mandi.tint,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(l.cardConfidence(p.candidates.first.confidence),
+                    style: TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w700, color: AgentStyle.mandi.ink)),
+              ),
+            ]),
           ),
+        for (final c in p.candidates.skip(1))
+          _Line(Icons.bug_report, _loc(c.names, lang), l.cardConfidence(c.confidence)),
       ],
     );
   }
@@ -694,10 +727,14 @@ class EscalateCard extends StatelessWidget {
       icon: Icons.support_agent,
       title: l.cardEscalateTitle,
       children: [
-        FilledButton.icon(
-          onPressed: () => actions.call(p.helplinePhone),
-          icon: const Icon(Icons.call),
-          label: Text(l.cardCall(name)),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => actions.call(p.helplinePhone),
+            style: FilledButton.styleFrom(backgroundColor: AgentStyle.crop.ink),
+            icon: const Icon(Icons.call),
+            label: Text(l.cardCall(name)),
+          ),
         ),
       ],
     );
