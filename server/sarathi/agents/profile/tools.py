@@ -107,7 +107,7 @@ async def onboarding_next(ctx: ToolContext, _: NoArgs) -> ToolResult:
 async def _suggest(ctx: ToolContext, farmer: Farmer) -> list[dict[str, Any]]:
     district = (farmer.district or "").strip().lower()
     mandis = await ctx.store.list_mandis()
-    near = [m for m in mandis if m.district.lower() == district] or mandis
+    near = [m for m in mandis if m.district.lower() == district]
     return [{"id": m.id, "names": m.names} for m in near]
 
 

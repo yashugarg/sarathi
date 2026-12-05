@@ -83,7 +83,10 @@ async def test_scripted_onboarding_through_gateway_saves_the_farmer_doc(env):
             ws.receive_json()
             ws.send_bytes(b"\x00" * 1280)
             msgs = []
-            while len(provider.sessions[0].tool_results) < len(script):
+            # card frames can trail the last tool result, so read until both have arrived
+            for _ in range(60):
+                if sum(m["type"] == "card" for m in msgs) >= 2:
+                    break
                 msgs.append(ws.receive_json())
             ws.send_json(END)
 
