@@ -204,7 +204,8 @@ void main() {
     ]);
   });
 
-  group('goldens', () {
+  // Goldens are rasterised per platform (macOS vs Linux fonts differ by ~1%), so they only run on macOS.
+  group('goldens', skip: !Platform.isMacOS, () {
     for (final name in [
       'entry_confirm.hi.json',
       'price_today.hi.json',
