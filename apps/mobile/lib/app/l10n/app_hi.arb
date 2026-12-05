@@ -86,5 +86,25 @@
   "@cardKind": {"placeholders": {"kind": {"type": "String"}}},
   "cardCategory": "{category, select, labour{मज़दूरी} fertiliser{खाद} seed{बीज} spray{दवा} diesel{डीज़ल} equipment_rent{मशीन किराया} peshgi{पेशगी} other{दूसरा}}",
   "@cardCategory": {"placeholders": {"category": {"type": "String"}}},
-  "cardVoidedTag": "हटाई गई"
+  "cardVoidedTag": "हटाई गई",
+  "orbTapToTalk": "बोलने के लिए छुएँ",
+  "orbConnecting": "जुड़ रहा है…",
+  "orbListening": "सुन रहा हूँ",
+  "orbSpeaking": "सारथी बोल रहा है",
+  "orbReconnecting": "फिर से जुड़ रहा है…",
+  "orbDegraded": "नेटवर्क में दिक्कत है। कृपया बटन से काम करें या दोबारा कोशिश करें।",
+  "orbRetry": "दोबारा कोशिश करें",
+  "orbEnd": "बंद करें",
+  "orbHoldToTalk": "दबाकर बोलें",
+  "orbHoldToTalkMode": "दबाकर बोलने का तरीका",
+  "orbMicDenied": "माइक की अनुमति चाहिए",
+  "orbCutOff": "(बीच में रोका)",
+  "orbAgentWorking": "{agent} काम कर रहा है",
+  "@orbAgentWorking": {
+    "placeholders": {"agent": {"type": "String"}}
+  },
+  "agentMandi": "मंडी",
+  "agentHisaab": "हिसाब",
+  "agentCrop": "फसल डॉक्टर",
+  "agentSarathi": "सारथी"
 }

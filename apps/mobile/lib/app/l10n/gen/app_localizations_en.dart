@@ -290,4 +290,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardVoidedTag => 'Removed';
+
+  @override
+  String get orbTapToTalk => 'Tap to talk';
+
+  @override
+  String get orbConnecting => 'Connecting…';
+
+  @override
+  String get orbListening => 'Listening';
+
+  @override
+  String get orbSpeaking => 'Sarathi is speaking';
+
+  @override
+  String get orbReconnecting => 'Reconnecting…';
+
+  @override
+  String get orbDegraded =>
+      'Network trouble. Please use the buttons or try again.';
+
+  @override
+  String get orbRetry => 'Try again';
+
+  @override
+  String get orbEnd => 'Close';
+
+  @override
+  String get orbHoldToTalk => 'Hold to talk';
+
+  @override
+  String get orbHoldToTalkMode => 'Hold-to-talk mode';
+
+  @override
+  String get orbMicDenied => 'Microphone permission needed';
+
+  @override
+  String get orbCutOff => '(cut off)';
+
+  @override
+  String orbAgentWorking(String agent) {
+    return '$agent is working';
+  }
+
+  @override
+  String get agentMandi => 'Mandi';
+
+  @override
+  String get agentHisaab => 'Hisaab';
+
+  @override
+  String get agentCrop => 'Crop doctor';
+
+  @override
+  String get agentSarathi => 'Sarathi';
 }

@@ -290,4 +290,58 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get cardVoidedTag => 'हटाई गई';
+
+  @override
+  String get orbTapToTalk => 'बोलने के लिए छुएँ';
+
+  @override
+  String get orbConnecting => 'जुड़ रहा है…';
+
+  @override
+  String get orbListening => 'सुन रहा हूँ';
+
+  @override
+  String get orbSpeaking => 'सारथी बोल रहा है';
+
+  @override
+  String get orbReconnecting => 'फिर से जुड़ रहा है…';
+
+  @override
+  String get orbDegraded =>
+      'नेटवर्क में दिक्कत है। कृपया बटन से काम करें या दोबारा कोशिश करें।';
+
+  @override
+  String get orbRetry => 'दोबारा कोशिश करें';
+
+  @override
+  String get orbEnd => 'बंद करें';
+
+  @override
+  String get orbHoldToTalk => 'दबाकर बोलें';
+
+  @override
+  String get orbHoldToTalkMode => 'दबाकर बोलने का तरीका';
+
+  @override
+  String get orbMicDenied => 'माइक की अनुमति चाहिए';
+
+  @override
+  String get orbCutOff => '(बीच में रोका)';
+
+  @override
+  String orbAgentWorking(String agent) {
+    return '$agent काम कर रहा है';
+  }
+
+  @override
+  String get agentMandi => 'मंडी';
+
+  @override
+  String get agentHisaab => 'हिसाब';
+
+  @override
+  String get agentCrop => 'फसल डॉक्टर';
+
+  @override
+  String get agentSarathi => 'सारथी';
 }
