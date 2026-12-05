@@ -85,7 +85,7 @@ async def generate_briefing(deps: BriefingDeps, farmer: Farmer, *, push: bool = 
         t = load_templates(locale, "notify")
         await deps.push.notify(
             farmer.id,
-            t["briefing_title"].format(name=farmer.name),
+            t["briefing_title"],
             t["briefing_body"],
             {"briefing_date": day},
         )

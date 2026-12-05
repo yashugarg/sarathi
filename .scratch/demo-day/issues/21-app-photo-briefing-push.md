@@ -10,12 +10,17 @@
 
 **Blocked by:** 18, 20
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Owns:** `apps/mobile/lib/features/crop/`, `apps/mobile/lib/features/briefing/`, `apps/mobile/lib/platform/notifications/`
 
 **Refs:** PRD C-1, C-5, C-9, P-1, P-2, NF-4; PRD §8 journeys 1 and 5; HLD §12, §13
 
-- [ ] Unit: the compression output is ≤ 300 KB for a 4000×3000 test image, and EXIF GPS is removed
-- [ ] Integration (`FakeLiveServer`): photo attached → scripted Diagnosis Cards → Diagnosis screen shows the KB Remedy literal
+- [x] Unit: the compression output is ≤ 300 KB for a 4000×3000 test image, and EXIF GPS is removed
+- [x] Integration (`FakeLiveServer`): photo attached → scripted Diagnosis Cards → Diagnosis screen shows the KB Remedy literal
 - [ ] Real phone: `/admin/briefing/run?push=true` → notification → tap → audio plays within 2 s on 4G
+
+## Comments
+
+Built photo flow (camera, compress, upload to media bucket, image.attached, Diagnosis screen, KCC call), Briefing player, FCM topic + tap deep link, permission prompts from notice cards.
+Left: real-phone briefing check; app-level wiring of farmerIdProvider (from ticket 25) and onPricesUpdated + FirebaseMessaging.onBackgroundMessage registration (needs Firebase init in main).

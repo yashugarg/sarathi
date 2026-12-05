@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/data/data_providers.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'locale_provider.dart';
+import '../platform/notifications/notification_host.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -26,6 +27,7 @@ class SarathiApp extends ConsumerWidget {
         AppLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
+      builder: (context, child) => NotificationHost(router: router ?? ref.read(routerProvider), child: child ?? const SizedBox.shrink()),
       routerConfig: router ?? ref.watch(routerProvider),
     );
   }

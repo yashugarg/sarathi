@@ -71,7 +71,7 @@ async def test_job_writes_the_briefing_and_sends_one_notification(env):
     assert env.push.notifications == [
         (
             "demo_ramesh",
-            "सुप्रभात रमेश जी — आज का हाल",
+            "सुप्रभात — आज का हाल",
             "सुनने के लिए टैप कीजिए",
             {"briefing_date": "2026-12-03"},
         )
