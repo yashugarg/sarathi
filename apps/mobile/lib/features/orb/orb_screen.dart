@@ -297,7 +297,7 @@ class _OrbButtonState extends State<_OrbButton> with SingleTickerProviderStateMi
     // The Home mic's gradient; connecting and degraded are quiet variants on the light ground.
     final flat = switch (widget.status) {
       LiveStatus.degraded => const Color(0xFFC25B5B),
-      LiveStatus.reconnecting || LiveStatus.connecting => const Color(0xFF9C8FD0),
+      LiveStatus.reconnecting || LiveStatus.connecting => const Color(0xFF7A6BC0),
       _ => null,
     };
     return Padding(

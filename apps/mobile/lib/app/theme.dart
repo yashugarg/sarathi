@@ -13,7 +13,7 @@ abstract final class SarathiColors {
   static const brandHalo = Color(0xFFE7E2F5);
   static const brandShadow = Color(0x593F3590); // rgba(63,53,144,0.35)
   /// Subline text on the gradient.
-  static const onBrandMuted = Color(0xFFEEEAF8);
+  static const onBrandMuted = Color(0xFFF6F3FC);
   /// Progress track on the gradient: white at 28%.
   static const onBrandTrack = Color(0x47FFFFFF);
   static const outline = Color(0xFFD9D6E6);
@@ -25,7 +25,7 @@ abstract final class SarathiColors {
     stops: [0, 0.55, 1],
   );
   /// Talk screen's pulsing rings around the mic (the light theme; no dark screen).
-  static const ringOuter = Color(0xFFE7E2F5);
+  static const ringOuter = Color(0xFFEDEAF7);
   static const ringInner = Color(0xFFD6CFF0);
   static const marigold = Color(0xFFF2B544);
   static const onMarigold = Color(0xFF3D2A00);
