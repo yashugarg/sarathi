@@ -402,4 +402,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authErrorOther => 'Something went wrong. Please try again.';
+
+  @override
+  String get dataFeedTitle => 'Today';
+
+  @override
+  String dataFeedItem(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'diagnosis': 'Crop check done',
+      'briefing': 'Today\'s briefing is ready',
+      'entry': 'New entry saved',
+      'price_alert': 'Mandi price changed',
+      'other': 'Update',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get dataSeasonProfit => 'Profit this season';
+
+  @override
+  String get dataWhereMoneyWent => 'Where the money went';
+
+  @override
+  String get dataDealerDues => 'Dealer dues';
+
+  @override
+  String get dataRecentEntries => 'Recent entries';
+
+  @override
+  String get dataNoData => 'Nothing here yet';
+
+  @override
+  String get dataConnecting => 'Connecting';
+
+  @override
+  String dataOfflineAsOf(String date) {
+    return 'Offline. Showing data from $date';
+  }
+
+  @override
+  String get dataOffline => 'Offline. Showing saved data';
+
+  @override
+  String get dataWorkerNotFound => 'Worker not found';
+
+  @override
+  String get pricesToday => 'Today';
+
+  @override
+  String get prices30d => '30 days';
+
+  @override
+  String get prices90d => '90 days';
+
+  @override
+  String get pricesRanking => 'Mandi ranking';
+
+  @override
+  String pricesBestToday(String mandi, String price) {
+    return '$mandi pays the most today: $price';
+  }
 }

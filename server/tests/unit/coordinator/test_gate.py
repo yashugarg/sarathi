@@ -246,9 +246,13 @@ async def test_open_screen_emits_navigate_and_rejects_unknown_screens():
     await s.start(sink)
 
     await s.run("open_screen", {"screen": "price_analysis", "params": {"crop": "soybean"}})
+    await s.run("open_screen", {"screen": "worker_ledger", "params": {"party": "रामू"}})
     bad = await s.run("open_screen", {"screen": "settings"})
 
-    assert sink.navs == [("price_analysis", {"crop": "soybean"})]
+    assert sink.navs == [
+        ("price_analysis", {"crop": "soybean"}),
+        ("worker_ledger", {"party": "रामू"}),
+    ]
     assert bad["error"] == "invalid_args"
 
 

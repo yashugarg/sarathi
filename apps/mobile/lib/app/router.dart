@@ -7,6 +7,7 @@ import '../features/auth/login_screen.dart';
 import '../features/briefing/briefing_screen.dart';
 import '../features/crop/diagnosis_screen.dart';
 import '../features/hisaab/farm_books_screen.dart';
+import '../features/hisaab/worker_ledger_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/mandi/price_analysis_screen.dart';
 import '../features/orb/orb_screen.dart';
@@ -15,6 +16,7 @@ abstract final class Routes {
   static const home = '/';
   static const orb = '/orb';
   static const farmBooks = '/farm-books';
+  static const workerLedger = '/worker-ledger';
   static const prices = '/prices';
   static const diagnosis = '/diagnosis';
   static const briefing = '/briefing';
@@ -24,6 +26,32 @@ abstract final class Routes {
 }
 
 const _authPaths = {Routes.login, Routes.welcome, Routes.splash};
+
+/// Canonical screen ids (evals/demo_context.yaml, `open_screen`, `navigate`).
+/// Legacy names stay accepted so an old link never dead-ends.
+const _screenRoutes = {
+  'home': Routes.home,
+  'orb': Routes.orb,
+  'farm_books': Routes.farmBooks,
+  'hisaab': Routes.farmBooks,
+  'worker_ledger': Routes.workerLedger,
+  'price_analysis': Routes.prices,
+  'prices': Routes.prices,
+  'diagnosis': Routes.diagnosis,
+  'briefing_player': Routes.briefing,
+  'briefing': Routes.briefing,
+};
+
+/// R-7: the go_router location for a `navigate` event or `sarathi://screen/<id>` link.
+/// Params (`party_id`, `party`, `crop`) travel as query parameters.
+String locationForScreen(String screen, Map<String, Object?> params) {
+  final path = _screenRoutes[screen] ?? Routes.home;
+  final q = {
+    for (final e in params.entries)
+      if (e.value != null) e.key: '${e.value}',
+  };
+  return Uri(path: path, queryParameters: q.isEmpty ? null : q).toString();
+}
 
 /// Where the sign-in state forces the user; null means free to roam.
 String? _authRedirect(AuthStatus status, String path) {
@@ -55,14 +83,7 @@ GoRouter buildRouter({
     if (uri.scheme != 'sarathi') return null;
     if (uri.host == 'talk') return '${Routes.orb}?autostart=1'; // widget / deep link: start talking at once
     if (uri.host == 'screen' && uri.pathSegments.isNotEmpty) {
-      return switch (uri.pathSegments.first) {
-        'orb' => Routes.orb,
-        'farm_books' => Routes.farmBooks,
-        'prices' => Routes.prices,
-        'diagnosis' => Routes.diagnosis,
-        'briefing' => Routes.briefing,
-        _ => Routes.home,
-      };
+      return locationForScreen(uri.pathSegments.first, uri.queryParameters);
     }
     return Routes.home;
   },
@@ -78,8 +99,16 @@ GoRouter buildRouter({
     ),
     GoRoute(path: Routes.farmBooks, builder: (_, _) => const FarmBooksScreen()),
     GoRoute(
+      path: Routes.workerLedger,
+      builder: (_, state) => WorkerLedgerScreen(
+        partyId: state.uri.queryParameters['party_id'],
+        partyName: state.uri.queryParameters['party'],
+      ),
+    ),
+    GoRoute(
       path: Routes.prices,
-      builder: (_, _) => const PriceAnalysisScreen(),
+      builder: (_, state) =>
+          PriceAnalysisScreen(crop: state.uri.queryParameters['crop']),
     ),
     GoRoute(path: Routes.diagnosis, builder: (_, _) => const DiagnosisScreen()),
     GoRoute(path: Routes.briefing, builder: (_, _) => const BriefingScreen()),

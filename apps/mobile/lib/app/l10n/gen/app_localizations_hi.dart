@@ -405,4 +405,65 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get authErrorOther => 'कुछ गड़बड़ हुई। फिर से कोशिश करें।';
+
+  @override
+  String get dataFeedTitle => 'आज';
+
+  @override
+  String dataFeedItem(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'diagnosis': 'फसल की जाँच हो गई',
+      'briefing': 'आज की ख़बर तैयार है',
+      'entry': 'नई एंट्री लिखी गई',
+      'price_alert': 'मंडी का भाव बदला',
+      'other': 'नई जानकारी',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get dataSeasonProfit => 'इस सीज़न का मुनाफ़ा';
+
+  @override
+  String get dataWhereMoneyWent => 'पैसा कहाँ गया';
+
+  @override
+  String get dataDealerDues => 'दुकानदार का बकाया';
+
+  @override
+  String get dataRecentEntries => 'हाल की एंट्री';
+
+  @override
+  String get dataNoData => 'अभी कुछ नहीं है';
+
+  @override
+  String get dataConnecting => 'जुड़ रहे हैं';
+
+  @override
+  String dataOfflineAsOf(String date) {
+    return 'इंटरनेट बंद है। $date तक की जानकारी';
+  }
+
+  @override
+  String get dataOffline => 'इंटरनेट बंद है। पुरानी जानकारी दिख रही है';
+
+  @override
+  String get dataWorkerNotFound => 'मज़दूर नहीं मिला';
+
+  @override
+  String get pricesToday => 'आज';
+
+  @override
+  String get prices30d => '30 दिन';
+
+  @override
+  String get prices90d => '90 दिन';
+
+  @override
+  String get pricesRanking => 'मंडी का क्रम';
+
+  @override
+  String pricesBestToday(String mandi, String price) {
+    return 'आज सबसे ज़्यादा भाव $mandi में: $price';
+  }
 }

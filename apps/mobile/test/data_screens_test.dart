@@ -1,0 +1,189 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter/widgets.dart' show Locale, Size, ValueKey;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sarathi/app/app.dart';
+import 'package:sarathi/app/router.dart';
+import 'package:sarathi/core/data/data_providers.dart';
+import 'package:sarathi/features/auth/auth_controller.dart';
+import 'package:sarathi/core/data/models.dart';
+import 'package:sarathi/platform/widgets/fake_home_widgets.dart';
+import 'package:sarathi/platform/widgets/home_widgets_provider.dart';
+
+// Shapes follow HLD §9.1; values are the demo seed's (seed/demo_farmer.yaml,
+// pinned in server tests/unit/admin/test_seed.py): profit ₹73,000, Ramu baaki ₹2,400.
+Future<FakeFirebaseFirestore> seeded() async {
+  final db = FakeFirebaseFirestore();
+  final f = db.collection('farmers').doc('demo_ramesh');
+  await f.set({
+    'name': 'रमेश',
+    'honorific': 'जी',
+    'main_crop': 'soybean',
+    'mandi_ids': ['indore', 'dewas'],
+    'current_season_id': 'kharif_2026',
+  });
+  await f.collection('summaries').doc('kharif_2026').set({
+    'sales_paise': 21390000,
+    'costs_paise': 14090000,
+    'profit_paise': 7300000,
+    'costs_by_category': {'seed': 2400000, 'fertiliser': 2200000},
+    'dues_to_pay_paise': 6790000,
+    'dues_to_receive_paise': 0,
+    'updated_at': '2026-12-03T10:00:00+05:30',
+  });
+  await f.collection('parties').doc('ramu').set({
+    'name': 'रामू',
+    'aliases': ['Ramu', 'रामू भैया'],
+    'kind': 'labourer',
+    'earned_paise': 660000,
+    'paid_paise': 420000,
+    'balance_paise': 240000,
+  });
+  await f.collection('parties').doc('gupta').set({
+    'name': 'गुप्ता',
+    'kind': 'dealer',
+    'balance_paise': 1400000,
+  });
+  await f.collection('entries').doc('e_ramu_pay').set({
+    'kind': 'labour_payment',
+    'party_id': 'ramu',
+    'date': '2026-11-28',
+    'amount_paise': 220000,
+    'status': 'active',
+  });
+  await f.collection('feed').doc('briefing-1').set({
+    'agent': 'sarathi',
+    'kind': 'briefing',
+    'params': {},
+    'ts': '2026-12-03T06:00:00+05:30',
+  });
+  await db.collection('mandis').doc('indore').set({
+    'names': {'hi': 'इंदौर', 'en': 'Indore'},
+  });
+  await db.collection('mandis').doc('dewas').set({
+    'names': {'hi': 'देवास', 'en': 'Dewas'},
+  });
+  await db.collection('prices_today').doc('soybean').set({
+    'as_of': '2026-12-05',
+    'by_mandi': {
+      'indore': {'date': '2026-12-05', 'min': 450000, 'modal': 465000, 'max': 480000, 'prev_modal': 460000},
+      'dewas': {'date': '2026-12-05', 'min': 440000, 'modal': 470000, 'max': 485000, 'prev_modal': 468000},
+    },
+  });
+  await db.collection('price_series').doc('soybean_indore').set({
+    'last_date': '2026-12-05',
+    'points': [
+      for (var i = 0; i < 40; i++)
+        {
+          'date': '2026-10-${(i % 28 + 1).toString().padLeft(2, '0')}',
+          'min': 440000 + i * 100,
+          'modal': 450000 + i * 100,
+          'max': 460000 + i * 100,
+        },
+    ],
+  });
+  return db;
+}
+
+final widgets = FakeHomeWidgets();
+
+Future<void> pump(WidgetTester tester, FakeFirebaseFirestore db, String location,
+    {List overrides = const []}) async {
+  tester.platformDispatcher.localeTestValue = const Locale('en');
+  addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+  tester.view.physicalSize = const Size(800, 3000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      firestoreProvider.overrideWithValue(db),
+      homeWidgetsProvider.overrideWithValue(widgets),
+      currentFarmerIdProvider.overrideWithValue('demo_ramesh'),
+      ...overrides,
+    ],
+    child: SarathiApp(router: buildRouter(initialLocation: location)),
+  ));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('Home shows the farmer, profit and the Feed', (tester) async {
+    await pump(tester, await seeded(), Routes.home);
+    expect(find.text('रमेश जी'), findsOneWidget);
+    expect(find.text('₹73,000'), findsOneWidget);
+    expect(find.text("Today's briefing is ready"), findsOneWidget);
+  });
+
+  testWidgets('Farm books shows profit, workers, dealer dues and entries', (tester) async {
+    await pump(tester, await seeded(), Routes.farmBooks);
+    expect(find.text('₹73,000'), findsOneWidget);
+    expect(find.text('₹2,400'), findsOneWidget); // Ramu's Balance
+    expect(find.text('₹14,000'), findsOneWidget); // Gupta
+    expect(find.text('₹2,200'), findsOneWidget); // the recent labour payment
+    expect(find.byKey(const ValueKey('bar-seed')), findsOneWidget);
+  });
+
+  testWidgets('a Firestore change updates Farm books live', (tester) async {
+    final db = await seeded();
+    await pump(tester, db, Routes.farmBooks);
+    await db
+        .collection('farmers').doc('demo_ramesh')
+        .collection('parties').doc('ramu')
+        .update({'balance_paise': 100000});
+    await tester.pumpAndSettle();
+    expect(find.text('₹2,400'), findsNothing);
+    expect(find.text('₹1,000'), findsOneWidget);
+  });
+
+  testWidgets('Worker ledger resolves a spoken name and shows the Balance', (tester) async {
+    await pump(tester, await seeded(), locationForScreen('worker_ledger', {'party': 'Ramu'}));
+    expect(find.text('रामू'), findsWidgets);
+    expect(find.text('₹2,400'), findsOneWidget);
+    expect(find.text('₹2,200'), findsOneWidget);
+  });
+
+  testWidgets('Worker ledger opens by party_id', (tester) async {
+    await pump(tester, await seeded(), locationForScreen('worker_ledger', {'party_id': 'ramu'}));
+    expect(find.text('₹2,400'), findsOneWidget);
+  });
+
+  testWidgets('Price analysis shows today soybean price, ranking, high and low', (tester) async {
+    await pump(tester, await seeded(),
+        locationForScreen('price_analysis', {'crop': 'soybean'}));
+    expect(find.text('₹4,650'), findsOneWidget); // Indore modal
+    expect(find.text('Dewas pays the most today: ₹4,700'), findsOneWidget);
+    expect(find.byKey(const ValueKey('chart')), findsOneWidget);
+    expect(find.byKey(const ValueKey('high')), findsOneWidget);
+  });
+
+  testWidgets('cached data shows the offline banner with its as-of date', (tester) async {
+    final db = await seeded();
+    await pump(tester, db, Routes.farmBooks, overrides: [
+      summaryProvider.overrideWith((ref) => Stream.value(
+          const Snap(SummaryDoc(profitPaise: 7300000, updatedAt: '2026-12-03T10:00:00+05:30'),
+              fromCache: true))),
+    ]);
+    expect(find.text('Offline. Showing data from 3 Dec 2026'), findsOneWidget);
+    expect(find.text('₹73,000'), findsOneWidget);
+  });
+
+  test('navigate events map to canonical routes with params', () {
+    expect(locationForScreen('price_analysis', {'crop': 'soybean'}), '/prices?crop=soybean');
+    expect(locationForScreen('worker_ledger', {'party_id': 'ramu'}),
+        '/worker-ledger?party_id=ramu');
+    expect(locationForScreen('farm_books', {}), '/farm-books');
+    expect(locationForScreen('briefing_player', {}), '/briefing');
+    expect(locationForScreen('home', {}), '/');
+  });
+
+  testWidgets('sarathi://screen deep link opens the worker ledger', (tester) async {
+    await pump(tester, await seeded(), 'sarathi://screen/worker_ledger?party=Ramu');
+    expect(find.text('₹2,400'), findsOneWidget);
+  });
+
+  testWidgets('a prices_today snapshot refreshes the Mandi price widget', (tester) async {
+    await pump(tester, await seeded(), Routes.home);
+    expect(widgets.lastPrice?.price, '₹4,700'); // best mandi: Dewas
+    expect(widgets.lastPrice?.change, ''); // no app-side arithmetic
+  });
+}

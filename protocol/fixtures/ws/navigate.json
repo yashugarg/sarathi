@@ -2,8 +2,8 @@
   "type": "navigate",
   "id": "s-006",
   "ts": "2026-11-20T06:30:00+05:30",
-  "screen": "hisaab",
+  "screen": "worker_ledger",
   "params": {
-    "party_id": "party_ramu"
+    "party_id": "ramu"
   }
 }
