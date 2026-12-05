@@ -405,6 +405,15 @@ void main() {
     }
   });
 
+  testWidgets('a failed stream shows the no-data text, not placeholders forever', (tester) async {
+    await pump(tester, await seeded(), Routes.home, overrides: [
+      farmerProvider.overrideWith((ref) => Stream.error(StateError('denied'))),
+      summaryProvider.overrideWith((ref) => Stream.error(StateError('denied'))),
+    ]);
+    expect(find.byKey(const ValueKey('placeholder-bar')), findsNothing);
+    expect(find.text(AppLocalizationsEn().dataNoData), findsWidgets);
+  });
+
   testWidgets('genuinely empty data still shows the no-data text once loaded', (tester) async {
     final db = FakeFirebaseFirestore();
     await db.collection('farmers').doc('demo_ramesh').set({'name': 'रमेश', 'honorific': 'जी'});

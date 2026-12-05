@@ -36,11 +36,13 @@ class HomeScreen extends ConsumerWidget {
     final crop = farmer?.mainCrop;
     final priceAsync = crop == null ? null : ref.watch(pricesTodayProvider(crop));
     final today = priceAsync?.value?.value;
-    // "No data" only once a snapshot has arrived empty; before that the cards show placeholders.
-    final mandiLoading = !farmerAsync.hasValue || (priceAsync != null && !priceAsync.hasValue);
+    // "No data" only once a snapshot has arrived empty (or the stream errored); before that
+    // the cards show placeholders.
+    bool pending(AsyncValue<Object?> v) => !v.hasValue && !v.hasError;
+    final mandiLoading = pending(farmerAsync) || (priceAsync != null && pending(priceAsync));
     // No season id means no summary will ever arrive: that is empty, not loading.
     final hisaabLoading =
-        !summaryAsync.hasValue && !(farmerAsync.hasValue && farmer?.currentSeasonId == null);
+        pending(summaryAsync) && !(farmerAsync.hasValue && farmer?.currentSeasonId == null);
     final best = today?.ranked ?? const <MandiPrice>[];
     final worker = parties.where((p) => p.isWorker).firstOrNull;
     final t = Theme.of(context).textTheme;
