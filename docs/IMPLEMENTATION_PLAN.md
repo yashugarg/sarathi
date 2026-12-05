@@ -2,7 +2,7 @@
 
 |            |                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------- |
-| **Date**   | 29 Nov 2026 (Part A and B status updated 30 Nov; Part C re-planned for two devs 2 Dec) |
+| **Date**   | 29 Nov 2026 (Part A and B status updated 30 Nov; Part C re-planned for two devs 2 Dec; all statuses updated 5 Dec) |
 | **Target** | Demo Day, 6 Dec 2026                                                                         |
 | **Inputs** | [`PRD.md`](./PRD.md), [`HLD.md`](./HLD.md), [`../GLOSSARY.md`](../GLOSSARY.md), [`adr/`](./adr/) |
 | **Tickets**| [`../.scratch/demo-day/issues/`](../.scratch/demo-day/issues/): one file per ticket, with blocking edges |
@@ -60,7 +60,7 @@ Sources: [Google Cloud free trial](https://cloud.google.com/free), [free trial d
 
 ## Part A — You: console and machine setup
 
-**Status 30 Nov:** done, apart from **A12 (Gemini billing)**. Details:
+**Status 5 Dec:** done, apart from the hand-made budget (A13). A12 closed on 5 Dec. Details:
 
 - Project: **`sarathi-516213`**.
 - Billing account: `018A3B-791E76-CFB148`, a free trial with ₹28,569 credit for 90 days. Its owner is `bhaaratnext@gmail.com`.
@@ -72,9 +72,9 @@ Sources: [Google Cloud free trial](https://cloud.google.com/free), [free trial d
 | A2  | Project, owners                                             | ✅ `sarathi-516213`                                                                                                                         |
 | A3  | Firebase, Blaze, no hand-made Firestore DB                  | ✅                                                                                                                                         |
 | A4  | Anonymous + Phone sign-in, SMS region India, test numbers   | ✅                                                                                                                                         |
-| A5  | Vertex AI APIs; Gemini Live tested in Hindi                 | ⛔ APIs are on (`aiplatform.googleapis.com` enabled), but Gemini is blocked on a trial billing account → **A12**                          |
+| A5  | Vertex AI APIs; Gemini Live tested in Hindi                 | ✅ 5 Dec: `gemini-3.8-live` answers Hindi audio on `us-central1` as `sarathi-api` (`infra/smoke.sh`)                                     |
 | A6  | CLI login                                                   | ✅ gcloud, ADC and the Firebase CLI as `garg.y2001@gmail.com`, with owner-level permissions on the project (verified with `testIamPermissions`) |
-| A7  | data.gov.in API key                                         | ✅ Add it yourself, so the value never passes through Claude: `printf %s "$KEY" \| gcloud secrets versions add datagov-api-key --data-file=- --project sarathi-516213`. Then Claude uncomments `DATAGOV_API_KEY` in `terraform.tfvars` and applies |
+| A7  | data.gov.in API key                                         | ✅ 5 Dec: `datagov-api-key` v2 added by hand and wired as `DATAGOV_API_KEY` on Cloud Run (applied). The data.gov.in API itself was down on 5 Dec, so the demo stays on `MANDI_SOURCE=snapshot` |
 | A8  | Mobile toolchain                                            | ✅ Flutter 3.50.1, Android SDK 35.0.1, licences accepted, single `adb`. `adb` is no longer on `PATH`; add `export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"` to `~/.zshrc` for `adb devices` |
 | A9  | GitHub repo                                                 | ✅                                                                                                                                         |
 | A10 | mattpocock skills plugin                                    | ✅                                                                                                                                         |
@@ -83,32 +83,32 @@ Sources: [Google Cloud free trial](https://cloud.google.com/free), [free trial d
 
 ### Open items
 
-A12 below, and the hand-made budget (A13).
+Only the hand-made budget (A13). Check *Billing → Reports* once to confirm Vertex AI cost is offset by the credits.
 
+**A12. Gemini billing ✅ (closed 5 Dec).** Yashu moved the billing account to a paid plan and added the $100 competition credit. Vertex still returned 404 for a while afterwards. The cause was **location, not billing** (PR #23, ADR-0006 note):
 
-**A12. Get Gemini billed (blocks the voice spike, ticket 09b).** The console says it plainly: *"Free Trial Welcome credit no longer applies to Gemini platform usage. Upgrade to a paid billing account."* While the project sits on a **trial** billing account, Gemini on Vertex won't run, whatever credits are attached. So the hackathon $100 only helps once it sits on a **non-trial** account. Signed in as `bhaaratnext@gmail.com`:
+| Model | `us-central1` | `global` |
+|---|---|---|
+| `gemini-3.8-live` (voice, `LIVE_MODEL`) | ✅ | ❌ 404 |
+| `gemini-3.8-flash` (`DIAG_MODEL`) | ❌ 404 | ✅ |
 
-1. **Redeem the hackathon coupon** (the organisers' link, or *Billing → Credits → Redeem credit*).
-   - **If it creates its own billing account** (common for event coupons), and that account doesn't show the "Welcome credit no longer applies" banner: link the project to it (*Billing → Account management → My projects → ⋮ on `sarathi-516213` → Change billing*). Done; skip step 2. $100 covers the demo estimate ($25–50). The cost is that the trial credit goes unused, which is fine.
-   - **If it lands on the trial account** `018A3B-…`: go to step 2.
-2. **Upgrade the trial account to paid** (the *Upgrade* button on the banner). Upgrading costs nothing by itself. The remaining ₹28,569 trial credit and the $100 coupon stay and are used first, and the card is charged only beyond them. It can't be undone. The $50/$100 budget alerts (A13) are the guardrail.
-3. **Check what the coupon pays for:** *Billing → Credits* → the coupon's *Applies to* should be "All services" or include Vertex AI. The next day, check *Billing → Reports* (service = Vertex AI, credits shown) to confirm Gemini cost is being offset.
-4. **Finish A5:** *Gemini platform → Studio → Live*, region **us-central1**: try `gemini-3.8-live` in Hindi and note any allowlist error (D-1).
-
-*If billing is stuck for more than a day:* the ticket 09b spike can run on the **Gemini Developer API free tier** with an AI Studio key (`GOOGLE_GENAI_USE_VERTEXAI=FALSE`, no code change), using **synthetic data only**, because free-tier data may be used for training (NF-12). Everything farmer-facing stays on Vertex.
+`settings.gcp_location` stays `us-central1` for Live; `settings.diag_location = "global"` is for the text/diagnosis model (ticket 15 must build its client with it). `infra/smoke.sh` now checks both models and a Live audio round trip as `sarathi-api`, and passes. The AI Studio fallback is not needed.
 
 ---
 
-## Part B — Claude: CLI and Terraform (✅ applied 30 Nov; Vertex smoke waits for A12)
+## Part B — Claude: CLI and Terraform (✅ applied 30 Nov; rules, seed, key and today's code deployed 5 Dec)
 
 Claude runs this from the main session, not from parallel agents, because it needs your credentials and your approval before each `terraform apply`. It is ticket **08**.
 
-**Live now:**
+**Live now (5 Dec):**
 
-- Cloud Run `sarathi-api`: `https://sarathi-api-330634260595.us-central1.run.app`, with `/health` → 200.
-- Firestore `(default)` in us-central1 (ADR-0006 accepted).
+- Cloud Run `sarathi-api`: `https://sarathi-api-330634260595.us-central1.run.app`, revision `sarathi-api-00007-ktx`, image `ee55f1a` (all server tickets through #23). `/health` → 200. Without credentials, `/v1/live` closes with 4401 and `/admin/*`, `/internal/jobs/*` return 401. The service now runs on **Firestore and Vertex Gemini by default** (`STORE_BACKEND=firestore`, `VOICE_PROVIDER=gemini`).
+- Firestore `(default)` in us-central1 (ADR-0006 accepted). Rules, indexes (with the `drafts.expires_at` TTL) and Storage rules released 5 Dec.
+- Seed: `farmers/demo_ramesh` (48 docs) loaded with `seed/load.py`. Mandi prices loaded from `seed/mandi_snapshot/` with `make mandi-snapshot-load` (77 days per series; **synthetic placeholder ending 3 Dec** until a real backfill).
+- Secrets on Cloud Run: `ADMIN_TOKEN`, `DATAGOV_API_KEY`.
 - Firebase Android app `in.sarathi.app` with `apps/mobile/lib/firebase_options.dart`.
-- `terraform plan` shows no drift.
+- `terraform plan` shows no drift after the 5 Dec apply.
+- Local runs of `seed/load.py` and the mandi CLI may need `GRPC_DNS_RESOLVER=native` (gRPC's own DNS lookup failed on Yashu's Mac).
 
 **B1. Bootstrap ✅** `infra/setup.sh` turns on the APIs Terraform needs and creates the versioned state bucket `gs://sarathi-516213-tfstate`.
 
@@ -132,7 +132,7 @@ Budget: by hand (A13), not in Terraform.
 
 1. ✅ `flutterfire configure` registered `in.sarathi.app` (`1:330634260595:android:0ef4b16af8873d09703a06`).
 2. ✅ `firebase.json` and `.firebaserc` sit at the repo root. The emulator ports are auth 9099, firestore 8081 (8080 is the server) and storage 9199.
-3. Once ticket 07b lands, Claude runs `firebase deploy --only firestore,storage` to deploy the rules and indexes from `infra/`.
+3. ✅ 5 Dec: `firebase deploy --only firestore:rules,firestore:indexes,storage` released the rules and indexes from `infra/`. Re-run it after any rules change.
 4. Before phone login works on a device, add the SHA-1 and SHA-256 fingerprints to the Firebase Android app (ticket 25 comment).
 
 **B4. First deploy ✅** `make deploy` runs `infra/deploy.sh`: Cloud Build runs as `cloud-build`, the image is tagged with the git SHA, then `gcloud run deploy --image` and a `/health` check. It is `/health`, not `/healthz`, because Cloud Run reserves paths ending in `z`.
@@ -141,19 +141,33 @@ Budget: by hand (A13), not in Terraform.
 
 - Every infra change goes through `terraform plan` → your OK → `apply`.
 - Deploys are `make deploy` from `main`.
-- On 5 Dec evening, set `min_instances = 1`.
-- When tickets 11 and 16 land, set `jobs_paused = false`.
-- After A12, run `infra/smoke.sh`: it calls Vertex `gemini-3.8-flash` and reads a secret as `sarathi-api`.
+- **Open:** on 5 Dec evening, set `min_instances = 1` (plan → OK → apply).
+- **Open:** 11 and 16 are live, so `jobs_paused = false` can go in the same apply if the scheduled ingest and 05:55 Briefing should run. Ingest runs against data.gov.in, which was down on 5 Dec; with `MANDI_SOURCE=snapshot` it uses the snapshot.
+- **Open:** when data.gov.in is back, `make mandi-backfill && make mandi-snapshot-refresh` to replace the synthetic snapshot with real prices.
+- ✅ `infra/smoke.sh` passes (5 Dec): `gemini-3.8-flash` on `global`, `gemini-3.8-live` audio on `us-central1`, secret readable, all as `sarathi-api`.
 
 ---
 
 ## Part C — Parallel agent work (two devs, 2–4 Dec)
 
-**Status 2 Dec:**
+**Status 5 Dec:**
 
-- Done: 01, 02 (emulator check left), 08 (smoke waits on A12).
-- Wave 0–1 is about two days behind the original waves.
-- The plan below replaces those waves.
+- **Server lane (Yashu): done except 24.** Merged 4–5 Dec as PRs #4–#23: 03, 04, 05, 07a, 07b, 09a, 09b, 10, 11, 12, 13, 14, 16, plus follow-ups (mobile CI fix #7, Briefing text-only fallback #16, 09b reconnect fix #20, trend-card fix #22, Vertex location fix #23). Every PR had an automated review. Reviews caught, before merge, among others: the confirm-gate race that could save ₹5,000 after the farmer saw ₹400 (#11), undo-"last" voiding two entries (#15), non-atomic attendance undo (#17/#18), mandi trends mixing varieties (#12/#13), ingest dropping min-₹0 rows (#13), and a Firebase token in the WebSocket URL (#8).
+- **Rishi's lane:** 06, 15a and 23a merged (#1, #2, #3, #21). 06 (#21) and 15a/23a were merged by their author without a clean review: #21 got a post-merge review (its one bug fixed in #22); **#2 (15a) was merged with changes still requested** (see open items below). **No PRs yet for 15, 17, 18, 19, 20, 21, 22, 23, 25** — the whole app lane and the crop doctor.
+- **Sync points:** S1 (contract) ✅ 4 Dec. S2 (rules and seed live) ✅ 5 Dec. **S3 (spoken price question → `price_today` Card on the phone) waits on 18 and 19.** S4 (full PRD §8 script) waits on the app lane and 15.
+- Ticket files with `Status: ready-for-human`: 09b (spike — the voice round trip is verified by `infra/smoke.sh`, but barge-in timing and time-to-first-audio over `/v1/live` still need a human with a token or the app), 11 (real backfill once data.gov.in is back), 24.
+
+**Open items, 5 Dec (owner in brackets):**
+
+1. **App lane: 18 → 19 → 20 → 25, then 21, 22** (Rishi). Nothing reaches the phone without them. Contract notes from 03: a confirm tap must send `card_version`; `price_today` rows carry `change_paise`; unknown card/message types are ignored, not fatal.
+2. **15 crop doctor** (Rishi). Build the diagnosis client with `settings.diag_location` (`global`). The KB from 15a has English-only `timing`, `ppe`, `organic_ipm.options`, `escalate.when` and `symptoms`, and no `watch_for`, while the merged `remedy` Card needs `{hi,en}` for them — fix the KB or ticket 15 must not show those fields for `hi` (NF-24; never model-translated, invariant 6). Agronomist sign-off is still outstanding (all entries `review.status: draft`).
+3. **Screen ids** (Yashu + Rishi). `protocol/fixtures/ws/navigate.json` uses `hisaab` + `party_id`; evals r05–r08 expect `worker_ledger` / `farm_books` + party name. Decide before 20/21.
+4. **23a open questions** (Yashu): `hisaab_draft` credit/deductions argument; price questions about a past date. Malwi lines h15–h18, m04 need a native-speaker read.
+5. **End-to-end voice on Cloud Run** (Yashu): `cd server && uv run python tools/live_cli.py --ws wss://sarathi-api-330634260595.us-central1.run.app/v1/live --token <Firebase ID token with farmer_id=demo_ramesh>`. Needs a test user from 25, or the app.
+6. **Infra** (Yashu): `min_instances = 1` on 5 Dec evening; decide `jobs_paused`; real backfill when data.gov.in is back (Part B5).
+7. **Known gaps, not in the §8 script:** worker/attendance Drafts can't be amended (say it again instead); an unknown worker name in attendance asks by voice only; undoing one line of an attendance Entry undoes the whole Entry.
+
+The schedule in C.2 is the 2 Dec plan; server work ran about a day late, and the app lane is now the critical path.
 
 Part C is now split between **two humans**, Yashu and Rishi. Each runs several Sonnet agents in parallel.
 
@@ -201,7 +215,9 @@ Each block is about half a day. A ticket starts when its blockers are merged. Me
 | **5 Dec** | `min_instances = 1` in the evening · rehearsals ×2 | — | — | Script passes 3 times in a row; backup video recorded |
 | **6 Dec** | `make reset-demo`, pre-warm, go | | | |
 
-**Critical path:** 03 → 05 → 07a → 10 → 13 → 14 → full script. Agree on S1 fast: every hour 03 slips moves everything.
+**Critical path (2 Dec):** 03 → 05 → 07a → 10 → 13 → 14 → full script. All of it merged by 5 Dec.
+
+**Critical path (5 Dec):** 18 → 19 → 20 → 25 → S3/S4 on the phone → 24 → rehearsals. If the app lane can't finish 21/22 in time, use the C.4 cuts (22 first) and demo the §8 script from the orb, cards and Hisaab screens.
 
 ### C.3 How to run agents
 
@@ -214,6 +230,7 @@ Each block is about half a day. A ticket starts when its blockers are merged. Me
   - Server PRs from Rishi's lane (06, 15, 17, 23) also get a quick look from Yashu, who owns the server spine.
   - Any `protocol/` change after S1 needs **both** of you.
 - **Merging:** rebase on `main`, `make test` green, then squash-merge. Update the ticket's `Status:` and `## Comments` in the same PR.
+- **What actually ran (4–5 Dec):** Yashu's main session acted as orchestrator. Each ticket was a background Sonnet agent in its own worktree, which opened a PR with Rishi as reviewer. A PR watcher (`gh pr list` every 60 s) started a reviewer agent on each new head. Reviews on Yashu's PRs are COMMENT reviews marked CLEAN/BLOCKING, because GitHub forbids approving your own PR. A PR merges (squash) when its review is clean and CI is green; stacked PRs are rebased with `git rebase --onto origin/main <old base>`. Please wait for the automated review before merging your own PRs.
 - **Deploys:**
   - Both of you can deploy. Run `make deploy` only from an up-to-date `main`, and say so in chat first, so the two of you don't deploy over each other mid-rehearsal.
   - Yashu owns `terraform apply` and `firebase deploy`. Rishi asks in chat when he needs an infra change.
@@ -271,28 +288,28 @@ flowchart LR
   classDef done fill:#ddd,stroke:#999,color:#555
   classDef yashu fill:#dbeafe,stroke:#2563eb
   classDef rishi fill:#dcfce7,stroke:#16a34a
-  T01[01 server scaffold]:::done --> T03[03 protocol ★]:::yashu
+  T01[01 server scaffold]:::done --> T03[03 protocol ★]:::done
   T02[02 mobile scaffold]:::done --> T03
-  T01 --> T04[04 money & units]:::yashu
-  T01 --> T06[06 price analytics]:::rishi
-  T04 -. merge after .-> T05[05 ledger core]:::yashu
-  T03 --> T07a[07a store & save txn]:::yashu
+  T01 --> T04[04 money & units]:::done
+  T01 --> T06[06 price analytics]:::done
+  T04 -. merge after .-> T05[05 ledger core]:::done
+  T03 --> T07a[07a store & save txn]:::done
   T05 --> T07a
-  T03 --> T07b[07b rules, seed, admin]:::yashu
+  T03 --> T07b[07b rules, seed, admin]:::done
   T07a -. merge after .-> T07b
-  T03 --> T09a[09a voice gateway]:::yashu
-  T09a --> T09b[09b live adapter & spike ★]:::yashu
+  T03 --> T09a[09a voice gateway]:::done
+  T09a --> T09b[09b live adapter & spike ★]:::done
   T08[08 infra]:::done --> T09b
-  T07a --> T10[10 coordinator & confirm gate]:::yashu
+  T07a --> T10[10 coordinator & confirm gate]:::done
   T09a --> T10
-  T06 --> T11[11 mandi ingest]:::yashu
+  T06 --> T11[11 mandi ingest]:::done
   T07a --> T11
-  T10 --> T12[12 mandi agent]:::yashu
-  T10 --> T13[13 hisaab money]:::yashu
-  T13 --> T14[14 hisaab workers & totals]:::yashu
-  T10 --> T16[16 roundup & briefing]:::yashu
+  T10 --> T12[12 mandi agent]:::done
+  T10 --> T13[13 hisaab money]:::done
+  T13 --> T14[14 hisaab workers & totals]:::done
+  T10 --> T16[16 roundup & briefing]:::done
   T06 --> T16
-  T15a[15a crop KB]:::rishi --> T15[15 crop doctor]:::rishi
+  T15a[15a crop KB]:::done --> T15[15 crop doctor]:::rishi
   T10 --> T15
   T10 --> T17[17 onboarding]:::rishi
   T03 --> T18[18 app audio & live]:::rishi
@@ -303,7 +320,7 @@ flowchart LR
   T20 --> T21
   T18 --> T22[22 widgets]:::rishi
   T20 --> T22
-  T23a[23a eval datasets]:::rishi --> T23[23 eval runners]:::rishi
+  T23a[23a eval datasets]:::done --> T23[23 eval runners]:::rishi
   T10 --> T23
   T07b --> T25[25 phone login & sample farm]:::rishi
   T20 --> T25
@@ -315,7 +332,7 @@ flowchart LR
   T25 --> T24
 ```
 
-Blue = Yashu, green = Rishi, grey = done. Dotted = may start in parallel, merge in order.
+Blue = Yashu, green = Rishi, grey = done (5 Dec). Dotted = may start in parallel, merge in order.
 
 ### C.7 Ticket index
 
@@ -323,33 +340,33 @@ Blue = Yashu, green = Rishi, grey = done. Dotted = may start in parallel, merge 
 | --- | -------------------------------------------- | ----- | --------------------------- | ------------------------------------------------------------- |
 | 01  | Server scaffold and CI ✅                    | —     | —                           | `server/` skeleton, `Makefile`, `.github/`                    |
 | 02  | Mobile scaffold ✅                           | —     | —                           | `apps/mobile/` skeleton                                       |
-| 03  | Protocol contracts ★                         | Yashu | 01, 02                      | `protocol/`, `server/sarathi/gateway/protocol.py`, `apps/mobile/lib/core/protocol/` |
-| 04  | Money and units                              | Yashu | 01                          | `server/sarathi/domain/{money,units}.py`                      |
-| 05  | Ledger core                                  | Yashu | 04 (merge only)             | `server/sarathi/domain/{ledger,workers}.py`                   |
-| 06  | Price analytics and briefing text            | Rishi | 01                          | `server/sarathi/domain/{prices,briefing}.py`, `server/sarathi/i18n/*/briefing.yaml` |
-| 07a | Store and save transaction                   | Yashu | 03, 05                      | `server/sarathi/store/`                                       |
-| 07b | Rules, demo seed and admin routes            | Yashu | 03 (merge after 07a)        | `server/sarathi/admin/`, `seed/demo_farmer.yaml`, `seed/load.py`, `infra/*.rules`, `infra/firestore.indexes.json` |
+| 03  | Protocol contracts ★ ✅                      | Yashu | 01, 02                      | `protocol/`, `server/sarathi/gateway/protocol.py`, `apps/mobile/lib/core/protocol/` |
+| 04  | Money and units ✅                           | Yashu | 01                          | `server/sarathi/domain/{money,units}.py`                      |
+| 05  | Ledger core ✅                               | Yashu | 04 (merge only)             | `server/sarathi/domain/{ledger,workers}.py`                   |
+| 06  | Price analytics and briefing text ✅         | Rishi | 01                          | `server/sarathi/domain/{prices,briefing}.py`, `server/sarathi/i18n/*/briefing.yaml` |
+| 07a | Store and save transaction ✅                | Yashu | 03, 05                      | `server/sarathi/store/`                                       |
+| 07b | Rules, demo seed and admin routes ✅         | Yashu | 03 (merge after 07a)        | `server/sarathi/admin/`, `seed/demo_farmer.yaml`, `seed/load.py`, `infra/*.rules`, `infra/firestore.indexes.json` |
 | 08  | Infra and deploy ★ ✅                        | Yashu | 01 (+ Part A)               | `infra/terraform/`, `infra/*.sh`, `firebase.json`, `.firebaserc` |
-| 09a | Voice gateway                                | Yashu | 03                          | `server/sarathi/gateway/` (WebSocket), `server/sarathi/voice/{provider,fake}.py` |
-| 09b | Live adapter and spike ★                     | Yashu | 09a, 08, A12                | `server/sarathi/voice/adk_live.py`, `server/tools/live_cli.py` |
-| 10  | Coordinator and confirm gate                 | Yashu | 07a, 09a                    | `server/sarathi/coordinator/`, `server/sarathi/domain/confirm.py` |
-| 11  | Mandi ingest and backfill                    | Yashu | 06, 07a                     | `server/sarathi/integrations/agmarknet.py`, `server/sarathi/jobs/mandi_*`, `server/sarathi/content/mandis_mp.yaml`, `seed/mandi_snapshot/` |
-| 12  | Mandi agent                                  | Yashu | 10 (11 for live smoke)      | `server/sarathi/agents/mandi/`                                |
-| 13  | Hisaab: money entries                        | Yashu | 10                          | `server/sarathi/agents/hisaab/` (entries, parties), REST tap routes |
-| 14  | Hisaab: workers, attendance, totals          | Yashu | 13                          | `server/sarathi/agents/hisaab/` (workers, queries)            |
-| 15a | Crop KB content                              | Rishi | —                           | `server/sarathi/content/crop_kb/`, `evals/crop_photos/`       |
+| 09a | Voice gateway ✅                             | Yashu | 03                          | `server/sarathi/gateway/` (WebSocket), `server/sarathi/voice/{provider,fake}.py` |
+| 09b | Live adapter and spike ★ ✅                  | Yashu | 09a, 08, A12                | `server/sarathi/voice/adk_live.py`, `server/tools/live_cli.py` |
+| 10  | Coordinator and confirm gate ✅              | Yashu | 07a, 09a                    | `server/sarathi/coordinator/`, `server/sarathi/domain/confirm.py` |
+| 11  | Mandi ingest and backfill ✅                 | Yashu | 06, 07a                     | `server/sarathi/integrations/agmarknet.py`, `server/sarathi/jobs/mandi_*`, `server/sarathi/content/mandis_mp.yaml`, `seed/mandi_snapshot/` |
+| 12  | Mandi agent ✅                               | Yashu | 10 (11 for live smoke)      | `server/sarathi/agents/mandi/`                                |
+| 13  | Hisaab: money entries ✅                     | Yashu | 10                          | `server/sarathi/agents/hisaab/` (entries, parties), REST tap routes |
+| 14  | Hisaab: workers, attendance, totals ✅       | Yashu | 13                          | `server/sarathi/agents/hisaab/` (workers, queries)            |
+| 15a | Crop KB content ✅                           | Rishi | —                           | `server/sarathi/content/crop_kb/`, `evals/crop_photos/`       |
 | 15  | Crop doctor                                  | Rishi | 10, 15a                     | `server/sarathi/agents/crop_doctor/`, `server/sarathi/integrations/diag_model.py` |
-| 16  | Roundup and briefing                         | Yashu | 10, 06                      | `server/sarathi/jobs/briefing.py`, `server/sarathi/integrations/{tts,fcm}.py`, coordinator roundup tool |
+| 16  | Roundup and briefing ✅                      | Yashu | 10, 06                      | `server/sarathi/jobs/briefing.py`, `server/sarathi/integrations/{tts,fcm}.py`, coordinator roundup tool |
 | 17  | Onboarding and profile                       | Rishi | 10, 04                      | `server/sarathi/agents/profile/`                              |
 | 18  | App: audio and live session                  | Rishi | 03 (`core/live/` only)      | `apps/mobile/lib/core/{audio,live}/`, `apps/mobile/lib/features/orb/` |
 | 19  | App: cards                                   | Rishi | 03                          | `apps/mobile/lib/features/cards/`, `apps/mobile/lib/core/format/`, l10n layout |
 | 20  | App: data and reports                        | Rishi | 19, 07b                     | `apps/mobile/lib/core/data/`, `features/{home,hisaab,mandi}/` |
 | 21  | App: photo, briefing, push, navigation       | Rishi | 18, 20                      | `features/{crop,briefing}/`, `platform/notifications/`, router deep links |
 | 22  | Android widgets                              | Rishi | 18, 20                      | `platform/widgets/`, `android/…/widgets/`                     |
-| 23a | Eval datasets                                | Rishi | —                           | `evals/*.yaml`                                                |
+| 23a | Eval datasets ✅                             | Rishi | —                           | `evals/*.yaml`                                                |
 | 23  | Eval runners                                 | Rishi | 10, 23a                     | `evals/*.py`, `make evals`                                    |
 | 25  | Phone login and sample farm                  | Rishi | 07b, 20                     | `features/auth/`, `/v1/me/*` routes, sample-farm copy         |
-| 24  | Demo hardening ★                             | Yashu (+ Rishi on 4 Dec) | 09b, 16, 21, 22, 23, 25 | cross-cutting; human-led                          |
+| 24  | Demo hardening ★                             | Yashu (+ Rishi on 5 Dec) | 09b, 16, 21, 22, 23, 25 | cross-cutting; human-led                          |
 
 ---
 
