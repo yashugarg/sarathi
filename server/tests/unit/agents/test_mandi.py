@@ -5,7 +5,7 @@ paise.
 """
 
 import json
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -276,3 +276,14 @@ async def test_summary_today_without_prices_has_no_price():
     farmer = await (await make_store()).get_farmer("f1")
     s = await AGENT.summary_today(SummaryContext(farmer, await make_store(), NOW))
     assert s.price is not None and s.price.ranking == []
+
+
+async def test_card_as_of_is_ist_when_the_store_returns_utc():
+    # Firestore hands datetimes back in UTC; the protocol requires +05:30 (found in emulator QA).
+    utc = series("indore", pp("2026-11-19", 4730), pp("2026-11-20", 4850)).model_copy(
+        update={"fetched_at": datetime(2026, 11, 20, 0, 30, tzinfo=UTC)}
+    )
+    r = await call(await make_store(utc), "get_prices_today", {"crop": "soybean"})
+
+    assert r.card.payload["as_of"] == "2026-11-20T06:00:00+05:30"
+    assert card_errors(r.card) == []
