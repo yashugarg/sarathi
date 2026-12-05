@@ -50,4 +50,244 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get languageToggle => 'भाषा बदलें';
+
+  @override
+  String get cardSpeak => 'सुनाओ';
+
+  @override
+  String cardAsOf(String date) {
+    return '$date तक की जानकारी';
+  }
+
+  @override
+  String get cardStale => 'पुराना भाव';
+
+  @override
+  String get cardConfirm => 'सही है';
+
+  @override
+  String get cardCancel => 'रद्द करो';
+
+  @override
+  String get cardEdit => 'बदलो';
+
+  @override
+  String get cardUndo => 'वापस लो';
+
+  @override
+  String get cardSaved => 'लिख दिया';
+
+  @override
+  String get cardCancelled => 'एंट्री रद्द हुई';
+
+  @override
+  String get cardVoided => 'एंट्री हटा दी';
+
+  @override
+  String get cardMissing => 'कुछ जानकारी बाकी है';
+
+  @override
+  String get cardTotal => 'कुल';
+
+  @override
+  String get cardBalance => 'बाकी';
+
+  @override
+  String get cardEarned => 'कमाया';
+
+  @override
+  String get cardPaid => 'दिया';
+
+  @override
+  String get cardSales => 'बिक्री';
+
+  @override
+  String get cardCosts => 'खर्चा';
+
+  @override
+  String get cardProfit => 'फ़ायदा';
+
+  @override
+  String get cardDuesToPay => 'देना है';
+
+  @override
+  String get cardDuesToReceive => 'लेना है';
+
+  @override
+  String cardMonthTotals(String month) {
+    return '$month का हिसाब';
+  }
+
+  @override
+  String cardPricePerQuintal(String price) {
+    return '$price क्विंटल';
+  }
+
+  @override
+  String cardPriceRange(String min, String max) {
+    return '$min से $max';
+  }
+
+  @override
+  String cardChangeUp(String amount) {
+    return '$amount ऊपर';
+  }
+
+  @override
+  String cardChangeDown(String amount) {
+    return '$amount नीचे';
+  }
+
+  @override
+  String cardTrend(num days, num pct, String direction) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'up': 'ऊपर',
+      'down': 'नीचे',
+      'other': 'बराबर',
+    });
+    return '$days दिन में $pct% $_temp0';
+  }
+
+  @override
+  String get cardHigh => 'सबसे ऊँचा';
+
+  @override
+  String get cardLow => 'सबसे नीचा';
+
+  @override
+  String get cardBestMandi => 'सबसे अच्छी';
+
+  @override
+  String cardGapBelow(String amount) {
+    return '$amount कम';
+  }
+
+  @override
+  String get cardPickOne => 'एक चुनें';
+
+  @override
+  String get cardLikelyProblem => 'संभावित समस्या';
+
+  @override
+  String cardConfidence(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'high': 'पक्की',
+      'medium': 'शायद',
+      'other': 'कम संभावना',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get cardRemedyActions => 'क्या करें';
+
+  @override
+  String get cardDose => 'मात्रा';
+
+  @override
+  String get cardPpe => 'सुरक्षा';
+
+  @override
+  String cardPhi(num days) {
+    return 'कटाई से कम से कम $days दिन पहले';
+  }
+
+  @override
+  String get cardOrganic => 'जैविक उपाय';
+
+  @override
+  String get cardWatchFor => 'ध्यान रखें';
+
+  @override
+  String get cardEscalateTitle => 'विशेषज्ञ से बात करें';
+
+  @override
+  String cardCall(String name) {
+    return '$name को फ़ोन करें';
+  }
+
+  @override
+  String get cardRoundupTitle => 'आज का सार';
+
+  @override
+  String cardBriefingTitle(String date) {
+    return '$date की ख़बर';
+  }
+
+  @override
+  String get cardDues => 'बाकी रकम';
+
+  @override
+  String get cardTodos => 'आज के काम';
+
+  @override
+  String cardTodo(String code, String plot) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'send_plot_photo': '$plot की फोटो भेजें',
+      'other': 'काम बाकी है',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String cardNotice(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'crop_advice': 'यह सलाह सामान्य है। दवा डालने से पहले लेबल पढ़ें।',
+      'other': 'ध्यान दें',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get cardProfileTitle => 'आपकी जानकारी';
+
+  @override
+  String get cardWorkers => 'मज़दूर';
+
+  @override
+  String get cardCrops => 'फसल';
+
+  @override
+  String get cardMandis => 'मंडी';
+
+  @override
+  String cardAcres(num acres) {
+    return '$acres एकड़';
+  }
+
+  @override
+  String cardKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'labour_payment': 'मज़दूरी दी',
+      'labour_advance': 'पेशगी',
+      'work_day': 'काम का दिन',
+      'piece_work': 'ठेके का काम',
+      'input_purchase': 'सामान खरीदा',
+      'udhaar_repayment': 'उधार चुकाया',
+      'sale': 'बिक्री',
+      'other_expense': 'दूसरा खर्चा',
+      'other_income': 'दूसरी कमाई',
+      'worker_terms': 'मज़दूर की शर्तें',
+      'other': 'एंट्री',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String cardCategory(String category) {
+    String _temp0 = intl.Intl.selectLogic(category, {
+      'labour': 'मज़दूरी',
+      'fertiliser': 'खाद',
+      'seed': 'बीज',
+      'spray': 'दवा',
+      'diesel': 'डीज़ल',
+      'equipment_rent': 'मशीन किराया',
+      'peshgi': 'पेशगी',
+      'other': 'दूसरा',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get cardVoidedTag => 'हटाई गई';
 }
