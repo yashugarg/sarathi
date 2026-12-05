@@ -197,18 +197,31 @@ class PricesTodayDoc {
 }
 
 class SeriesPoint {
-  const SeriesPoint(this.date, this.minPaise, this.modalPaise, this.maxPaise);
+  const SeriesPoint(this.date, this.minPaise, this.modalPaise, this.maxPaise, [this.variety]);
   final String date;
+
+  /// A series stores every variety; only the series' pinned one belongs on a chart.
+  final String? variety;
   final int minPaise, modalPaise, maxPaise;
 }
 
 class PriceSeriesDoc {
-  const PriceSeriesDoc({this.points = const [], this.lastDate});
+  const PriceSeriesDoc({this.points = const [], this.lastDate, this.variety});
   final List<SeriesPoint> points;
-  final String? lastDate;
+  final String? lastDate, variety;
+
+  /// The pinned variety's points, by date, one per day (the server's `pinned_points`).
+  /// Without a pin (old docs) every point is kept.
+  List<SeriesPoint> get pinned => [
+        for (final p in points)
+          if (variety == null ||
+              (p.variety != null && p.variety!.toLowerCase() == variety!.toLowerCase()))
+            p,
+      ]..sort((a, b) => a.date.compareTo(b.date));
 
   factory PriceSeriesDoc.fromMap(Map<String, dynamic> m) => PriceSeriesDoc(
         lastDate: _ts(m['last_date']),
+        variety: m['variety'] as String?,
         points: [
           for (final p in (m['points'] as List? ?? []))
             SeriesPoint(
@@ -216,6 +229,7 @@ class PriceSeriesDoc {
               _i(p['min']),
               _i(p['modal']),
               _i(p['max']),
+              p['variety'] as String?,
             ),
         ],
       );

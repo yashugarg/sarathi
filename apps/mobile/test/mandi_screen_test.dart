@@ -54,17 +54,20 @@ Future<FakeFirebaseFirestore> _db() async {
       'indore': {'date': '2026-12-03', 'min': 250000, 'modal': 260000, 'max': 270000},
     },
   });
-  for (final (id, base) in [('indore', 450000), ('saanver', 460000)]) {
+  // Real shape: one point a day to 3 Dec, the last equal to today's price, the pinned variety
+  // plus a pricier variety that must not reach the chart.
+  final end = DateTime(2026, 12, 3);
+  for (final (id, today) in [('indore', 451600), ('saanver', 466500)]) {
+    String d(int ago) => end.subtract(Duration(days: ago)).toIso8601String().substring(0, 10);
+    int modal(int ago) => ago == 0 ? today : today - 3000 + (ago * 37) % 2500 + (ago == 45 ? 9000 : 0);
     await db.collection('price_series').doc('soybean_$id').set({
+      'variety': 'Yellow',
       'last_date': '2026-12-03',
       'points': [
-        for (var i = 0; i < 90; i++)
-          {
-            'date': '2026-09-${(i % 28 + 1).toString().padLeft(2, '0')}',
-            'min': base - 1000 + (i % 7) * 100,
-            'modal': base + ((i * 37) % 23) * 100 - (i > 60 ? (i - 60) * 80 : 0),
-            'max': base + 1000 + (i % 5) * 100 + (i == 10 ? 900 : 0),
-          },
+        for (var ago = 89; ago >= 0; ago--) ...[
+          {'date': d(ago), 'min': modal(ago) - 5000, 'modal': modal(ago), 'max': modal(ago) + 5000, 'variety': 'Yellow'},
+          {'date': d(ago), 'min': 600000, 'modal': 610000, 'max': 620000, 'variety': 'Black'},
+        ],
       ],
     });
   }
@@ -112,7 +115,9 @@ void main() {
     expect(ys[0] < ys[1] && ys[1] < ys[2], isTrue);
     expect(find.text('1. Saanver'), findsOneWidget);
     expect(find.text('3. Indore'), findsOneWidget);
-    expect(find.textContaining('Highest'), findsOneWidget);
+    // High/low come from the plotted modal prices of the pinned variety, today's included.
+    expect(find.text('Highest ₹4,665'), findsOneWidget);
+    expect(find.textContaining('Lowest'), findsOneWidget);
     expect(find.textContaining('Lowest'), findsOneWidget);
   });
 
