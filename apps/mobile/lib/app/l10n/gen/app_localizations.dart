@@ -1078,6 +1078,48 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'देना {pay} · लेना {receive}'**
   String homeDuesBoth(String pay, String receive);
+
+  /// No description provided for @hisabTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'हिसाब-किताब'**
+  String get hisabTitle;
+
+  /// No description provided for @hisabBack.
+  ///
+  /// In hi, this message translates to:
+  /// **'वापस'**
+  String get hisabBack;
+
+  /// No description provided for @hisabSeason.
+  ///
+  /// In hi, this message translates to:
+  /// **'{season, select, kharif{ख़रीफ़} rabi{रबी} zaid{ज़ायद} other{सीज़न}} {year}'**
+  String hisabSeason(String season, String year);
+
+  /// No description provided for @hisabWhoToPay.
+  ///
+  /// In hi, this message translates to:
+  /// **'किसको देना है'**
+  String get hisabWhoToPay;
+
+  /// No description provided for @hisabPartyKind.
+  ///
+  /// In hi, this message translates to:
+  /// **'{kind, select, labourer{मज़दूर} dealer{दुकानदार} trader{व्यापारी} landowner{ज़मींदार} other{दूसरा}}'**
+  String hisabPartyKind(String kind);
+
+  /// No description provided for @hisabSpeakCta.
+  ///
+  /// In hi, this message translates to:
+  /// **'बोलकर हिसाब लिखिए'**
+  String get hisabSpeakCta;
+
+  /// No description provided for @hisabCostBarSemantics.
+  ///
+  /// In hi, this message translates to:
+  /// **'ख़र्च का बँटवारा'**
+  String get hisabCostBarSemantics;
 }
 
 class _AppLocalizationsDelegate

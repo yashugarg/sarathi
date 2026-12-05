@@ -177,5 +177,14 @@
   "homeTalkExampleGeneric": "e.g. “Today’s price?” · “Bought diesel for 500”",
   "briefingAudioFailed": "Could not play the audio. Please read below.",
   "homeDuesBoth": "To pay {pay} · To get {receive}",
-  "@homeDuesBoth": {"placeholders": {"pay": {"type": "String"}, "receive": {"type": "String"}}}
+  "@homeDuesBoth": {"placeholders": {"pay": {"type": "String"}, "receive": {"type": "String"}}},
+  "hisabTitle": "Farm books",
+  "hisabBack": "Back",
+  "hisabSeason": "{season, select, kharif{Kharif} rabi{Rabi} zaid{Zaid} other{Season}} {year}",
+  "@hisabSeason": {"placeholders": {"season": {"type": "String"}, "year": {"type": "String"}}},
+  "hisabWhoToPay": "Who to pay",
+  "hisabPartyKind": "{kind, select, labourer{Worker} dealer{Dealer} trader{Trader} landowner{Landowner} other{Other}}",
+  "@hisabPartyKind": {"placeholders": {"kind": {"type": "String"}}},
+  "hisabSpeakCta": "Speak to log an entry",
+  "hisabCostBarSemantics": "Cost breakdown"
 }
