@@ -1120,6 +1120,114 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'ख़र्च का बँटवारा'**
   String get hisabCostBarSemantics;
+
+  /// No description provided for @cropStartTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'बीमार पत्ते की फ़ोटो लीजिए'**
+  String get cropStartTitle;
+
+  /// No description provided for @cropStartHint.
+  ///
+  /// In hi, this message translates to:
+  /// **'पत्ते को पास से, अच्छी रोशनी में खींचिए। सारथी बीमारी पहचानेगा और उपाय बताएगा।'**
+  String get cropStartHint;
+
+  /// No description provided for @cropHowTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'कैसे काम करता है'**
+  String get cropHowTitle;
+
+  /// No description provided for @cropHow1.
+  ///
+  /// In hi, this message translates to:
+  /// **'फ़ोटो लीजिए'**
+  String get cropHow1;
+
+  /// No description provided for @cropHow2.
+  ///
+  /// In hi, this message translates to:
+  /// **'सारथी 2–3 सवाल पूछेगा: फ़सल की उम्र, पिछला छिड़काव'**
+  String get cropHow2;
+
+  /// No description provided for @cropHow3.
+  ///
+  /// In hi, this message translates to:
+  /// **'बीमारी, उपाय और ज़रूरत हो तो विशेषज्ञ का नंबर'**
+  String get cropHow3;
+
+  /// No description provided for @cropKccLine.
+  ///
+  /// In hi, this message translates to:
+  /// **'किसान कॉल सेंटर · 1800-180-1551'**
+  String get cropKccLine;
+
+  /// No description provided for @cropYourPhoto.
+  ///
+  /// In hi, this message translates to:
+  /// **'आपकी फ़ोटो'**
+  String get cropYourPhoto;
+
+  /// No description provided for @cropMostLikely.
+  ///
+  /// In hi, this message translates to:
+  /// **'सबसे संभावित'**
+  String get cropMostLikely;
+
+  /// No description provided for @cropConfChip.
+  ///
+  /// In hi, this message translates to:
+  /// **'{level, select, high{भरोसा: ज़्यादा} medium{भरोसा: मध्यम} other{भरोसा: कम}}'**
+  String cropConfChip(String level);
+
+  /// No description provided for @cropWhy.
+  ///
+  /// In hi, this message translates to:
+  /// **'क्यों लगता है'**
+  String get cropWhy;
+
+  /// No description provided for @cropSymptom.
+  ///
+  /// In hi, this message translates to:
+  /// **'{code, select, yellow_leaves{पत्ते पीले पड़ रहे हैं} lower_leaves_first{नीचे के पत्ते पहले पीले हुए} other{}}'**
+  String cropSymptom(String code);
+
+  /// No description provided for @cropSymptomCount.
+  ///
+  /// In hi, this message translates to:
+  /// **'{count, plural, =1{1 और लक्षण मेल खाया} other{{count} और लक्षण मेल खाए}}'**
+  String cropSymptomCount(int count);
+
+  /// No description provided for @cropSecond.
+  ///
+  /// In hi, this message translates to:
+  /// **'दूसरी संभावना: {name} · {level, select, high{ज़्यादा भरोसा} medium{मध्यम भरोसा} other{कम भरोसा}}'**
+  String cropSecond(String name, String level);
+
+  /// No description provided for @cropFirstTag.
+  ///
+  /// In hi, this message translates to:
+  /// **'पहले'**
+  String get cropFirstTag;
+
+  /// No description provided for @cropMedicineTag.
+  ///
+  /// In hi, this message translates to:
+  /// **'दवा'**
+  String get cropMedicineTag;
+
+  /// No description provided for @cropRegNote.
+  ///
+  /// In hi, this message translates to:
+  /// **'सिर्फ़ सरकार में पंजीकृत दवाएँ'**
+  String get cropRegNote;
+
+  /// No description provided for @cropExpertLine.
+  ///
+  /// In hi, this message translates to:
+  /// **'विशेषज्ञ से पूछें · {phone}'**
+  String cropExpertLine(String phone);
 }
 
 class _AppLocalizationsDelegate

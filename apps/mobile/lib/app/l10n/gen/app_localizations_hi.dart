@@ -668,4 +668,90 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get hisabCostBarSemantics => 'ख़र्च का बँटवारा';
+
+  @override
+  String get cropStartTitle => 'बीमार पत्ते की फ़ोटो लीजिए';
+
+  @override
+  String get cropStartHint =>
+      'पत्ते को पास से, अच्छी रोशनी में खींचिए। सारथी बीमारी पहचानेगा और उपाय बताएगा।';
+
+  @override
+  String get cropHowTitle => 'कैसे काम करता है';
+
+  @override
+  String get cropHow1 => 'फ़ोटो लीजिए';
+
+  @override
+  String get cropHow2 => 'सारथी 2–3 सवाल पूछेगा: फ़सल की उम्र, पिछला छिड़काव';
+
+  @override
+  String get cropHow3 => 'बीमारी, उपाय और ज़रूरत हो तो विशेषज्ञ का नंबर';
+
+  @override
+  String get cropKccLine => 'किसान कॉल सेंटर · 1800-180-1551';
+
+  @override
+  String get cropYourPhoto => 'आपकी फ़ोटो';
+
+  @override
+  String get cropMostLikely => 'सबसे संभावित';
+
+  @override
+  String cropConfChip(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'high': 'भरोसा: ज़्यादा',
+      'medium': 'भरोसा: मध्यम',
+      'other': 'भरोसा: कम',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get cropWhy => 'क्यों लगता है';
+
+  @override
+  String cropSymptom(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'yellow_leaves': 'पत्ते पीले पड़ रहे हैं',
+      'lower_leaves_first': 'नीचे के पत्ते पहले पीले हुए',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String cropSymptomCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count और लक्षण मेल खाए',
+      one: '1 और लक्षण मेल खाया',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cropSecond(String name, String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'high': 'ज़्यादा भरोसा',
+      'medium': 'मध्यम भरोसा',
+      'other': 'कम भरोसा',
+    });
+    return 'दूसरी संभावना: $name · $_temp0';
+  }
+
+  @override
+  String get cropFirstTag => 'पहले';
+
+  @override
+  String get cropMedicineTag => 'दवा';
+
+  @override
+  String get cropRegNote => 'सिर्फ़ सरकार में पंजीकृत दवाएँ';
+
+  @override
+  String cropExpertLine(String phone) {
+    return 'विशेषज्ञ से पूछें · $phone';
+  }
 }

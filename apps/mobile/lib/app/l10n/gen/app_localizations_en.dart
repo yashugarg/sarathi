@@ -668,4 +668,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hisabCostBarSemantics => 'Cost breakdown';
+
+  @override
+  String get cropStartTitle => 'Take a photo of the sick leaf';
+
+  @override
+  String get cropStartHint =>
+      'Shoot the leaf up close, in good light. Sarathi will identify the disease and suggest a remedy.';
+
+  @override
+  String get cropHowTitle => 'How it works';
+
+  @override
+  String get cropHow1 => 'Take a photo';
+
+  @override
+  String get cropHow2 => 'Sarathi asks 2–3 questions: crop age, last spray';
+
+  @override
+  String get cropHow3 =>
+      'The disease, the remedy and, if needed, an expert\'s number';
+
+  @override
+  String get cropKccLine => 'Kisan Call Centre · 1800-180-1551';
+
+  @override
+  String get cropYourPhoto => 'Your photo';
+
+  @override
+  String get cropMostLikely => 'Most likely';
+
+  @override
+  String cropConfChip(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'high': 'Confidence: high',
+      'medium': 'Confidence: medium',
+      'other': 'Confidence: low',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get cropWhy => 'Why we think so';
+
+  @override
+  String cropSymptom(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'yellow_leaves': 'Leaves are turning yellow',
+      'lower_leaves_first': 'Lower leaves yellowed first',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String cropSymptomCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more symptoms matched',
+      one: '1 more symptom matched',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cropSecond(String name, String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'high': 'high confidence',
+      'medium': 'medium confidence',
+      'other': 'low confidence',
+    });
+    return 'Second possibility: $name · $_temp0';
+  }
+
+  @override
+  String get cropFirstTag => 'First';
+
+  @override
+  String get cropMedicineTag => 'Medicine';
+
+  @override
+  String get cropRegNote => 'Only government-registered medicines';
+
+  @override
+  String cropExpertLine(String phone) {
+    return 'Ask an expert · $phone';
+  }
 }

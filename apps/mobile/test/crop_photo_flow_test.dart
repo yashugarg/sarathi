@@ -72,14 +72,14 @@ void main() {
     final hi = AppLocalizationsHi();
     final (server, store) = await _pump(tester, Routes.diagnosis);
 
-    expect(find.text(hi.photoPrompt), findsOneWidget);
-    await tester.tap(find.text(hi.photoTake));
+    expect(find.text(hi.cropStartTitle), findsOneWidget);
+    await tester.tap(find.text(hi.homeCropPhoto));
     await _pumpFor(tester, 1500);
 
     expect(store.uploads, hasLength(1));
     expect(server.received.any((m) => m['type'] == 'image.attached'), isTrue);
     expect(find.text(hi.photoChecking), findsOneWidget); // now on the orb screen
-    expect(find.text(hi.photoPrompt), findsNothing);
+    expect(find.text(hi.cropStartTitle), findsNothing);
   });
 
   testWidgets('checking state clears after 90 s without a diagnosis', (tester) async {
@@ -148,8 +148,8 @@ void main() {
     server.sendJson(_card('remedy.hi.json'));
     await tester.pumpAndSettle();
 
-    expect(find.text(hi.diagnosisTitle), findsOneWidget);
+    expect(find.text(hi.homeCropDoctor), findsOneWidget);
     expect(find.textContaining('यूरिया का 2% घोल छिड़कें'), findsOneWidget);
-    expect(find.text(hi.kccCall, skipOffstage: false), findsOneWidget);
+    expect(find.text(hi.cropExpertLine('1800-180-1551'), skipOffstage: false), findsOneWidget);
   });
 }
