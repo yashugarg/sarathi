@@ -181,6 +181,336 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'भाषा बदलें'**
   String get languageToggle;
+
+  /// No description provided for @cardSpeak.
+  ///
+  /// In hi, this message translates to:
+  /// **'सुनाओ'**
+  String get cardSpeak;
+
+  /// No description provided for @cardAsOf.
+  ///
+  /// In hi, this message translates to:
+  /// **'{date} तक की जानकारी'**
+  String cardAsOf(String date);
+
+  /// No description provided for @cardStale.
+  ///
+  /// In hi, this message translates to:
+  /// **'पुराना भाव'**
+  String get cardStale;
+
+  /// No description provided for @cardConfirm.
+  ///
+  /// In hi, this message translates to:
+  /// **'सही है'**
+  String get cardConfirm;
+
+  /// No description provided for @cardCancel.
+  ///
+  /// In hi, this message translates to:
+  /// **'रद्द करो'**
+  String get cardCancel;
+
+  /// No description provided for @cardEdit.
+  ///
+  /// In hi, this message translates to:
+  /// **'बदलो'**
+  String get cardEdit;
+
+  /// No description provided for @cardUndo.
+  ///
+  /// In hi, this message translates to:
+  /// **'वापस लो'**
+  String get cardUndo;
+
+  /// No description provided for @cardSaved.
+  ///
+  /// In hi, this message translates to:
+  /// **'लिख दिया'**
+  String get cardSaved;
+
+  /// No description provided for @cardCancelled.
+  ///
+  /// In hi, this message translates to:
+  /// **'एंट्री रद्द हुई'**
+  String get cardCancelled;
+
+  /// No description provided for @cardVoided.
+  ///
+  /// In hi, this message translates to:
+  /// **'एंट्री हटा दी'**
+  String get cardVoided;
+
+  /// No description provided for @cardMissing.
+  ///
+  /// In hi, this message translates to:
+  /// **'कुछ जानकारी बाकी है'**
+  String get cardMissing;
+
+  /// No description provided for @cardTotal.
+  ///
+  /// In hi, this message translates to:
+  /// **'कुल'**
+  String get cardTotal;
+
+  /// No description provided for @cardBalance.
+  ///
+  /// In hi, this message translates to:
+  /// **'बाकी'**
+  String get cardBalance;
+
+  /// No description provided for @cardEarned.
+  ///
+  /// In hi, this message translates to:
+  /// **'कमाया'**
+  String get cardEarned;
+
+  /// No description provided for @cardPaid.
+  ///
+  /// In hi, this message translates to:
+  /// **'दिया'**
+  String get cardPaid;
+
+  /// No description provided for @cardSales.
+  ///
+  /// In hi, this message translates to:
+  /// **'बिक्री'**
+  String get cardSales;
+
+  /// No description provided for @cardCosts.
+  ///
+  /// In hi, this message translates to:
+  /// **'खर्चा'**
+  String get cardCosts;
+
+  /// No description provided for @cardProfit.
+  ///
+  /// In hi, this message translates to:
+  /// **'फ़ायदा'**
+  String get cardProfit;
+
+  /// No description provided for @cardDuesToPay.
+  ///
+  /// In hi, this message translates to:
+  /// **'देना है'**
+  String get cardDuesToPay;
+
+  /// No description provided for @cardDuesToReceive.
+  ///
+  /// In hi, this message translates to:
+  /// **'लेना है'**
+  String get cardDuesToReceive;
+
+  /// No description provided for @cardMonthTotals.
+  ///
+  /// In hi, this message translates to:
+  /// **'{month} का हिसाब'**
+  String cardMonthTotals(String month);
+
+  /// No description provided for @cardPricePerQuintal.
+  ///
+  /// In hi, this message translates to:
+  /// **'{price} क्विंटल'**
+  String cardPricePerQuintal(String price);
+
+  /// No description provided for @cardPriceRange.
+  ///
+  /// In hi, this message translates to:
+  /// **'{min} से {max}'**
+  String cardPriceRange(String min, String max);
+
+  /// No description provided for @cardChangeUp.
+  ///
+  /// In hi, this message translates to:
+  /// **'{amount} ऊपर'**
+  String cardChangeUp(String amount);
+
+  /// No description provided for @cardChangeDown.
+  ///
+  /// In hi, this message translates to:
+  /// **'{amount} नीचे'**
+  String cardChangeDown(String amount);
+
+  /// No description provided for @cardTrend.
+  ///
+  /// In hi, this message translates to:
+  /// **'{days} दिन में {pct}% {direction, select, up{ऊपर} down{नीचे} other{बराबर}}'**
+  String cardTrend(num days, num pct, String direction);
+
+  /// No description provided for @cardHigh.
+  ///
+  /// In hi, this message translates to:
+  /// **'सबसे ऊँचा'**
+  String get cardHigh;
+
+  /// No description provided for @cardLow.
+  ///
+  /// In hi, this message translates to:
+  /// **'सबसे नीचा'**
+  String get cardLow;
+
+  /// No description provided for @cardBestMandi.
+  ///
+  /// In hi, this message translates to:
+  /// **'सबसे अच्छी'**
+  String get cardBestMandi;
+
+  /// No description provided for @cardGapBelow.
+  ///
+  /// In hi, this message translates to:
+  /// **'{amount} कम'**
+  String cardGapBelow(String amount);
+
+  /// No description provided for @cardPickOne.
+  ///
+  /// In hi, this message translates to:
+  /// **'एक चुनें'**
+  String get cardPickOne;
+
+  /// No description provided for @cardLikelyProblem.
+  ///
+  /// In hi, this message translates to:
+  /// **'संभावित समस्या'**
+  String get cardLikelyProblem;
+
+  /// No description provided for @cardConfidence.
+  ///
+  /// In hi, this message translates to:
+  /// **'{level, select, high{पक्की} medium{शायद} other{कम संभावना}}'**
+  String cardConfidence(String level);
+
+  /// No description provided for @cardRemedyActions.
+  ///
+  /// In hi, this message translates to:
+  /// **'क्या करें'**
+  String get cardRemedyActions;
+
+  /// No description provided for @cardDose.
+  ///
+  /// In hi, this message translates to:
+  /// **'मात्रा'**
+  String get cardDose;
+
+  /// No description provided for @cardPpe.
+  ///
+  /// In hi, this message translates to:
+  /// **'सुरक्षा'**
+  String get cardPpe;
+
+  /// No description provided for @cardPhi.
+  ///
+  /// In hi, this message translates to:
+  /// **'कटाई से कम से कम {days} दिन पहले'**
+  String cardPhi(num days);
+
+  /// No description provided for @cardOrganic.
+  ///
+  /// In hi, this message translates to:
+  /// **'जैविक उपाय'**
+  String get cardOrganic;
+
+  /// No description provided for @cardWatchFor.
+  ///
+  /// In hi, this message translates to:
+  /// **'ध्यान रखें'**
+  String get cardWatchFor;
+
+  /// No description provided for @cardEscalateTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'विशेषज्ञ से बात करें'**
+  String get cardEscalateTitle;
+
+  /// No description provided for @cardCall.
+  ///
+  /// In hi, this message translates to:
+  /// **'{name} को फ़ोन करें'**
+  String cardCall(String name);
+
+  /// No description provided for @cardRoundupTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'आज का सार'**
+  String get cardRoundupTitle;
+
+  /// No description provided for @cardBriefingTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'{date} की ख़बर'**
+  String cardBriefingTitle(String date);
+
+  /// No description provided for @cardDues.
+  ///
+  /// In hi, this message translates to:
+  /// **'बाकी रकम'**
+  String get cardDues;
+
+  /// No description provided for @cardTodos.
+  ///
+  /// In hi, this message translates to:
+  /// **'आज के काम'**
+  String get cardTodos;
+
+  /// No description provided for @cardTodo.
+  ///
+  /// In hi, this message translates to:
+  /// **'{code, select, send_plot_photo{{plot} की फोटो भेजें} other{काम बाकी है}}'**
+  String cardTodo(String code, String plot);
+
+  /// No description provided for @cardNotice.
+  ///
+  /// In hi, this message translates to:
+  /// **'{code, select, crop_advice{यह सलाह सामान्य है। दवा डालने से पहले लेबल पढ़ें।} other{ध्यान दें}}'**
+  String cardNotice(String code);
+
+  /// No description provided for @cardProfileTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'आपकी जानकारी'**
+  String get cardProfileTitle;
+
+  /// No description provided for @cardWorkers.
+  ///
+  /// In hi, this message translates to:
+  /// **'मज़दूर'**
+  String get cardWorkers;
+
+  /// No description provided for @cardCrops.
+  ///
+  /// In hi, this message translates to:
+  /// **'फसल'**
+  String get cardCrops;
+
+  /// No description provided for @cardMandis.
+  ///
+  /// In hi, this message translates to:
+  /// **'मंडी'**
+  String get cardMandis;
+
+  /// No description provided for @cardAcres.
+  ///
+  /// In hi, this message translates to:
+  /// **'{acres} एकड़'**
+  String cardAcres(num acres);
+
+  /// No description provided for @cardKind.
+  ///
+  /// In hi, this message translates to:
+  /// **'{kind, select, labour_payment{मज़दूरी दी} labour_advance{पेशगी} work_day{काम का दिन} piece_work{ठेके का काम} input_purchase{सामान खरीदा} udhaar_repayment{उधार चुकाया} sale{बिक्री} other_expense{दूसरा खर्चा} other_income{दूसरी कमाई} worker_terms{मज़दूर की शर्तें} other{एंट्री}}'**
+  String cardKind(String kind);
+
+  /// No description provided for @cardCategory.
+  ///
+  /// In hi, this message translates to:
+  /// **'{category, select, labour{मज़दूरी} fertiliser{खाद} seed{बीज} spray{दवा} diesel{डीज़ल} equipment_rent{मशीन किराया} peshgi{पेशगी} other{दूसरा}}'**
+  String cardCategory(String category);
+
+  /// No description provided for @cardVoidedTag.
+  ///
+  /// In hi, this message translates to:
+  /// **'हटाई गई'**
+  String get cardVoidedTag;
 }
 
 class _AppLocalizationsDelegate
