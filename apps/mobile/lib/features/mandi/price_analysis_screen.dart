@@ -56,13 +56,21 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
     final series = mandi == null
         ? null
         : ref.watch(priceSeriesProvider((crop: crop, mandi: mandi))).value?.value;
-    final pts = series == null
+    // The pinned variety only, windowed by calendar days ending at the latest point.
+    final all = series?.pinned ?? const <SeriesPoint>[];
+    final pts = all.isEmpty
         ? const <SeriesPoint>[]
-        : (series.points.length > _days
-            ? series.points.sublist(series.points.length - _days)
-            : series.points);
-    final hi = pts.isEmpty ? null : pts.map((p) => p.maxPaise).reduce((a, b) => a > b ? a : b);
-    final lo = pts.isEmpty ? null : pts.map((p) => p.minPaise).reduce((a, b) => a < b ? a : b);
+        : () {
+            final last = DateTime.parse(all.last.date);
+            final from = last.subtract(Duration(days: _days));
+            return [
+              for (final p in all)
+                if (DateTime.parse(p.date).isAfter(from)) p,
+            ];
+          }();
+    // High and low are picked from the same modal prices the line plots.
+    final hi = pts.isEmpty ? null : pts.map((p) => p.modalPaise).reduce((a, b) => a > b ? a : b);
+    final lo = pts.isEmpty ? null : pts.map((p) => p.modalPaise).reduce((a, b) => a < b ? a : b);
     final best = ranking.isEmpty ? null : ranking.first;
     final theme = Theme.of(context);
     TextStyle t(double size, FontWeight w, [Color color = SarathiColors.ink, double? height]) =>
