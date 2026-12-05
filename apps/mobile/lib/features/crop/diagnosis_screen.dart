@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
 import '../../core/live/live_session.dart';
+import '../../app/router.dart';
 import '../../core/protocol/messages.dart';
+import 'photo_flow.dart';
 
 /// Renders a Card; the app's ProviderScope overrides this with the card registry
 /// (see `app/card_wiring.dart`).
@@ -37,6 +40,13 @@ class DiagnosisScreen extends ConsumerWidget {
     return p is Diagnosis || p is Remedy || p is Escalate || p is Notice;
   }
 
+  Future<void> _takePhoto(BuildContext context, WidgetRef ref) async {
+    final notifier = ref.read(photoFlowProvider.notifier);
+    await notifier.captureAndSend(locale: Localizations.localeOf(context).languageCode);
+    // The orb screen hosts the live session where Sarathi asks its follow-up questions.
+    if (context.mounted && ref.read(photoFlowProvider) == PhotoStatus.checking) context.go(Routes.orb);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -49,6 +59,16 @@ class DiagnosisScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             for (final c in cards) KeyedSubtree(key: ValueKey(c.cardId), child: build(context, c)),
+            if (cards.isEmpty) ...[
+              Text(l10n.photoPrompt, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22)),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                icon: const Icon(Icons.photo_camera, size: 32),
+                label: Text(l10n.photoTake, style: const TextStyle(fontSize: 20)),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72)),
+                onPressed: () => unawaited(_takePhoto(context, ref)),
+              ),
+            ],
             const SizedBox(height: 12),
             FilledButton.icon(
               icon: const Icon(Icons.call),

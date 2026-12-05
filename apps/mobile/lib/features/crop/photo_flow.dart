@@ -50,9 +50,20 @@ final photoFlowProvider = NotifierProvider<PhotoFlow, PhotoStatus>(PhotoFlow.new
 
 class PhotoFlow extends Notifier<PhotoStatus> {
   static const sessionWait = Duration(seconds: 15);
+  /// Sarathi asks questions by voice before any diagnosis (HLD 12); don't spin forever.
+  static const checkingTimeout = Duration(seconds: 90);
+
+  Timer? _timeout;
 
   @override
-  PhotoStatus build() => PhotoStatus.idle;
+  PhotoStatus build() {
+    ref.onDispose(() => _timeout?.cancel());
+    // Session ended after a photo was sent: no diagnosis is coming.
+    ref.listen(liveSessionProvider.select((s) => s.status), (prev, next) {
+      if (state == PhotoStatus.checking && next == LiveStatus.idle && prev != LiveStatus.idle) finish();
+    });
+    return PhotoStatus.idle;
+  }
 
   /// Camera -> compress -> upload -> `image.attached`. Stays `checking` until [finish].
   Future<void> captureAndSend({String locale = 'hi'}) async {
@@ -74,6 +85,8 @@ class PhotoFlow extends Notifier<PhotoStatus> {
       final session = ref.read(liveSessionProvider.notifier);
       if (!await _ensureSession(session, locale)) throw StateError('no session');
       session.attachImage(photoId: photoId, storagePath: path);
+      _timeout?.cancel();
+      _timeout = Timer(checkingTimeout, finish);
     } catch (_) {
       state = PhotoStatus.failed;
     }
@@ -95,5 +108,8 @@ class PhotoFlow extends Notifier<PhotoStatus> {
     return ready();
   }
 
-  void finish() => state = PhotoStatus.idle;
+  void finish() {
+    _timeout?.cancel();
+    state = PhotoStatus.idle;
+  }
 }

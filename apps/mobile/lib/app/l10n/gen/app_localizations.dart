@@ -871,6 +871,12 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'आज आवाज़ उपलब्ध नहीं है। नीचे पढ़ लें।'**
   String get briefingNoAudio;
+
+  /// No description provided for @photoPrompt.
+  ///
+  /// In hi, this message translates to:
+  /// **'फसल की फोटो लीजिए'**
+  String get photoPrompt;
 }
 
 class _AppLocalizationsDelegate

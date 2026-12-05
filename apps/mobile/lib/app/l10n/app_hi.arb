@@ -154,5 +154,6 @@
   "briefingPlay": "चलाएँ",
   "briefingPause": "रोकें",
   "briefingLoadFailed": "ख़बर नहीं मिल पाई। फिर से कोशिश करें।",
-  "briefingNoAudio": "आज आवाज़ उपलब्ध नहीं है। नीचे पढ़ लें।"
+  "briefingNoAudio": "आज आवाज़ उपलब्ध नहीं है। नीचे पढ़ लें।",
+  "photoPrompt": "फसल की फोटो लीजिए"
 }

@@ -136,5 +136,6 @@
   "briefingPlay": "Play",
   "briefingPause": "Pause",
   "briefingLoadFailed": "Could not load the briefing. Please try again.",
-  "briefingNoAudio": "Audio is not available today. Please read below."
+  "briefingNoAudio": "Audio is not available today. Please read below.",
+  "photoPrompt": "Take a photo of the crop"
 }

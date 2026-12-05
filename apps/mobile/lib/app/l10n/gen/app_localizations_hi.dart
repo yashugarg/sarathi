@@ -493,4 +493,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get briefingNoAudio => 'आज आवाज़ उपलब्ध नहीं है। नीचे पढ़ लें।';
+
+  @override
+  String get photoPrompt => 'फसल की फोटो लीजिए';
 }
