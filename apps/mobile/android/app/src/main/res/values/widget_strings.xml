@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_talk_label">Talk to Sarathi</string>
+    <string name="widget_price_name">Mandi price</string>
+    <string name="widget_price_empty">Open Sarathi for today\'s price</string>
+    <string name="widget_price_as_of">as of %1$s</string>
+</resources>
