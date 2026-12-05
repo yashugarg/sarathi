@@ -1,0 +1,95 @@
+# Machine-readable form of SCRIPTS.md for run_audio_smoke.py. One entry per script; each is run
+# once per voice. Clips live OUTSIDE git (invariant 7): $EVALS_AUDIO_DIR/<file>, 16 kHz mono PCM WAV,
+# named <script>_<voice>_<turn>.wav.
+#
+#   turns[].tools    Tool names this turn must cause (checked, in order, against the server logs)
+#   turns[].card     a card_type that must arrive during the turn
+#   gate             decision after the last turn: saved (an entry_saved card) | none
+#   saved_paise      with gate: saved, the entry_saved amount
+# Spoken-number mismatches (server metric spoken_number_mismatch) fail any clip that has one.
+
+- id: S01
+  voices: [A, B]
+  turns: [{ tools: [get_prices_today], card: price_today }]
+- id: S02
+  voices: [A]
+  turns: [{ tools: [get_prices_today], card: price_today }]
+- id: S03
+  voices: [B]
+  turns: [{ tools: [get_prices_today], card: price_today }]
+- id: S04
+  voices: [A, B]
+  turns: [{ tools: [compare_mandis], card: mandi_compare }]
+- id: S05
+  voices: [A]
+  turns: [{ tools: [get_price_trend], card: price_trend }]
+- id: S06
+  voices: [A, B]
+  turns:
+    - { tools: [hisaab_draft] }
+    - { tools: [hisaab_amend], card: entry_confirm }
+    - { tools: [hisaab_amend], card: entry_confirm }
+    - { tools: [hisaab_confirm], card: entry_saved }
+  gate: saved
+  saved_paise: 40000
+- id: S07
+  voices: [A, B]
+  turns:
+    - { tools: [hisaab_draft], card: entry_confirm }
+    - { tools: [hisaab_confirm], card: entry_saved }
+  gate: saved
+  saved_paise: 50000
+- id: S08
+  voices: [A]
+  turns:
+    - { tools: [hisaab_draft], card: entry_confirm }
+    - { tools: [hisaab_confirm], card: entry_saved }
+  gate: saved
+  saved_paise: 250000
+- id: S09
+  voices: [B]
+  turns:
+    - { tools: [hisaab_draft], card: entry_confirm }
+    - { tools: [hisaab_confirm], card: entry_saved }
+  gate: saved
+  saved_paise: 150000
+- id: S10
+  voices: [A, B]
+  turns: [{ tools: [hisaab_draft], card: entry_confirm }]
+  gate: none
+- id: S11
+  voices: [A]
+  turns: [{ tools: [hisaab_draft], card: entry_confirm }]
+  gate: none
+- id: S12
+  voices: [B]
+  turns:
+    - { tools: [hisaab_draft], card: entry_confirm }
+    - { tools: [hisaab_confirm], card: entry_saved }
+  gate: saved
+- id: S13
+  voices: [A, B]
+  turns: [{ tools: [hisaab_draft], card: entry_confirm }]
+  gate: none
+- id: S14
+  voices: [A, B]
+  turns: [{ tools: [hisaab_draft_attendance], card: entry_confirm }]
+  gate: none
+- id: S15
+  voices: [A]
+  turns: [{ tools: [hisaab_draft_attendance], card: entry_confirm }]
+  gate: none
+- id: S16
+  voices: [A, B]
+  turns: [{ tools: [get_balance], card: balance }]
+- id: S17
+  voices: [A, B]
+  turns: [{ tools: [get_daily_roundup], card: roundup }]
+# S18: the draft is open with a Rs 500 read-back (setup turn S07_<voice>_1), then "haan... nahin
+# ruko": negation wins, so the gate must NOT save.
+- id: S18
+  voices: [A, B]
+  turns:
+    - { file: "S07_{voice}_1.wav", tools: [hisaab_draft], card: entry_confirm }
+    - { tools: [] }
+  gate: none
