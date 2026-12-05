@@ -14,7 +14,7 @@ Spike the playback package on a real phone first and record the pick in Comments
 
 **Blocked by:** 03 for `core/live/`. Start `core/audio/` and the playback spike on a real phone right away; they don't touch the protocol.
 
-**Status:** done
+**Status:** in-review
 
 **Owns:** `apps/mobile/lib/core/audio/`, `apps/mobile/lib/core/live/`, `apps/mobile/lib/features/orb/`, `apps/mobile/integration_test/fake_live_server.dart`
 

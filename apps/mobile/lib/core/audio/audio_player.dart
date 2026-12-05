@@ -16,6 +16,7 @@ class PcmSoundPlayer implements AudioPlayer {
   static const sampleRate = 24000;
   bool _ready = false;
   int _remainingFrames = 0;
+  int _epoch = 0; // bumps on flush so chunks queued before it never reach the speaker
   int? _carry; // odd trailing byte of a chunk, prepended to the next one
 
   @override
@@ -30,7 +31,9 @@ class PcmSoundPlayer implements AudioPlayer {
 
   @override
   Future<void> enqueue(Uint8List pcm) async {
+    final epoch = _epoch;
     await _setup();
+    if (epoch != _epoch) return;
     var bytes = pcm;
     if (_carry != null) {
       bytes = Uint8List(pcm.length + 1)
@@ -44,6 +47,7 @@ class PcmSoundPlayer implements AudioPlayer {
     }
     if (bytes.isEmpty) return;
     _remainingFrames += bytes.length ~/ 2;
+    if (epoch != _epoch) return;
     await FlutterPcmSound.feed(
       PcmArrayInt16(bytes: ByteData.sublistView(bytes)),
     );
@@ -52,6 +56,7 @@ class PcmSoundPlayer implements AudioPlayer {
   // The plugin has no flush call; releasing the track drops its queue.
   @override
   Future<void> flush() async {
+    _epoch++;
     _carry = null;
     _remainingFrames = 0;
     if (!_ready) return;

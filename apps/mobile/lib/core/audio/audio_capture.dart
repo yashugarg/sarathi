@@ -48,6 +48,7 @@ class FakeAudioCapture implements AudioCapture {
   @override
   Future<Stream<Uint8List>?> start() async {
     if (!permissionGranted) return null;
+    if (running) throw StateError('capture started twice');
     running = true;
     startCount++;
     return _frames.stream;

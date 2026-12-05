@@ -228,4 +228,37 @@ void main() {
     expect(r.state.status, LiveStatus.degraded);
     expect(r.state.errorCode, 'unauthenticated');
   });
+
+  test('mic permission denied ends the session and degrades with mic_denied', () async {
+    final r = Rig();
+    r.mic.permissionGranted = false;
+    await r.open();
+    expect(r.server.receivedTypes.last, 'session.end');
+    expect(r.state.status, LiveStatus.degraded);
+    expect(r.state.errorCode, 'mic_denied');
+  });
+
+  test('a fatal error before session.ready fails fast, not after readyTimeout', () async {
+    final r = Rig();
+    r.server.autoReady = false;
+    final start = r.session.start(); // readyTimeout is 10 s
+    await settle();
+    r.server.sendJson({'type': 'error', 'code': 'unauthenticated', 'message': 'x', 'recoverable': false});
+    await start.timeout(const Duration(seconds: 2));
+    expect(r.state.status, LiveStatus.degraded);
+    expect(r.server.connections, 1); // no reconnect for a fatal error
+  });
+
+  test('a socket drop before session.ready fails fast and reconnects', () async {
+    final r = Rig();
+    r.server.autoReady = false;
+    final start = r.session.start();
+    await settle();
+    await r.server.drop();
+    r.server.autoReady = true;
+    await start;
+    await settle(80);
+    expect(r.server.connections, 2);
+    expect(r.state.status, LiveStatus.listening);
+  });
 }

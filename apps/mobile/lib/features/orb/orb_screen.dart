@@ -56,7 +56,8 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
       LiveStatus.speaking => l10n.orbSpeaking,
       LiveStatus.closing => l10n.orbConnecting,
       LiveStatus.reconnecting => l10n.orbReconnecting,
-      LiveStatus.degraded => l10n.orbDegraded,
+      LiveStatus.degraded =>
+        s.errorCode == 'mic_denied' ? l10n.orbMicDenied : l10n.orbDegraded,
     };
     final locale = Localizations.localeOf(context).languageCode;
 

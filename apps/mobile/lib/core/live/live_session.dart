@@ -121,6 +121,9 @@ class LiveSession extends Notifier<LiveState> {
 
   @override
   LiveState build() {
+    _capture;
+    _player;
+    _cfg; // resolve now: ref.read is illegal after dispose
     ref.onDispose(() {
       _teardown();
       _navigations.close();
@@ -240,15 +243,16 @@ class LiveSession extends Notifier<LiveState> {
 
   void _onDrop(int gen) {
     if (gen != _generation) return;
-    switch (state.status) {
-      case LiveStatus.idle || LiveStatus.closing || LiveStatus.degraded || LiveStatus.reconnecting:
-        return;
-      default:
-    }
+    // Fail fast: a socket that dies before session.ready must not wait out readyTimeout.
     final ready = _ready;
     if (ready != null && !ready.isCompleted) {
       ready.completeError(StateError('dropped before ready'));
       return;
+    }
+    switch (state.status) {
+      case LiveStatus.idle || LiveStatus.closing || LiveStatus.degraded || LiveStatus.reconnecting:
+        return;
+      default:
     }
     unawaited(_reconnect());
   }
@@ -297,6 +301,8 @@ class LiveSession extends Notifier<LiveState> {
       case ErrorMessage(:final code, :final recoverable):
         if (!recoverable) unawaited(_fail(code));
       case SessionClosed():
+        final ready = _ready;
+        if (ready != null && !ready.isCompleted) ready.completeError(StateError('closed'));
         unawaited(_toIdle());
       default:
         break; // unknown types are ignored
@@ -325,17 +331,27 @@ class LiveSession extends Notifier<LiveState> {
   Future<void> _fail(String code) async {
     _idle?.cancel();
     _idle = null;
+    // Degrade first so a pending connect doesn't start a reconnect for a fatal error.
+    state = state.copyWith(status: LiveStatus.degraded, errorCode: code);
+    final ready = _ready;
+    if (ready != null && !ready.isCompleted) ready.completeError(StateError(code));
     await _stopAudio();
     await _closeChannel();
-    state = state.copyWith(status: LiveStatus.degraded, errorCode: code);
   }
 
   // ---- mic ----
 
   Future<void> _startMic() async {
-    final frames = await _capture.start();
-    if (frames == null) return; // permission denied: the orb screen explains it
     await _mic?.cancel();
+    _mic = null;
+    await _capture.stop(); // never two captures at once after a reconnect
+    final frames = await _capture.start();
+    if (frames == null) {
+      // No mic means a live-but-deaf session: end it and let the orb say why.
+      _send(SessionEnd(id: _id(), ts: _ts()));
+      await _fail('mic_denied');
+      return;
+    }
     _mic = frames.listen(_onMicFrame);
   }
 
