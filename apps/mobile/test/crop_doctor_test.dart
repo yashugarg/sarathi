@@ -160,4 +160,30 @@ void main() {
     await tester.tap(find.text(hi.cropExpertLine('1800-180-1551')));
     expect(calls, [kccUri]);
   });
+
+  testWidgets('a new session clears the previous photo, so a voice-only diagnosis shows the placeholder', (tester) async {
+    final server = await _pump(tester, []);
+    final c = ProviderScope.containerOf(tester.element(find.byType(SarathiApp)));
+    c.read(lastPhotoProvider.notifier).set(Uint8List.fromList([1, 2, 3]));
+    expect(c.read(lastPhotoProvider), isNotNull);
+    await tester.runAsync(() => c.read(liveSessionProvider.notifier).start(locale: 'hi', screen: 'diagnosis'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(c.read(lastPhotoProvider), isNull);
+    server.sendJson(_card('diagnosis.hi.json'));
+    await tester.pumpAndSettle();
+    expect(find.text(hi.cropYourPhoto), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('escalate-only result shows the escalation title and text above the expert button', (tester) async {
+    final server = await _pump(tester, []);
+    final c = ProviderScope.containerOf(tester.element(find.byType(SarathiApp)));
+    await tester.runAsync(() => c.read(liveSessionProvider.notifier).start(locale: 'hi', screen: 'diagnosis'));
+    await tester.pump(const Duration(milliseconds: 200));
+    server.sendJson(_card('escalate.hi.json'));
+    await tester.pumpAndSettle();
+    expect(find.text(hi.cardEscalateTitle), findsOneWidget);
+    expect(find.text('इसके लिए किसान कॉल सेंटर से बात करें।'), findsOneWidget);
+    expect(find.text(hi.cropExpertLine('1800-180-1551')), findsOneWidget);
+  });
 }

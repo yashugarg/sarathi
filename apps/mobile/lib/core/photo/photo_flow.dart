@@ -49,7 +49,14 @@ final lastPhotoProvider = NotifierProvider<LastPhoto, Uint8List?>(LastPhoto.new)
 
 class LastPhoto extends Notifier<Uint8List?> {
   @override
-  Uint8List? build() => null;
+  Uint8List? build() {
+    // A new session starts without a photo: a voice-only diagnosis must never show an old one.
+    ref.listen(liveSessionProvider.select((s) => s.status), (prev, next) {
+      if (prev == LiveStatus.idle && next != LiveStatus.idle) state = null;
+    });
+    return null;
+  }
+
   void set(Uint8List? jpeg) => state = jpeg;
 }
 
@@ -88,12 +95,13 @@ class PhotoFlow extends Notifier<PhotoStatus> {
       if (raw == null) return;
       state = PhotoStatus.checking;
       final jpeg = await ref.read(photoCompressorProvider)(raw);
-      ref.read(lastPhotoProvider.notifier).set(jpeg);
       final photoId = 'ph-${DateTime.now().millisecondsSinceEpoch}';
       final path = 'uploads/$farmer/$photoId.jpg';
       await ref.read(photoStoreProvider).upload(path, jpeg);
       final session = ref.read(liveSessionProvider.notifier);
       if (!await _ensureSession(session, locale)) throw StateError('no session');
+      // After the session is up: starting a session clears the previous photo.
+      ref.read(lastPhotoProvider.notifier).set(jpeg);
       session.attachImage(photoId: photoId, storagePath: path);
       _timeout?.cancel();
       _timeout = Timer(checkingTimeout, finish);

@@ -114,6 +114,18 @@ class CropResult extends ConsumerWidget {
             ),
           if (top != null) _why(l, lang, top, second),
           if (remedy != null) _todo(context, ref, l, lang, remedy!, crop),
+          if (topName == null && escalate != null)
+            Container(
+              margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: _card,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(l.cardEscalateTitle,
+                    style: const TextStyle(height: 1.62, fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                Text(escalate!.speak, style: const TextStyle(height: 1.62, fontSize: 16)),
+              ]),
+            ),
           const Spacer(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
