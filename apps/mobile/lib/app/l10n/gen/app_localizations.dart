@@ -511,6 +511,108 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'हटाई गई'**
   String get cardVoidedTag;
+
+  /// No description provided for @orbTapToTalk.
+  ///
+  /// In hi, this message translates to:
+  /// **'बोलने के लिए छुएँ'**
+  String get orbTapToTalk;
+
+  /// No description provided for @orbConnecting.
+  ///
+  /// In hi, this message translates to:
+  /// **'जुड़ रहा है…'**
+  String get orbConnecting;
+
+  /// No description provided for @orbListening.
+  ///
+  /// In hi, this message translates to:
+  /// **'सुन रहा हूँ'**
+  String get orbListening;
+
+  /// No description provided for @orbSpeaking.
+  ///
+  /// In hi, this message translates to:
+  /// **'सारथी बोल रहा है'**
+  String get orbSpeaking;
+
+  /// No description provided for @orbReconnecting.
+  ///
+  /// In hi, this message translates to:
+  /// **'फिर से जुड़ रहा है…'**
+  String get orbReconnecting;
+
+  /// No description provided for @orbDegraded.
+  ///
+  /// In hi, this message translates to:
+  /// **'नेटवर्क में दिक्कत है। कृपया बटन से काम करें या दोबारा कोशिश करें।'**
+  String get orbDegraded;
+
+  /// No description provided for @orbRetry.
+  ///
+  /// In hi, this message translates to:
+  /// **'दोबारा कोशिश करें'**
+  String get orbRetry;
+
+  /// No description provided for @orbEnd.
+  ///
+  /// In hi, this message translates to:
+  /// **'बंद करें'**
+  String get orbEnd;
+
+  /// No description provided for @orbHoldToTalk.
+  ///
+  /// In hi, this message translates to:
+  /// **'दबाकर बोलें'**
+  String get orbHoldToTalk;
+
+  /// No description provided for @orbHoldToTalkMode.
+  ///
+  /// In hi, this message translates to:
+  /// **'दबाकर बोलने का तरीका'**
+  String get orbHoldToTalkMode;
+
+  /// No description provided for @orbMicDenied.
+  ///
+  /// In hi, this message translates to:
+  /// **'माइक की अनुमति चाहिए'**
+  String get orbMicDenied;
+
+  /// No description provided for @orbCutOff.
+  ///
+  /// In hi, this message translates to:
+  /// **'(बीच में रोका)'**
+  String get orbCutOff;
+
+  /// No description provided for @orbAgentWorking.
+  ///
+  /// In hi, this message translates to:
+  /// **'{agent} काम कर रहा है'**
+  String orbAgentWorking(String agent);
+
+  /// No description provided for @agentMandi.
+  ///
+  /// In hi, this message translates to:
+  /// **'मंडी'**
+  String get agentMandi;
+
+  /// No description provided for @agentHisaab.
+  ///
+  /// In hi, this message translates to:
+  /// **'हिसाब'**
+  String get agentHisaab;
+
+  /// No description provided for @agentCrop.
+  ///
+  /// In hi, this message translates to:
+  /// **'फसल डॉक्टर'**
+  String get agentCrop;
+
+  /// No description provided for @agentSarathi.
+  ///
+  /// In hi, this message translates to:
+  /// **'सारथी'**
+  String get agentSarathi;
 }
 
 class _AppLocalizationsDelegate

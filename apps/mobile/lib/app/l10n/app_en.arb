@@ -68,5 +68,25 @@
   "cardAcres": "{acres} acres",
   "cardKind": "{kind, select, labour_payment{Wages paid} labour_advance{Advance} work_day{Work day} piece_work{Piece work} input_purchase{Purchase} udhaar_repayment{Credit repaid} sale{Sale} other_expense{Other expense} other_income{Other income} worker_terms{Worker terms} other{Entry}}",
   "cardCategory": "{category, select, labour{Labour} fertiliser{Fertiliser} seed{Seed} spray{Spray} diesel{Diesel} equipment_rent{Equipment rent} peshgi{Advance} other{Other}}",
-  "cardVoidedTag": "Removed"
+  "cardVoidedTag": "Removed",
+  "orbTapToTalk": "Tap to talk",
+  "orbConnecting": "Connecting…",
+  "orbListening": "Listening",
+  "orbSpeaking": "Sarathi is speaking",
+  "orbReconnecting": "Reconnecting…",
+  "orbDegraded": "Network trouble. Please use the buttons or try again.",
+  "orbRetry": "Try again",
+  "orbEnd": "Close",
+  "orbHoldToTalk": "Hold to talk",
+  "orbHoldToTalkMode": "Hold-to-talk mode",
+  "orbMicDenied": "Microphone permission needed",
+  "orbCutOff": "(cut off)",
+  "orbAgentWorking": "{agent} is working",
+  "@orbAgentWorking": {
+    "placeholders": {"agent": {"type": "String"}}
+  },
+  "agentMandi": "Mandi",
+  "agentHisaab": "Hisaab",
+  "agentCrop": "Crop doctor",
+  "agentSarathi": "Sarathi"
 }

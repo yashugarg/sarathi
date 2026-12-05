@@ -1,16 +1,252 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
+import '../../core/live/live_session.dart';
+import 'card_stack.dart';
 
-class OrbScreen extends StatelessWidget {
-  const OrbScreen({super.key});
+class OrbScreen extends ConsumerStatefulWidget {
+  const OrbScreen({super.key, this.autostart = false});
+
+  /// Opened by the talk widget or `sarathi://talk`: start the session without a tap.
+  final bool autostart;
+
+  @override
+  ConsumerState<OrbScreen> createState() => _OrbScreenState();
+}
+
+class _OrbScreenState extends ConsumerState<OrbScreen> {
+  StreamSubscription? _nav;
+
+  @override
+  void initState() {
+    super.initState();
+    // R-7: `navigate` from the server routes through the sarathi://screen/<name> mapping.
+    if (widget.autostart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final session = ref.read(liveSessionProvider.notifier);
+        if (ref.read(liveSessionProvider).status == LiveStatus.idle) {
+          unawaited(session.start(locale: Localizations.localeOf(context).languageCode));
+        }
+      });
+    }
+    _nav = ref.read(liveSessionProvider.notifier).navigations.listen((n) {
+      if (!mounted) return;
+      final uri = Uri(scheme: 'sarathi', host: 'screen', path: '/${n.screen}');
+      context.go(uri.toString());
+    });
+  }
+
+  @override
+  void dispose() {
+    _nav?.cancel();
+    super.dispose();
+  }
+
+  String _agentName(AppLocalizations l10n, String agent) => switch (agent) {
+    'mandi' => l10n.agentMandi,
+    'hisaab' => l10n.agentHisaab,
+    'crop' => l10n.agentCrop,
+    _ => l10n.agentSarathi,
+  };
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final s = ref.watch(liveSessionProvider);
+    final session = ref.read(liveSessionProvider.notifier);
+    final working = s.agents.entries.where((e) => e.value == 'working').map((e) => e.key);
+    final active = s.status != LiveStatus.idle && s.status != LiveStatus.degraded;
+    final label = switch (s.status) {
+      LiveStatus.idle => l10n.orbTapToTalk,
+      LiveStatus.connecting => l10n.orbConnecting,
+      LiveStatus.listening => l10n.orbListening,
+      LiveStatus.speaking => l10n.orbSpeaking,
+      LiveStatus.closing => l10n.orbConnecting,
+      LiveStatus.reconnecting => l10n.orbReconnecting,
+      LiveStatus.degraded =>
+        s.errorCode == 'mic_denied' ? l10n.orbMicDenied : l10n.orbDegraded,
+    };
+    final locale = Localizations.localeOf(context).languageCode;
+
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.orbTitle)),
-      body: Center(child: Text(l10n.placeholderComingSoon)),
+      appBar: AppBar(
+        title: Text(l10n.orbTitle),
+        actions: [
+          if (active)
+            IconButton(
+              tooltip: l10n.orbEnd,
+              icon: const Icon(Icons.close),
+              onPressed: () {
+                unawaited(session.end());
+              },
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (s.farmer != null) _Caption(text: s.farmer!.text, dim: !s.farmer!.isFinal),
+                  if (s.sarathi != null)
+                    _Caption(text: s.sarathi!.text, dim: false, bold: true),
+                  if (s.sarathi?.cutOff ?? false)
+                    Text(l10n.orbCutOff, style: const TextStyle(fontSize: 16)),
+                  for (final a in working)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        children: [
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            l10n.orbAgentWorking(_agentName(l10n, a)),
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  CardStack(cards: s.cards),
+                ],
+              ),
+            ),
+            _OrbButton(
+              status: s.status,
+              label: label,
+              holdToTalk: s.holdToTalk && active,
+              holdLabel: l10n.orbHoldToTalk,
+              onTap: () {
+                if (s.status == LiveStatus.idle || s.status == LiveStatus.degraded) {
+                  unawaited(session.start(locale: locale));
+                }
+              },
+              onPress: session.pressTalk,
+              onRelease: session.releaseTalk,
+            ),
+            SwitchListTile(
+              title: Text(l10n.orbHoldToTalkMode, style: const TextStyle(fontSize: 16)),
+              secondary: const Icon(Icons.touch_app),
+              value: s.holdToTalk,
+              onChanged: session.setHoldToTalk,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Caption extends StatelessWidget {
+  const _Caption({required this.text, required this.dim, this.bold = false});
+  final String text;
+  final bool dim, bold;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 20,
+        fontWeight: bold ? FontWeight.w600 : FontWeight.normal,
+        color: dim ? Theme.of(context).hintColor : null,
+      ),
+    ),
+  );
+}
+
+/// The orb: pulses while listening/speaking. In hold-to-talk mode, press and hold sends
+/// activity.start / activity.end.
+class _OrbButton extends StatefulWidget {
+  const _OrbButton({
+    required this.status,
+    required this.label,
+    required this.holdToTalk,
+    required this.holdLabel,
+    required this.onTap,
+    required this.onPress,
+    required this.onRelease,
+  });
+  final LiveStatus status;
+  final String label, holdLabel;
+  final bool holdToTalk;
+  final VoidCallback onTap, onPress, onRelease;
+
+  @override
+  State<_OrbButton> createState() => _OrbButtonState();
+}
+
+class _OrbButtonState extends State<_OrbButton> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  bool get _pulsing =>
+      widget.status == LiveStatus.listening || widget.status == LiveStatus.speaking;
+
+  @override
+  void didUpdateWidget(_OrbButton old) {
+    super.didUpdateWidget(old);
+    if (_pulsing && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!_pulsing && _pulse.isAnimating) {
+      _pulse.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (widget.status) {
+      LiveStatus.speaking => Colors.green,
+      LiveStatus.degraded => Colors.red,
+      LiveStatus.reconnecting || LiveStatus.connecting => Colors.orange,
+      _ => Theme.of(context).colorScheme.primary,
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        children: [
+          GestureDetector(
+            onTap: widget.onTap,
+            onTapDown: widget.holdToTalk ? (_) => widget.onPress() : null,
+            onTapUp: widget.holdToTalk ? (_) => widget.onRelease() : null,
+            onTapCancel: widget.holdToTalk ? widget.onRelease : null,
+            child: AnimatedBuilder(
+              animation: _pulse,
+              builder: (context, _) => Container(
+                width: 120 + 16 * _pulse.value,
+                height: 120 + 16 * _pulse.value,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+                child: Icon(
+                  widget.holdToTalk ? Icons.touch_app : Icons.mic,
+                  size: 48,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(widget.holdToTalk ? widget.holdLabel : widget.label,
+              style: const TextStyle(fontSize: 18), textAlign: TextAlign.center),
+        ],
+      ),
     );
   }
 }
