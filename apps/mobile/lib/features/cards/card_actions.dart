@@ -8,6 +8,7 @@ class CardActions {
   CardActions({
     required this.send,
     this.onEdit,
+    this.onOpenPrices,
     Future<void> Function(String phone)? call,
     DateTime Function()? clock,
   }) : call = call ?? _dial,
@@ -16,6 +17,8 @@ class CardActions {
   final void Function(ClientMessage message) send;
   final void Function(String cardId)?
   onEdit; // editing is by voice: the owner opens the mic
+  /// "पूरा भाव देखें": the owner opens Price analysis for this crop id.
+  final void Function(String cropId)? onOpenPrices;
   final Future<void> Function(String phone) call;
   final DateTime Function() clock;
   int _seq = 0;

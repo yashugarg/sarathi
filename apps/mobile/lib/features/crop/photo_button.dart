@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
 import '../../app/router.dart';
+import '../../app/theme.dart';
 import '../../core/live/live_session.dart';
 import '../../core/protocol/cards.dart';
 import '../../core/photo/photo_flow.dart';
@@ -27,8 +28,7 @@ class CropPhotoButton extends ConsumerWidget {
       }
     });
     if (status == PhotoStatus.checking) {
-      // The app bar's foreground colour, so it reads on the dark Talk screen as well.
-      final fg = IconTheme.of(context).color;
+      const fg = SarathiColors.ink;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(children: [
@@ -48,6 +48,12 @@ class CropPhotoButton extends ConsumerWidget {
     }
     return IconButton(
       tooltip: l10n.photoTake,
+      style: IconButton.styleFrom(
+        fixedSize: const Size(48, 48),
+        backgroundColor: SarathiColors.surface,
+        foregroundColor: SarathiColors.ink,
+        side: const BorderSide(color: SarathiColors.border),
+      ),
       icon: const Icon(Icons.photo_camera),
       onPressed: () => unawaited(ref
           .read(photoFlowProvider.notifier)

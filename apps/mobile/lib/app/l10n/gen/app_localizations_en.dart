@@ -803,4 +803,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mandiAsk => 'Ask about prices';
+
+  @override
+  String get orbYouAreSpeaking => 'You are speaking';
+
+  @override
+  String get orbHint => 'Ask about prices, accounts or crops';
+
+  @override
+  String get orbEndTalk => 'End conversation';
+
+  @override
+  String get orbAskMore => 'Ask more';
+
+  @override
+  String orbExampleFor(String agent) {
+    String _temp0 = intl.Intl.selectLogic(agent, {
+      'mandi': 'e.g. “Wheat price in Dewas?”',
+      'hisaab': 'e.g. “Gave Ramu 500”',
+      'crop': 'e.g. “Spots on the leaves, what to do?”',
+      'other': 'e.g. “Today’s price?” · “Bought diesel for 500”',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get orbSayItToo => 'You can also say it';
+
+  @override
+  String get orbConfirmExamples => '“Yes” · “No” · “No, write 400”';
+
+  @override
+  String orbAgentChip(String agent) {
+    String _temp0 = intl.Intl.selectLogic(agent, {
+      'mandi': 'Mandi prices',
+      'hisaab': 'Accounts',
+      'crop': 'Crop doctor',
+      'other': 'Sarathi',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get cardConfirmTitle => 'Please confirm';
+
+  @override
+  String get cardNotSavedYet => 'Not saved yet';
+
+  @override
+  String get cardWho => 'Who';
+
+  @override
+  String get cardWhat => 'What';
+
+  @override
+  String get cardWhen => 'When';
+
+  @override
+  String get cardToday => 'Today';
+
+  @override
+  String get cardYesterday => 'Yesterday';
+
+  @override
+  String get cardConfirmYes => 'Yes, that is right';
+
+  @override
+  String get cardNo => 'No';
+
+  @override
+  String cardPriceTitle(String crop) {
+    return '$crop · today’s price';
+  }
+
+  @override
+  String cardPriceSubtitle(String date) {
+    return '$date · ₹ per quintal';
+  }
+
+  @override
+  String get cardTopMandi => 'Highest';
+
+  @override
+  String get cardSpeakAgain => 'Read again';
+
+  @override
+  String get cardFullPrices => 'See all prices';
 }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/l10n/gen/app_localizations.dart';
 import '../../app/theme.dart';
 import '../../core/format/format.dart';
+import '../../core/protocol/card_agent.dart';
 import '../../core/protocol/messages.dart';
 import 'card_actions.dart';
 
@@ -18,15 +19,7 @@ String _loc(LocalisedText? t, String lang) =>
 List<String> _locAll(List<LocalisedText> l, String lang) =>
     l.map((t) => _loc(t, lang)).where((s) => s.isNotEmpty).toList();
 
-/// Which agent a card belongs to, for its colour (Home, Talk and the cards share it).
-AgentStyle _agentOf(CardPayload p) => switch (p) {
-      PriceToday() || PriceTrend() || MandiCompare() => AgentStyle.mandi,
-      EntryConfirm() || EntrySaved() || EntryCancelled() || EntryVoided() || Balance() ||
-      SeasonSummary() || MonthTotals() || EntryList() =>
-        AgentStyle.hisaab,
-      Diagnosis() || Remedy() || Escalate() => AgentStyle.crop,
-      _ => AgentStyle.sarathi,
-    };
+AgentStyle _agentOf(CardPayload p) => AgentStyle.of(agentOfCard(p));
 
 /// Frame shared by every card: title, body, as-of line and the "सुनाओ" button.
 class CardShell extends StatelessWidget {
@@ -40,6 +33,7 @@ class CardShell extends StatelessWidget {
     required this.children,
     this.footer = const [],
     this.stale = false,
+    this.showSpeak = true,
   });
   final String cardId;
   final CardActions actions;
@@ -49,12 +43,15 @@ class CardShell extends StatelessWidget {
   final List<Widget> children, footer;
   final bool stale;
 
+  /// The footer's "सुनाओ" button; cards with their own speak button turn it off.
+  final bool showSpeak;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -72,7 +69,9 @@ class CardShell extends StatelessWidget {
                   child: Icon(icon, size: 24, color: _agentOf(payload).ink),
                 ),
                 const SizedBox(width: 10),
-                Expanded(child: Text(title, style: t.titleMedium)),
+                Expanded(
+                    child: Text(title, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                ),
                 if (stale)
                   Chip(
                     avatar: const Icon(Icons.history),
@@ -83,25 +82,27 @@ class CardShell extends StatelessWidget {
             const SizedBox(height: 8),
             ...children,
             ...footer,
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                if (payload.asOf.isNotEmpty)
-                  Expanded(
-                    child: Text(
-                      l.cardAsOf(formatDate(payload.asOf, _lang(context))),
-                      style: t.bodySmall,
-                    ),
-                  )
-                else
-                  const Spacer(),
-                TextButton.icon(
-                  onPressed: () => actions.speak(cardId),
-                  icon: const Icon(Icons.volume_up),
-                  label: Text(l.cardSpeak),
-                ),
-              ],
-            ),
+            if (showSpeak) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  if (payload.asOf.isNotEmpty)
+                    Expanded(
+                      child: Text(
+                        l.cardAsOf(formatDate(payload.asOf, _lang(context))),
+                        style: t.bodySmall,
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                  TextButton.icon(
+                    onPressed: () => actions.speak(cardId),
+                    icon: const Icon(Icons.volume_up),
+                    label: Text(l.cardSpeak),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -184,32 +185,80 @@ class PriceTodayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context), lang = _lang(context);
+    final agent = AgentStyle.mandi;
+    final date = p.rows.isEmpty ? p.asOf : p.rows.first.priceDate;
     return CardShell(
       cardId: cardId,
       actions: actions,
       payload: p,
-      icon: Icons.storefront,
-      title: _loc(p.crop.names, lang),
+      icon: agent.icon,
+      title: l.cardPriceTitle(_loc(p.crop.names, lang)),
       stale: p.stale,
+      showSpeak: false,
       children: [
-        for (final r in p.rows) ...[
-          _Line(
-            Icons.location_on,
-            _loc(r.mandi.names, lang),
-            l.cardPricePerQuintal(formatPaise(r.modalPaise)),
-            bold: true,
+        if (date.isNotEmpty)
+          Text(
+            l.cardPriceSubtitle(formatDate(date, lang)),
+            style: const TextStyle(fontSize: 16, color: SarathiColors.muted),
           ),
-          _Body(
-            '${l.cardPriceRange(formatPaise(r.minPaise), formatPaise(r.maxPaise))}'
-            ' · ${formatDate(r.priceDate, lang)}',
-          ),
-          if (r.changePaise != null)
-            _Line(
-              r.changePaise! >= 0 ? Icons.trending_up : Icons.trending_down,
-              _change(l, r.changePaise!),
-              '',
+        const SizedBox(height: 6),
+        // The payload is ordered best first (M-1); the app only highlights the first row.
+        for (final (i, r) in p.rows.indexed)
+          Container(
+            key: ValueKey('price-row-$i'),
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: i == 0 ? 10 : 4),
+            decoration: BoxDecoration(
+              color: i == 0 ? agent.tint : null,
+              borderRadius: BorderRadius.circular(12),
             ),
-        ],
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _loc(r.mandi.names, lang),
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+                if (i == 0) ...[
+                  Text(
+                    l.cardTopMandi,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: agent.ink),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Text(
+                  formatPaise(r.modalPaise),
+                  style: TextStyle(fontSize: i == 0 ? 21 : 19, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+      ],
+      footer: [
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => actions.speak(cardId),
+                icon: const Icon(Icons.volume_up),
+                label: Text(l.cardSpeakAgain),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton(
+                onPressed: () => actions.onOpenPrices?.call(p.crop.id),
+                style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+                child: Text(l.cardFullPrices, textAlign: TextAlign.center),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -282,6 +331,41 @@ class MandiCompareCard extends StatelessWidget {
 
 // ---- Hisaab ----
 
+/// "आज" / "कल" when [iso] is today / yesterday in IST, else the formatted date.
+String _whenLabel(AppLocalizations l, String lang, String iso, DateTime now) {
+  final ist = now.toUtc().add(const Duration(hours: 5, minutes: 30));
+  String ymd(DateTime d) => d.toIso8601String().substring(0, 10);
+  final day = iso.substring(0, 10);
+  if (day == ymd(ist)) return l.cardToday;
+  if (day == ymd(ist.subtract(const Duration(days: 1)))) return l.cardYesterday;
+  return formatDate(iso, lang);
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile(this.label, this.value);
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+      color: SarathiColors.ground,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 16, color: SarathiColors.muted)),
+        Text(
+          value,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+      ],
+    ),
+  );
+}
+
 class EntryConfirmCard extends StatelessWidget {
   const EntryConfirmCard(this.cardId, this.p, this.actions, {super.key});
   final String cardId;
@@ -290,33 +374,74 @@ class EntryConfirmCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context), lang = _lang(context);
+    final parties = {
+      for (final line in p.lines)
+        if (line.partyName != null) line.partyName!,
+    }.join(', ');
+    // The amount in words is shown only if the payload carries it; the app never spells numbers.
+    final detailed = p.lines.length > 1 ||
+        p.lines.any((x) => x.category != null || x.qty != null);
     return CardShell(
       cardId: cardId,
       actions: actions,
       payload: p,
-      icon: Icons.edit_note,
-      title: l.cardKind(p.kind),
+      icon: AgentStyle.hisaab.icon,
+      title: l.cardConfirmTitle,
+      showSpeak: false,
       children: [
-        // H-2: the amount being confirmed is the biggest thing on the card.
-        Center(
-          child: Text(
-            formatPaise(p.totalPaise),
-            key: const ValueKey('confirm-amount'),
-            style: Theme.of(context).textTheme.displaySmall,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: AgentStyle.mandi.tint,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              l.cardNotSavedYet,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: SarathiColors.warn,
+              ),
+            ),
           ),
         ),
-        _Body(formatDate(p.date, lang)),
-        for (final line in p.lines)
-          _Line(
-            Icons.person,
-            [
-              if (line.partyName != null) line.partyName!,
-              if (line.category != null) l.cardCategory(line.category!),
-              if (line.qty != null)
-                '${formatQty(line.qty!)}${line.unit == null ? '' : ' ${line.unit}'}',
-            ].join(' · '),
-            formatPaise(line.amountPaise),
+        // H-2: the amount being confirmed is the biggest thing on the card.
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Center(
+            child: Text(
+              formatPaise(p.totalPaise),
+              key: const ValueKey('confirm-amount'),
+              style: const TextStyle(fontSize: 48, height: 1, fontWeight: FontWeight.w800),
+            ),
           ),
+        ),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _Tile(l.cardWho, parties.isEmpty ? '—' : parties)),
+              const SizedBox(width: 8),
+              Expanded(child: _Tile(l.cardWhat, l.cardKind(p.kind))),
+              const SizedBox(width: 8),
+              Expanded(child: _Tile(l.cardWhen, _whenLabel(l, lang, p.date, actions.clock()))),
+            ],
+          ),
+        ),
+        if (detailed)
+          for (final line in p.lines)
+            _Line(
+              Icons.person,
+              [
+                if (line.partyName != null) line.partyName!,
+                if (line.category != null) l.cardCategory(line.category!),
+                if (line.qty != null)
+                  '${formatQty(line.qty!)}${line.unit == null ? '' : ' ${line.unit}'}',
+              ].join(' · '),
+              formatPaise(line.amountPaise),
+            ),
         if (p.missing.isNotEmpty) _Line(Icons.help_outline, l.cardMissing, ''),
       ],
       footer: [
@@ -327,9 +452,15 @@ class EntryConfirmCard extends StatelessWidget {
             onPressed: p.missing.isEmpty
                 ? () => actions.confirm(cardId, p.cardVersion)
                 : null,
-            style: FilledButton.styleFrom(minimumSize: const Size(64, 56)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(64, 58),
+              textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
             icon: const Icon(Icons.check),
-            label: Text(l.cardConfirm),
+            label: Text(l.cardConfirmYes),
           ),
         ),
         const SizedBox(height: 8),
@@ -338,6 +469,7 @@ class EntryConfirmCard extends StatelessWidget {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => actions.onEdit?.call(cardId),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(64, 50)),
                 icon: const Icon(Icons.edit),
                 label: Text(l.cardEdit),
               ),
@@ -346,9 +478,12 @@ class EntryConfirmCard extends StatelessWidget {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => actions.cancel(cardId),
-                style: OutlinedButton.styleFrom(foregroundColor: SarathiColors.danger),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: SarathiColors.danger,
+                  minimumSize: const Size(64, 50),
+                ),
                 icon: const Icon(Icons.close),
-                label: Text(l.cardCancel),
+                label: Text(l.cardNo),
               ),
             ),
           ],
