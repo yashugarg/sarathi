@@ -155,3 +155,15 @@ async def test_tts_or_storage_failure_degrades_to_a_text_only_briefing(env, brok
     assert b.text == BRIEFING_HI and b.audio_path is None
     assert len(await env.store.list_feed("demo_ramesh")) == 1
     assert len(env.push.notifications) == 1
+
+
+def test_briefing_card_as_of_is_ist_when_the_store_returns_utc():
+    # Firestore hands generated_at back in UTC; the protocol wants +05:30 (found in emulator QA).
+    from datetime import UTC, date
+
+    from sarathi.jobs.briefing import briefing_card
+    from sarathi.store.models import Briefing
+
+    b = Briefing(date=date(2026, 12, 6), generated_at=datetime(2026, 12, 6, 0, 30, tzinfo=UTC))
+
+    assert briefing_card(b)["as_of"] == "2026-12-06T06:00:00+05:30"
