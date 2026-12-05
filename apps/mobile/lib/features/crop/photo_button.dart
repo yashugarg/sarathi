@@ -8,7 +8,7 @@ import '../../app/l10n/gen/app_localizations.dart';
 import '../../app/router.dart';
 import '../../core/live/live_session.dart';
 import '../../core/protocol/cards.dart';
-import 'photo_flow.dart';
+import '../../core/photo/photo_flow.dart';
 
 /// Camera button for the Orb app bar. While the server checks the photo it shows
 /// "जाँच रहे हैं…", then opens the Diagnosis screen when the `diagnosis` Card arrives.

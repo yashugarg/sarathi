@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:sarathi/features/crop/photo_compress.dart';
+import 'package:sarathi/core/photo/photo_compress.dart';
 
 void main() {
   test('4000x3000 photo with GPS exif -> <= 300 KB jpeg, longest side 1280, no GPS', () {

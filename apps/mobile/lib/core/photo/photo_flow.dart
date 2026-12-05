@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../app/flavor.dart';
-import '../auth/auth_controller.dart' show currentFarmerIdProvider;
-import '../../core/live/live_session.dart';
+import '../../features/auth/auth_controller.dart' show currentFarmerIdProvider;
+import '../live/live_session.dart';
 import '../../platform/notifications/permissions.dart';
 import 'photo_compress.dart';
 
@@ -112,4 +112,12 @@ class PhotoFlow extends Notifier<PhotoStatus> {
     _timeout?.cancel();
     state = PhotoStatus.idle;
   }
+}
+
+/// One-tap photo check, shared by Home and the Crop check screen: camera -> upload ->
+/// live session. True when a check is under way, so the caller opens the orb screen where
+/// Sarathi asks its follow-up questions.
+Future<bool> startCropPhoto(WidgetRef ref, {required String locale}) async {
+  await ref.read(photoFlowProvider.notifier).captureAndSend(locale: locale);
+  return ref.read(photoFlowProvider) == PhotoStatus.checking;
 }

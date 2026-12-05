@@ -10,7 +10,7 @@ import '../../app/theme.dart';
 import '../../core/live/live_session.dart';
 import '../../app/router.dart';
 import '../../core/protocol/messages.dart';
-import 'photo_flow.dart';
+import '../../core/photo/photo_flow.dart';
 
 /// Renders a Card; the app's ProviderScope overrides this with the card registry
 /// (see `app/card_wiring.dart`).
@@ -42,10 +42,9 @@ class DiagnosisScreen extends ConsumerWidget {
   }
 
   Future<void> _takePhoto(BuildContext context, WidgetRef ref) async {
-    final notifier = ref.read(photoFlowProvider.notifier);
-    await notifier.captureAndSend(locale: Localizations.localeOf(context).languageCode);
+    final checking = await startCropPhoto(ref, locale: Localizations.localeOf(context).languageCode);
     // The orb screen hosts the live session where Sarathi asks its follow-up questions.
-    if (context.mounted && ref.read(photoFlowProvider) == PhotoStatus.checking) context.go(Routes.orb);
+    if (context.mounted && checking) context.go(Routes.orb);
   }
 
   @override

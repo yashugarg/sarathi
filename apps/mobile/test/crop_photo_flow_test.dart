@@ -15,7 +15,7 @@ import 'package:sarathi/core/audio/audio_providers.dart';
 import 'package:sarathi/features/auth/auth_controller.dart' show currentFarmerIdProvider;
 import 'package:sarathi/core/live/live_session.dart';
 import 'package:sarathi/features/crop/diagnosis_screen.dart';
-import 'package:sarathi/features/crop/photo_flow.dart';
+import 'package:sarathi/core/photo/photo_flow.dart';
 import 'package:sarathi/platform/notifications/notifications.dart';
 import 'package:sarathi/platform/notifications/permissions.dart';
 

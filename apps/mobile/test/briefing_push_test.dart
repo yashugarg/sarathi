@@ -13,7 +13,7 @@ import 'package:sarathi/core/audio/audio_providers.dart';
 import 'package:sarathi/features/auth/auth_controller.dart' show currentFarmerIdProvider;
 import 'package:sarathi/core/live/live_session.dart';
 import 'package:sarathi/core/protocol/messages.dart';
-import 'package:sarathi/features/briefing/briefing_source.dart';
+import 'package:sarathi/core/briefing/briefing_source.dart';
 import 'package:sarathi/platform/notifications/notifications.dart';
 import 'package:sarathi/platform/notifications/permissions.dart';
 

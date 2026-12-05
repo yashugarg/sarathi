@@ -577,4 +577,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get briefingDaily => 'A new briefing arrives every morning at 6';
+
+  @override
+  String get homeAccounts => 'Farm accounts';
+
+  @override
+  String get homeCropDoctor => 'Crop doctor';
+
+  @override
+  String homeMandiBig(String crop, String price) {
+    return '$crop $price';
+  }
+
+  @override
+  String homeMandiSmall(String mandi, String date) {
+    return 'Best at $mandi · $date';
+  }
+
+  @override
+  String homeProfitBig(String amount) {
+    return 'Profit $amount';
+  }
+
+  @override
+  String homeDuesSmall(String amount) {
+    return 'To pay $amount';
+  }
+
+  @override
+  String get homeCropBig => 'Check by photo';
+
+  @override
+  String get homeCropSmall => 'Take a photo of a sick leaf';
+
+  @override
+  String get homeTalkLabel => 'Speak';
+
+  @override
+  String homeTalkExample(String crop, String worker) {
+    return 'e.g. “$crop price today?” · “Paid $worker 500”';
+  }
+
+  @override
+  String get homeTalkExampleGeneric =>
+      'e.g. “Today’s price?” · “Bought diesel for 500”';
+
+  @override
+  String get briefingAudioFailed =>
+      'Could not play the audio. Please read below.';
+
+  @override
+  String homeDuesBoth(String pay, String receive) {
+    return 'To pay $pay · To get $receive';
+  }
 }
