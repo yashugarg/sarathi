@@ -15,14 +15,25 @@ import 'live_channel.dart';
 enum LiveStatus { idle, connecting, listening, speaking, closing, reconnecting, degraded }
 
 class Utterance {
-  const Utterance({required this.text, required this.isFinal, this.cutOff = false});
+  const Utterance({
+    required this.text,
+    required this.isFinal,
+    this.cutOff = false,
+    this.pending = '',
+  });
+
+  /// Everything heard so far in this turn (chunks accumulated; never replaced by a later empty one).
   final String text;
   final bool isFinal;
   final bool cutOff; // the turn was interrupted by barge-in
-  Utterance copyWith({String? text, bool? isFinal, bool? cutOff}) => Utterance(
+
+  /// The tail of [text] (the newest chunk) that is not settled yet; shown grey until final.
+  final String pending;
+  Utterance copyWith({String? text, bool? isFinal, bool? cutOff, String? pending}) => Utterance(
     text: text ?? this.text,
     isFinal: isFinal ?? this.isFinal,
     cutOff: cutOff ?? this.cutOff,
+    pending: pending ?? this.pending,
   );
 }
 
@@ -35,6 +46,7 @@ class LiveState {
     this.agents = const {},
     this.holdToTalk = false,
     this.talking = false,
+    this.paused = false,
     this.errorCode,
   });
   final LiveStatus status;
@@ -42,6 +54,9 @@ class LiveState {
   final List<CardMessage> cards; // newest last
   final Map<String, String> agents; // agent -> working | done
   final bool holdToTalk, talking;
+
+  /// The farmer paused the mic (रोकें): the session stays open but no audio goes up.
+  final bool paused;
   final String? errorCode; // set when degraded by a server error
 
   LiveState copyWith({
@@ -52,16 +67,19 @@ class LiveState {
     Map<String, String>? agents,
     bool? holdToTalk,
     bool? talking,
+    bool? paused,
     String? errorCode,
     bool clearCaptions = false,
+    bool clearSarathi = false,
   }) => LiveState(
     status: status ?? this.status,
     farmer: clearCaptions ? null : farmer ?? this.farmer,
-    sarathi: clearCaptions ? null : sarathi ?? this.sarathi,
+    sarathi: clearCaptions || clearSarathi ? null : sarathi ?? this.sarathi,
     cards: cards ?? this.cards,
     agents: agents ?? this.agents,
     holdToTalk: holdToTalk ?? this.holdToTalk,
     talking: talking ?? this.talking,
+    paused: paused ?? this.paused,
     errorCode: errorCode ?? this.errorCode,
   );
 }
@@ -110,6 +128,7 @@ class LiveSession extends Notifier<LiveState> {
   int _generation = 0; // bumps on every (re)connect so stale socket events are dropped
   String _locale = 'hi';
   String _mode = 'talk';
+  bool _turnHasReply = false; // Sarathi has begun answering the farmer's current turn
   final _navigations = StreamController<Navigate>.broadcast();
 
   late final LiveConfig _cfg = ref.read(liveConfigProvider);
@@ -152,6 +171,12 @@ class LiveSession extends Notifier<LiveState> {
     state = state.copyWith(status: LiveStatus.closing);
     _send(SessionEnd(id: _id(), ts: _ts()));
     await _toIdle();
+  }
+
+  /// रोकें / बोलें: stop (or resume) sending mic audio without ending the session.
+  void setPaused(bool on) {
+    if (state.paused == on) return;
+    state = state.copyWith(paused: on, talking: false);
   }
 
   void setHoldToTalk(bool on) => state = state.copyWith(holdToTalk: on, talking: false);
@@ -287,18 +312,20 @@ class LiveSession extends Notifier<LiveState> {
       case SessionReady():
         final ready = _ready;
         if (ready != null && !ready.isCompleted) ready.complete();
+        _turnHasReply = false;
         state = state.copyWith(status: LiveStatus.listening, clearCaptions: true);
         _armIdle();
       case Caption(:final role, :final text, :final isFinal):
-        final u = Utterance(text: text, isFinal: isFinal);
-        state = role == 'farmer' ? state.copyWith(farmer: u) : state.copyWith(sarathi: u);
+        _onCaption(role, text, isFinal);
       case Interrupted():
         unawaited(_player.flush());
+        _turnHasReply = false;
         state = state.copyWith(
           status: LiveStatus.listening,
-          sarathi: state.sarathi?.copyWith(cutOff: true, isFinal: true),
+          sarathi: state.sarathi?.copyWith(cutOff: true, isFinal: true, pending: ''),
         );
       case TurnComplete():
+        _turnHasReply = false;
         if (state.status == LiveStatus.speaking) {
           state = state.copyWith(status: LiveStatus.listening);
         }
@@ -319,7 +346,43 @@ class LiveSession extends Notifier<LiveState> {
     }
   }
 
+  /// Gemini Live sends input and output transcription as incremental chunks (server/sarathi/voice/
+  /// adk_live.py `_caption`), then closes the turn with an EMPTY `final: true` caption
+  /// (`_close_captions`). So chunks are appended, and an empty final only marks the turn final: it
+  /// must never replace the words (that was the empty "आपने कहा" bubble).
+  void _onCaption(String role, String text, bool isFinal) {
+    final farmer = role == 'farmer';
+    final prev = farmer ? state.farmer : state.sarathi;
+    // A farmer chunk that lags in after Sarathi began answering still belongs to the same turn.
+    final continuing = prev != null && (!prev.isFinal || (farmer && _turnHasReply));
+    if (text.isEmpty) {
+      if (isFinal && prev != null && !prev.isFinal) {
+        final u = prev.copyWith(isFinal: true, pending: '');
+        state = farmer ? state.copyWith(farmer: u) : state.copyWith(sarathi: u);
+      }
+      return; // nothing heard: keep whatever was there
+    }
+    if (!farmer) _turnHasReply = true;
+    var base = continuing ? prev.text : '';
+    if (continuing && prev.isFinal && base.isNotEmpty && !base.endsWith(' ') && !text.startsWith(' ')) {
+      base += ' ';
+    }
+    final u = Utterance(
+      text: base + text,
+      isFinal: isFinal,
+      pending: isFinal ? '' : text,
+      cutOff: continuing && prev.cutOff,
+    );
+    if (farmer) {
+      // A new farmer turn: the previous answer is no longer the thing on screen.
+      state = continuing ? state.copyWith(farmer: u) : state.copyWith(farmer: u, clearSarathi: true);
+    } else {
+      state = state.copyWith(sarathi: u);
+    }
+  }
+
   void _onAudio(Uint8List pcm) {
+    _turnHasReply = true;
     _bumpIdle();
     if (state.status == LiveStatus.listening) {
       state = state.copyWith(status: LiveStatus.speaking);
@@ -335,6 +398,7 @@ class LiveSession extends Notifier<LiveState> {
     } else {
       cards.add(card);
     }
+    _turnHasReply = true;
     state = state.copyWith(cards: cards);
   }
 
@@ -370,6 +434,7 @@ class LiveSession extends Notifier<LiveState> {
     if (s.status != LiveStatus.listening && s.status != LiveStatus.speaking) return;
     // Half-duplex: no mic while Sarathi is audible (HLD 6.2 echo mitigation 2).
     if (_cfg.halfDuplex && (s.status == LiveStatus.speaking || _player.isPlaying)) return;
+    if (s.paused) return;
     if (s.holdToTalk && !s.talking) return;
     _channel?.sendBinary(frame);
   }
@@ -385,7 +450,14 @@ class LiveSession extends Notifier<LiveState> {
 
   void _armIdle() {
     _idle?.cancel();
-    _idle = Timer(_cfg.idleTimeout, () => unawaited(end()));
+    _idle = Timer(_cfg.idleTimeout, () {
+      // A farmer who paused the mic on purpose is not idle; the server's own timeout still applies.
+      if (state.paused) {
+        _armIdle();
+      } else {
+        unawaited(end());
+      }
+    });
   }
 
   void _bumpIdle() {

@@ -14,7 +14,7 @@ import 'package:sarathi/core/live/live_session.dart';
 
 import '../integration_test/fake_live_server.dart';
 
-/// The three approved Talk states (listening, answer, confirm) at 390x844 with the real fonts.
+/// The three approved Talk states (listening, answer, confirm) at 411x891 (a 1080x2340, 420 dpi phone) with the real fonts.
 /// Rasterised per platform, so macOS only (like the card goldens).
 void main() {
   Future<void> loadFonts() async {
@@ -31,7 +31,7 @@ void main() {
   Future<FakeLiveServer> open(WidgetTester tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('hi');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.binding.setSurfaceSize(const Size(411, 891));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await loadFonts();
     final server = FakeLiveServer();
@@ -55,7 +55,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));
     // Leave the pulse and idle timers cleanly.
-    await tester.tap(find.byTooltip('बंद करें'));
+    await tester.tap(find.byKey(const ValueKey('talk-end')));
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
   }

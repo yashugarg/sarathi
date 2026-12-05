@@ -274,9 +274,18 @@
   "cardNo": "नहीं",
   "cardPriceTitle": "{crop} · आज का भाव",
   "@cardPriceTitle": {"placeholders": {"crop": {"type": "String"}}},
-  "cardPriceSubtitle": "{date} · ₹ प्रति क्विंटल",
+  "cardPriceSubtitle": "{date} · ₹/क्विंटल",
   "@cardPriceSubtitle": {"placeholders": {"date": {"type": "String"}}},
   "cardTopMandi": "सबसे ऊपर",
   "cardSpeakAgain": "फिर सुनाओ",
-  "cardFullPrices": "पूरा भाव देखें"
+  "cardFullPrices": "पूरा भाव देखें",
+  "orbAgentSpeaking": "{agent} · बोल रहा है",
+  "@orbAgentSpeaking": {"placeholders": {"agent": {"type": "String"}}},
+  "orbAgentAsking": "{agent} · पूछ रहा है",
+  "@orbAgentAsking": {"placeholders": {"agent": {"type": "String"}}},
+  "orbPause": "रोकें",
+  "orbResume": "बोलें",
+  "orbPaused": "रुका हुआ है",
+  "orbPhotoShort": "फ़ोटो",
+  "orbOffline": "नेटवर्क नहीं है"
 }

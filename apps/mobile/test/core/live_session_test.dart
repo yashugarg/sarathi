@@ -172,6 +172,82 @@ void main() {
     expect(r.server.receivedTypes.where((t) => t.startsWith('activity')), ['activity.start', 'activity.end']);
   });
 
+  group('captions arrive as chunks (adk_live.py _caption / _close_captions)', () {
+    test('farmer chunks accumulate; the empty final only marks the turn final', () async {
+      final r = Rig();
+      await r.open();
+      r.server.caption('farmer', 'आज सोयाबीन का ');
+      r.server.caption('farmer', 'भाव?');
+      await settle();
+      expect(r.state.farmer!.text, 'आज सोयाबीन का भाव?');
+      expect(r.state.farmer!.isFinal, isFalse);
+      expect(r.state.farmer!.pending, 'भाव?');
+      // The server closes the open caption with an EMPTY final: it must not blank the words.
+      r.server.caption('farmer', '', isFinal: true);
+      await settle();
+      expect(r.state.farmer!.text, 'आज सोयाबीन का भाव?');
+      expect(r.state.farmer!.isFinal, isTrue);
+      expect(r.state.farmer!.pending, '');
+    });
+
+    test('an empty caption before any words leaves no farmer utterance', () async {
+      final r = Rig();
+      await r.open();
+      r.server.caption('farmer', '', isFinal: true);
+      r.server.caption('farmer', '');
+      await settle();
+      expect(r.state.farmer, isNull);
+    });
+
+    test('a late farmer chunk after Sarathi began answering extends the same turn', () async {
+      final r = Rig();
+      await r.open();
+      r.server.caption('farmer', 'सोयाबीन का', isFinal: true);
+      r.server.audio(pcm(480));
+      r.server.caption('sarathi', 'सांवेर में ');
+      await settle();
+      r.server.caption('farmer', 'भाव');
+      await settle();
+      expect(r.state.farmer!.text, 'सोयाबीन का भाव');
+      expect(r.state.sarathi!.text, 'सांवेर में '); // the answer is not wiped
+    });
+
+    test('after turn.complete a new farmer chunk starts a fresh turn and clears the old answer', () async {
+      final r = Rig();
+      await r.open();
+      r.server.caption('farmer', 'पहला', isFinal: true);
+      r.server.caption('sarathi', 'जवाब', isFinal: true);
+      r.server.turnComplete();
+      r.server.caption('farmer', 'दूसरा');
+      await settle();
+      expect(r.state.farmer!.text, 'दूसरा');
+      expect(r.state.sarathi, isNull);
+    });
+
+    test('sarathi chunks accumulate too', () async {
+      final r = Rig();
+      await r.open();
+      r.server.caption('sarathi', 'सांवेर में ');
+      r.server.caption('sarathi', 'सोयाबीन ₹4,665 है');
+      await settle();
+      expect(r.state.sarathi!.text, 'सांवेर में सोयाबीन ₹4,665 है');
+    });
+  });
+
+  test('pause drops mic frames until resumed; the session stays open', () async {
+    final r = Rig(halfDuplex: false);
+    await r.open();
+    r.session.setPaused(true);
+    r.mic.emit(pcm(1280));
+    await settle();
+    expect(r.server.audioReceived, isEmpty);
+    expect(r.state.status, LiveStatus.listening);
+    r.session.setPaused(false);
+    r.mic.emit(pcm(1280));
+    await settle();
+    expect(r.server.audioReceived.length, 1);
+  });
+
   test('60 s of silence (scaled) ends the session', () async {
     final r = Rig();
     await r.open();

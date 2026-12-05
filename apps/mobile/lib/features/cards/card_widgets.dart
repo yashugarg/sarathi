@@ -21,27 +21,41 @@ List<String> _locAll(List<LocalisedText> l, String lang) =>
 
 AgentStyle _agentOf(CardPayload p) => AgentStyle.of(agentOfCard(p));
 
-/// Frame shared by every card: title, body, as-of line and the "सुनाओ" button.
+/// Compact type for everything inside a card on the Talk screen (px values from the approved
+/// design: rows 17, muted 14, titles 17/800). Theme defaults (18 to 20) are too big here.
+TextTheme _compactText(TextTheme base) => base.copyWith(
+  titleMedium: base.titleMedium?.copyWith(fontSize: 17, fontWeight: FontWeight.w800),
+  bodyLarge: base.bodyLarge?.copyWith(fontSize: 17),
+  bodyMedium: base.bodyMedium?.copyWith(fontSize: 17),
+  bodySmall: base.bodySmall?.copyWith(fontSize: 14, color: SarathiColors.muted),
+  labelLarge: base.labelLarge?.copyWith(fontSize: 16),
+);
+
+/// Frame shared by every card: title, body, as-of line and the "सुनाओ" button. White, 1 px
+/// border, radius 18, padding 12 to 14 (Talk design). With no [icon] the header is just the title
+/// and an optional [trailing] widget.
 class CardShell extends StatelessWidget {
   const CardShell({
     super.key,
     required this.cardId,
     required this.actions,
     required this.payload,
-    required this.icon,
+    this.icon,
     required this.title,
     required this.children,
     this.footer = const [],
     this.stale = false,
     this.showSpeak = true,
+    this.trailing,
   });
   final String cardId;
   final CardActions actions;
   final CardPayload payload;
-  final IconData icon;
+  final IconData? icon;
   final String title;
   final List<Widget> children, footer;
   final bool stale;
+  final Widget? trailing;
 
   /// The footer's "सुनाओ" button; cards with their own speak button turn it off.
   final bool showSpeak;
@@ -49,61 +63,75 @@ class CardShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: _agentOf(payload).tint,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, size: 24, color: _agentOf(payload).ink),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: Text(title, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                ),
-                if (stale)
-                  Chip(
-                    avatar: const Icon(Icons.history),
-                    label: Text(l.cardStale),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ...children,
-            ...footer,
-            if (showSpeak) ...[
-              const SizedBox(height: 8),
+    final t = _compactText(Theme.of(context).textTheme);
+    final titleText = Text(
+      title,
+      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.3),
+    );
+    return Theme(
+      data: Theme.of(context).copyWith(textTheme: t),
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: SarathiColors.border),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Row(
+                crossAxisAlignment: icon == null ? CrossAxisAlignment.baseline : CrossAxisAlignment.center,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
-                  if (payload.asOf.isNotEmpty)
-                    Expanded(
-                      child: Text(
-                        l.cardAsOf(formatDate(payload.asOf, _lang(context))),
-                        style: t.bodySmall,
+                  if (icon != null) ...[
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: _agentOf(payload).tint,
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    )
-                  else
-                    const Spacer(),
-                  TextButton.icon(
-                    onPressed: () => actions.speak(cardId),
-                    icon: const Icon(Icons.volume_up),
-                    label: Text(l.cardSpeak),
-                  ),
+                      child: Icon(icon, size: 20, color: _agentOf(payload).ink),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(child: titleText),
+                  if (trailing != null) ...[const SizedBox(width: 8), Flexible(child: trailing!)],
+                  if (stale)
+                    Chip(
+                      avatar: const Icon(Icons.history),
+                      label: Text(l.cardStale),
+                    ),
                 ],
               ),
+              const SizedBox(height: 6),
+              ...children,
+              ...footer,
+              if (showSpeak) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    if (payload.asOf.isNotEmpty)
+                      Expanded(
+                        child: Text(
+                          l.cardAsOf(formatDate(payload.asOf, _lang(context))),
+                          style: t.bodySmall,
+                        ),
+                      )
+                    else
+                      const Spacer(),
+                    TextButton.icon(
+                      onPressed: () => actions.speak(cardId),
+                      icon: const Icon(Icons.volume_up, size: 20),
+                      label: Text(l.cardSpeak),
+                    ),
+                  ],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -191,26 +219,27 @@ class PriceTodayCard extends StatelessWidget {
       cardId: cardId,
       actions: actions,
       payload: p,
-      icon: agent.icon,
       title: l.cardPriceTitle(_loc(p.crop.names, lang)),
       stale: p.stale,
       showSpeak: false,
+      trailing: date.isEmpty
+          ? null
+          : Text(
+              l.cardPriceSubtitle(formatDate(date, lang)),
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontSize: 14, color: SarathiColors.muted),
+            ),
       children: [
-        if (date.isNotEmpty)
-          Text(
-            l.cardPriceSubtitle(formatDate(date, lang)),
-            style: const TextStyle(fontSize: 16, color: SarathiColors.muted),
-          ),
-        const SizedBox(height: 6),
         // The payload is ordered best first (M-1); the app only highlights the first row.
         for (final (i, r) in p.rows.indexed)
           Container(
             key: ValueKey('price-row-$i'),
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: i == 0 ? 10 : 4),
+            constraints: BoxConstraints(minHeight: i == 0 ? 40 : 36),
+            margin: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: i == 0 ? agent.tint : null,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
               children: [
@@ -226,36 +255,39 @@ class PriceTodayCard extends StatelessWidget {
                 if (i == 0) ...[
                   Text(
                     l.cardTopMandi,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: agent.ink),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: agent.ink),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                 ],
                 Text(
                   formatPaise(r.modalPaise),
-                  style: TextStyle(fontSize: i == 0 ? 21 : 19, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontSize: i == 0 ? 18 : 17, fontWeight: i == 0 ? FontWeight.w800 : FontWeight.w700),
                 ),
               ],
             ),
           ),
       ],
       footer: [
-        const SizedBox(height: 4),
         Row(
           children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => actions.speak(cardId),
-                icon: const Icon(Icons.volume_up),
-                label: Text(l.cardSpeakAgain),
+            TextButton(
+              onPressed: () => actions.onOpenPrices?.call(p.crop.id),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
               ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(l.cardFullPrices),
+                const Icon(Icons.chevron_right, size: 20),
+              ]),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton(
-                onPressed: () => actions.onOpenPrices?.call(p.crop.id),
-                style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
-                child: Text(l.cardFullPrices, textAlign: TextAlign.center),
-              ),
+            const Spacer(),
+            IconButton(
+              tooltip: l.cardSpeakAgain,
+              onPressed: () => actions.speak(cardId),
+              icon: const Icon(Icons.volume_up, size: 22),
+              color: SarathiColors.muted,
             ),
           ],
         ),
@@ -341,31 +373,6 @@ String _whenLabel(AppLocalizations l, String lang, String iso, DateTime now) {
   return formatDate(iso, lang);
 }
 
-class _Tile extends StatelessWidget {
-  const _Tile(this.label, this.value);
-  final String label, value;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-    decoration: BoxDecoration(
-      color: SarathiColors.ground,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 16, color: SarathiColors.muted)),
-        Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-      ],
-    ),
-  );
-}
-
 class EntryConfirmCard extends StatelessWidget {
   const EntryConfirmCard(this.cardId, this.p, this.actions, {super.key});
   final String cardId;
@@ -379,56 +386,65 @@ class EntryConfirmCard extends StatelessWidget {
         if (line.partyName != null) line.partyName!,
     }.join(', ');
     // The amount in words is shown only if the payload carries it; the app never spells numbers.
-    final detailed = p.lines.length > 1 ||
-        p.lines.any((x) => x.category != null || x.qty != null);
+    final detailed = p.lines.length > 1 || p.lines.any((x) => x.qty != null);
+    final kind = l.cardKind(p.kind);
+    final category = p.lines.length == 1 && p.lines.first.category != null
+        ? l.cardCategory(p.lines.first.category!)
+        : null;
+    final summary = [
+      if (parties.isNotEmpty) parties,
+      kind,
+      if (category != null && category != kind) category,
+      _whenLabel(l, lang, p.date, actions.clock()),
+    ].join(' · ');
+    const outline = BorderSide(color: SarathiColors.outline);
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
     return CardShell(
       cardId: cardId,
       actions: actions,
       payload: p,
-      icon: AgentStyle.hisaab.icon,
       title: l.cardConfirmTitle,
       showSpeak: false,
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: AgentStyle.mandi.tint,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              l.cardNotSavedYet,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: SarathiColors.warn,
-              ),
+      trailing: Align(
+        alignment: Alignment.centerRight,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: AgentStyle.mandi.tint,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            l.cardNotSavedYet,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: SarathiColors.warn,
             ),
           ),
         ),
+      ),
+      children: [
+        const SizedBox(height: 6),
         // H-2: the amount being confirmed is the biggest thing on the card.
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Center(
-            child: Text(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
               formatPaise(p.totalPaise),
               key: const ValueKey('confirm-amount'),
-              style: const TextStyle(fontSize: 48, height: 1, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 36, height: 1.1, fontWeight: FontWeight.w800),
             ),
-          ),
-        ),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _Tile(l.cardWho, parties.isEmpty ? '—' : parties)),
-              const SizedBox(width: 8),
-              Expanded(child: _Tile(l.cardWhat, l.cardKind(p.kind))),
-              const SizedBox(width: 8),
-              Expanded(child: _Tile(l.cardWhen, _whenLabel(l, lang, p.date, actions.clock()))),
-            ],
-          ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                summary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 17, color: SarathiColors.muted),
+              ),
+            ),
+          ],
         ),
         if (detailed)
           for (final line in p.lines)
@@ -453,40 +469,52 @@ class EntryConfirmCard extends StatelessWidget {
                 ? () => actions.confirm(cardId, p.cardVersion)
                 : null,
             style: FilledButton.styleFrom(
-              minimumSize: const Size(64, 58),
-              textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
+              minimumSize: const Size(64, 54),
+              shape: shape,
+              textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 19, fontWeight: FontWeight.w800),
             ),
-            icon: const Icon(Icons.check),
+            icon: const Icon(Icons.check, size: 22),
             label: Text(l.cardConfirmYes),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
-              child: OutlinedButton.icon(
+              child: OutlinedButton(
                 onPressed: () => actions.onEdit?.call(cardId),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(64, 50)),
-                icon: const Icon(Icons.edit),
-                label: Text(l.cardEdit),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(64, 48),
+                  shape: shape,
+                  side: outline,
+                  textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+                child: Text(l.cardEdit),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: OutlinedButton.icon(
+              child: OutlinedButton(
                 onPressed: () => actions.cancel(cardId),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: SarathiColors.danger,
-                  minimumSize: const Size(64, 50),
+                  minimumSize: const Size(64, 48),
+                  shape: shape,
+                  side: outline,
+                  textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
-                icon: const Icon(Icons.close),
-                label: Text(l.cardNo),
+                child: Text(l.cardNo),
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: Text(
+            l.orbConfirmExamples,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, color: SarathiColors.muted),
+          ),
         ),
       ],
     );
