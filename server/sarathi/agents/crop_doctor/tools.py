@@ -222,10 +222,7 @@ async def _save(
             photo_path=path,
             crop=args.crop,
             plot_id=plot.id if plot else None,
-            answers={
-                **_answers(args),
-                **({"farmer_words": args.farmer_words} if args.farmer_words else {}),
-            },
+            answers=_answers(args),  # NF-9: structured answers only, never the farmer's words
             candidates=candidates,
             remedy={"problem_id": top.id, "kb_version": top.raw["kb_version"]} if top else None,
             sources=sources,

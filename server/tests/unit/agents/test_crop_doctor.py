@@ -88,6 +88,8 @@ async def test_high_confidence_gives_diagnosis_remedy_and_disclaimer_from_the_kb
 
     saved = (await store.list_diagnoses("f1"))[0]
     assert saved.plot_id == "plot_2" and saved.escalate is False
+    assert saved.answers == {"crop_age_days": 40, "days_since_last_spray": 10}
+    assert "पत्ते सूख रहे हैं" not in saved.model_dump_json()  # NF-9: no utterance text
     assert saved.remedy == {"problem_id": GIRDLE, "kb_version": 1}
     assert saved.follow_up == FollowUp(status="open", due=date(2026, 12, 8), ask="plot_photo")
     assert [f.kind for f in await store.list_feed("f1")] == ["diagnosis"]
