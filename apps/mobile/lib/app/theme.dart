@@ -24,10 +24,9 @@ abstract final class SarathiColors {
     colors: [Color(0xFF3A6FC4), Color(0xFF6E55B5), Color(0xFFA84D63)],
     stops: [0, 0.55, 1],
   );
-  static const talkGround = Color(0xFF1B1840);
-  static const talkSurface = Color(0xFF2A2560);
-  static const talkRing = Color(0xFF3B3480);
-  static const talkMuted = Color(0xFFC9C3EA);
+  /// Talk screen's pulsing rings around the mic (the light theme; no dark screen).
+  static const ringOuter = Color(0xFFE7E2F5);
+  static const ringInner = Color(0xFFD6CFF0);
   static const marigold = Color(0xFFF2B544);
   static const onMarigold = Color(0xFF3D2A00);
   static const up = Color(0xFF1B6B3A);
