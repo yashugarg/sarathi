@@ -12,10 +12,12 @@ IST = timezone(timedelta(hours=5, minutes=30))
 NOW = datetime(2026, 12, 5, 9, 0, tzinfo=IST)
 
 
-async def _verify(token: str) -> str:
+async def _verify(token: str) -> tuple[str, str | None]:
+    """Token "tok-<uid>" or "tok-<uid>@<claim>" (a uid already bound to a farmer)."""
     if not token.startswith("tok-"):
         raise AuthError("bad")
-    return token.removeprefix("tok-")
+    uid, _, claim = token.removeprefix("tok-").partition("@")
+    return uid, claim or None
 
 
 @pytest.fixture
@@ -28,8 +30,8 @@ def ctx():
     return TestClient(app), backend, claims
 
 
-def auth(uid):
-    return {"Authorization": f"Bearer tok-{uid}"}
+def auth(uid, claim=None):
+    return {"Authorization": f"Bearer tok-{uid}" + (f"@{claim}" if claim else "")}
 
 
 def test_bootstrap_creates_farmer_and_sets_claim(ctx):
@@ -78,3 +80,35 @@ def test_rate_limited_per_uid():
     codes = [client.post("/v1/me/bootstrap", headers=auth("u")).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
     assert client.post("/v1/me/bootstrap", headers=auth("v")).status_code == 200
+
+
+async def test_sample_farm_refuses_to_overwrite_a_real_farm(ctx):
+    client, backend, claims = ctx
+    await backend.set("farmers/u1", {"id": "u1", "name": "Sita", "onboarding_done": ["name"]})
+    await backend.set("farmers/u1/entries/e1", {"id": "e1", "amount_paise": 500})
+    r = client.post("/v1/me/sample-farm", headers=auth("u1"))
+    assert r.status_code == 409
+    assert (await backend.get("farmers/u1"))["name"] == "Sita"
+    assert (await backend.get("farmers/u1/entries/e1")) is not None
+    assert claims == []
+
+
+async def test_sample_farm_reset_replaces_the_previous_copy(ctx):
+    client, backend, _ = ctx
+    client.post("/v1/me/sample-farm", headers=auth("u1"))
+    await backend.set("farmers/u1/parties/ramu", {"balance_paise": 1}, merge=True)
+    assert client.post("/v1/me/sample-farm", headers=auth("u1")).status_code == 200
+    assert (await backend.get("farmers/u1/parties/ramu"))["balance_paise"] == 240_000
+    assert (await backend.get("farmers/u1"))["sample"] is True
+
+
+async def test_bound_account_is_never_rebound(ctx):
+    client, backend, claims = ctx
+    r = client.post("/v1/me/bootstrap", headers=auth("phone-uid", "demo_ramesh"))
+    assert r.json() == {"farmer_id": "demo_ramesh", "is_new": False}
+    assert (
+        client.post("/v1/me/sample-farm", headers=auth("phone-uid", "demo_ramesh")).status_code
+        == 409
+    )
+    assert claims == []
+    assert await backend.get("farmers/phone-uid") is None

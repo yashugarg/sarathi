@@ -55,7 +55,7 @@ def create_app(live: LiveDeps | None = None, briefing: BriefingDeps | None = Non
 
     app.include_router(
         build_me_router(
-            verifier.verify_uid,
+            verifier.verify_identity,
             lambda uid, claims: get_claims_setter()(uid, claims),
             coordinator.store.backend,
             live.now,

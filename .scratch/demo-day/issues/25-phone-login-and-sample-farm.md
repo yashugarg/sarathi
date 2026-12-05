@@ -19,7 +19,7 @@
 
 **Blocked by:** 07b, 20
 
-**Status:** done (real-phone, emulator and release-SHA checks remain, see Comments)
+**Status:** in-review (four criteria need a device or real Firebase, see Comments)
 
 **Owns:** `apps/mobile/lib/features/auth/`, the `/v1/me/*` routes in `server/sarathi/gateway/`, `server/sarathi/admin/sample_farm.py` (seed copy), router redirect for unauthenticated users
 

@@ -15,7 +15,8 @@ from sarathi.admin.sample_farm import copy_sample_farm
 from sarathi.gateway.auth import AuthError
 from sarathi.store.backend import Backend
 
-UidVerifier = Callable[[str], Awaitable[str]]
+# token -> (uid, existing farmer_id claim or None)
+IdentityVerifier = Callable[[str], Awaitable[tuple[str, str | None]]]
 ClaimsSetter = Callable[[str, dict[str, Any]], None]
 Wipe = Callable[[str], Awaitable[None]]
 
@@ -40,7 +41,7 @@ class RateLimiter:
 
 
 def build_me_router(
-    verify_uid: UidVerifier,
+    verify_identity: IdentityVerifier,
     set_claims: ClaimsSetter,
     backend: Backend,
     now: Callable[[], datetime],
@@ -50,34 +51,50 @@ def build_me_router(
     router = APIRouter(prefix="/v1/me")
     limiter = limiter or RateLimiter()
 
-    async def uid_for(route: str, authorization: str | None) -> str:
+    async def identity_for(route: str, authorization: str | None) -> tuple[str, str | None]:
         token = (authorization or "").removeprefix("Bearer ").strip()
         try:
-            uid = await verify_uid(token)
+            uid, claim = await verify_identity(token)
         except AuthError:
             raise HTTPException(401, "unauthorized") from None
         if not limiter.allow(f"{route}:{uid}"):
             raise HTTPException(429, "too many requests")
-        return uid
+        return uid, claim
 
     @router.post("/bootstrap")
     async def bootstrap(authorization: str | None = Header(None)) -> dict[str, Any]:
-        uid = await uid_for("bootstrap", authorization)
+        uid, claim = await identity_for("bootstrap", authorization)
+        if claim:  # already bound (maybe to demo_ramesh by /admin/demo/bind): never rebind
+            return {"farmer_id": claim, "is_new": False}
         is_new = await backend.get(f"farmers/{uid}") is None
         if is_new:
             await backend.set(
                 f"farmers/{uid}",
                 {"id": uid, "name": "", "locale": "hi", "onboarding_done": [], "created_at": now()},
             )
-        set_claims(uid, {"farmer_id": uid})  # idempotent; the app force-refreshes its token
+        set_claims(uid, {"farmer_id": uid})  # the app force-refreshes its token
         return {"farmer_id": uid, "is_new": is_new}
 
     @router.post("/sample-farm")
     async def sample_farm(authorization: str | None = Header(None)) -> dict[str, Any]:
-        uid = await uid_for("sample-farm", authorization)
+        uid, claim = await identity_for("sample-farm", authorization)
+        if claim and claim != uid:
+            raise HTTPException(409, "account is bound to another farmer")
+        if not await _may_overwrite(backend, uid):
+            raise HTTPException(409, "farm already has data")
         # Also serves "reset sample farm": the copy wipes then rewrites the account's own tree.
         count = await copy_sample_farm(backend, uid, now(), wipe=wipe)
-        set_claims(uid, {"farmer_id": uid})
+        if not claim:
+            set_claims(uid, {"farmer_id": uid})
         return {"farmer_id": uid, "documents": count}
 
     return router
+
+
+async def _may_overwrite(backend: Backend, uid: str) -> bool:
+    """Only a missing, blank (just bootstrapped) or sample farm may be replaced by the copy."""
+    farmer = await backend.get(f"farmers/{uid}")
+    if farmer is None or farmer.get("sample"):
+        return True
+    blank = not farmer.get("name") and not farmer.get("onboarding_done")
+    return blank and not await backend.list(f"farmers/{uid}/entries", limit=1)

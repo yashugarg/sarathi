@@ -26,6 +26,7 @@ async def copy_sample_farm(
         {
             "consent": {"version": CONSENT_VERSION, "at": now},
             "onboarding_done": list(STEPS[1:]),
+            "sample": True,  # marks the tree as replaceable by a reset
         },
         merge=True,
     )
