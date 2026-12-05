@@ -47,7 +47,8 @@ Future<void> _loadFonts() async {
   }
 }
 
-const _shot = '/private/tmp/claude-501/-Users-rishi-personal-temp/0f17c8b5-3bfc-4fc6-87bd-62d2e0877e2c/scratchpad/ui';
+/// Set CROP_SHOT_DIR to also write the rendered PNGs.
+final _shot = Platform.environment['CROP_SHOT_DIR'];
 final _boundary = GlobalKey();
 
 Future<FakeLiveServer> _pump(WidgetTester tester, List<Uri> calls, {String locale = 'hi'}) async {
@@ -80,12 +81,14 @@ Future<FakeLiveServer> _pump(WidgetTester tester, List<Uri> calls, {String local
 }
 
 Future<void> _png(WidgetTester tester, String name) async {
+  final dir = _shot;
+  if (dir == null) return;
   await tester.runAsync(() async {
     final b = _boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
     final img = await b.toImage(pixelRatio: 1);
     final data = await img.toByteData(format: ui.ImageByteFormat.png);
-    Directory(_shot).createSync(recursive: true);
-    File('$_shot/$name').writeAsBytesSync(data!.buffer.asUint8List());
+    Directory(dir).createSync(recursive: true);
+    File('$dir/$name').writeAsBytesSync(data!.buffer.asUint8List());
   });
 }
 
