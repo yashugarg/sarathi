@@ -1,0 +1,180 @@
+import 'dart:io';
+import 'dart:typed_data' show ByteData;
+import 'dart:ui' as ui;
+
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart' show FontLoader;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sarathi/app/app.dart';
+import 'package:sarathi/app/locale_provider.dart';
+import 'package:sarathi/app/router.dart';
+import 'package:sarathi/core/audio/audio_capture.dart';
+import 'package:sarathi/core/audio/audio_player.dart';
+import 'package:sarathi/core/audio/audio_providers.dart';
+import 'package:sarathi/core/data/data_providers.dart';
+import 'package:sarathi/core/live/live_session.dart';
+import 'package:sarathi/features/orb/orb_screen.dart';
+
+import '../integration_test/fake_live_server.dart';
+import 'package:sarathi/features/auth/auth_controller.dart';
+import 'package:sarathi/platform/widgets/home_widgets_provider.dart';
+
+
+import 'data_screens_test.dart' show loadAppFonts, seeded, widgets;
+
+class _Locale extends LocaleNotifier {
+  _Locale(this.code);
+  final String code;
+  @override
+  Locale build() => Locale(code);
+}
+
+/// The design's data (Mandi.dc.html): Saanver 4,665 / Mhow 4,566 / Indore 4,516.
+Future<FakeFirebaseFirestore> _db() async {
+  final db = await seeded();
+  for (final (id, hi, en) in [('saanver', 'सांवेर', 'Saanver'), ('mhow', 'महू', 'Mhow')]) {
+    await db.collection('mandis').doc(id).set({'names': {'hi': hi, 'en': en}});
+  }
+  await db.collection('mandis').doc('indore').set({'names': {'hi': 'इंदौर', 'en': 'Indore'}});
+  await db.collection('prices_today').doc('soybean').set({
+    'as_of': '2026-12-03',
+    'by_mandi': {
+      'indore': {'date': '2026-12-03', 'min': 440000, 'modal': 451600, 'max': 460000},
+      'saanver': {'date': '2026-12-03', 'min': 450000, 'modal': 466500, 'max': 470000},
+      'mhow': {'date': '2026-12-03', 'min': 445000, 'modal': 456600, 'max': 465000},
+    },
+  });
+  await db.collection('prices_today').doc('wheat').set({
+    'as_of': '2026-12-03',
+    'by_mandi': {
+      'indore': {'date': '2026-12-03', 'min': 250000, 'modal': 260000, 'max': 270000},
+    },
+  });
+  for (final (id, base) in [('indore', 450000), ('saanver', 460000)]) {
+    await db.collection('price_series').doc('soybean_$id').set({
+      'last_date': '2026-12-03',
+      'points': [
+        for (var i = 0; i < 90; i++)
+          {
+            'date': '2026-09-${(i % 28 + 1).toString().padLeft(2, '0')}',
+            'min': base - 1000 + (i % 7) * 100,
+            'modal': base + ((i * 37) % 23) * 100 - (i > 60 ? (i - 60) * 80 : 0),
+            'max': base + 1000 + (i % 5) * 100 + (i == 10 ? 900 : 0),
+          },
+      ],
+    });
+  }
+  return db;
+}
+
+final _boundary = GlobalKey();
+
+Future<GoRouter> _pump(WidgetTester tester, FakeFirebaseFirestore db, {String lang = 'en'}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final router = buildRouter(initialLocation: '/prices?crop=soybean');
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      firestoreProvider.overrideWithValue(db),
+      currentFarmerIdProvider.overrideWithValue('demo_ramesh'),
+      homeWidgetsProvider.overrideWithValue(widgets),
+      liveChannelFactoryProvider.overrideWithValue(FakeLiveServer().factory),
+      audioCaptureProvider.overrideWithValue(FakeAudioCapture()),
+      audioPlayerProvider.overrideWithValue(FakeAudioPlayer()),
+      localeProvider.overrideWith(() => _Locale(lang)),
+    ],
+    child: RepaintBoundary(key: _boundary, child: SarathiApp(router: router)),
+  ));
+  await tester.pumpAndSettle();
+  return router;
+}
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  testWidgets('hero shows the best mandi and price; ranking is best first', (tester) async {
+    await _pump(tester, await _db());
+    expect(find.text('Best today · Saanver'), findsOneWidget);
+    expect(find.byKey(const ValueKey('hero-price')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('hero-price'))).data, '₹4,665');
+    expect(find.text('per quintal'), findsOneWidget);
+    expect(find.text('Price of 3 Dec · information only, not advice to sell'), findsOneWidget);
+    expect(find.text('Saanver · past days'), findsOneWidget);
+    final ys = [
+      for (final id in ['saanver', 'mhow', 'indore'])
+        tester.getTopLeft(find.byKey(ValueKey('rank-$id'))).dy,
+    ];
+    expect(ys[0] < ys[1] && ys[1] < ys[2], isTrue);
+    expect(find.text('1. Saanver'), findsOneWidget);
+    expect(find.text('3. Indore'), findsOneWidget);
+    expect(find.textContaining('Highest'), findsOneWidget);
+    expect(find.textContaining('Lowest'), findsOneWidget);
+  });
+
+  testWidgets('tapping a ranking row switches the chart mandi', (tester) async {
+    await _pump(tester, await _db());
+    await tester.ensureVisible(find.byKey(const ValueKey('rank-indore')));
+    await tester.tap(find.byKey(const ValueKey('rank-indore')));
+    await tester.pumpAndSettle();
+    expect(find.text('Indore · past days'), findsOneWidget);
+  });
+
+  testWidgets('chips switch the crop and its data', (tester) async {
+    await _pump(tester, await _db());
+    expect(find.byKey(const ValueKey('crop-soybean')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('crop-wheat')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const ValueKey('hero-price'))).data, '₹2,600');
+    expect(find.text('Best today · Indore'), findsOneWidget);
+  });
+
+  testWidgets('30/90 day toggle changes the high and low', (tester) async {
+    await _pump(tester, await _db());
+    String high() => tester.widget<Text>(find.byKey(const ValueKey('high'))).data!;
+    final h30 = high();
+    await tester.tap(find.byKey(const ValueKey('period-90')));
+    await tester.pumpAndSettle();
+    expect(high(), isNot(h30));
+  });
+
+  testWidgets('the mic pill opens Talk with autostart', (tester) async {
+    final router = await _pump(tester, await _db());
+    await tester.tap(find.byKey(const ValueKey('ask')));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    final orb = tester.widget<OrbScreen>(find.byType(OrbScreen));
+    expect(orb.autostart, isTrue);
+    expect(router.state.uri.path, Routes.orb);
+  });
+
+  testWidgets('renders 390x844 in Hindi to a PNG', (tester) async {
+    // Icons render as boxes without the icon font; load it when the SDK has it (picture only).
+    final root = Platform.environment['FLUTTER_ROOT'];
+    final iconFont = root == null
+        ? null
+        : File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+    if (iconFont != null && iconFont.existsSync()) {
+      await (FontLoader('MaterialIcons')
+            ..addFont(Future.value(ByteData.sublistView(iconFont.readAsBytesSync()))))
+          .load();
+    }
+    await _pump(tester, await _db(), lang: 'hi');
+    expect(find.text('आज सबसे अच्छा · सांवेर'), findsOneWidget);
+    expect(find.text('3 दिसंबर का भाव · सिर्फ़ जानकारी, बेचने की सलाह नहीं'), findsOneWidget);
+    expect(find.text('1. सांवेर'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(() async {
+      final b = _boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await b.toImage();
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      final out = '/private/tmp/claude-501/-Users-rishi-personal-temp/0f17c8b5-3bfc-4fc6-87bd-62d2e0877e2c/scratchpad/ui';
+      await Directory(out).create(recursive: true);
+      await File('$out/mandi-v2-hi.png').writeAsBytes(data!.buffer.asUint8List());
+    });
+  });
+}

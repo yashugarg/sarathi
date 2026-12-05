@@ -476,9 +476,12 @@ void main() {
     await pump(tester, await seeded(),
         locationForScreen('price_analysis', {'crop': 'soybean'}));
     expect(find.text('₹4,650'), findsOneWidget); // Indore modal
-    expect(find.text('Dewas pays the most today: ₹4,700'), findsOneWidget);
+    expect(find.text('Best today · Dewas'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('rank-indore'))); // the seed has Indore's series
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('chart')), findsOneWidget);
     expect(find.byKey(const ValueKey('high')), findsOneWidget);
+    expect(find.text('2. Indore'), findsOneWidget);
   });
 
   testWidgets('cached data shows the offline banner with its as-of date', (tester) async {
