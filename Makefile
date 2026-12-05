@@ -35,10 +35,15 @@ mandi-backfill: ## Backfill 90 days of real mandi prices (needs GCP creds + DATA
 mandi-snapshot-refresh: ## Freeze stored prices into seed/mandi_snapshot
 	cd $(SERVER) && uv run python -m sarathi.jobs.mandi_cli refresh-snapshot
 
-evals: ## Run evals (stub)
-	@echo "not implemented yet"; exit 1
+evals: ## Eval scorer tests, then text + audio evals (each says what it skipped without credentials)
+	cd $(SERVER) && uv run pytest ../evals/tests -q -p no:cacheprovider --rootdir=../evals -c pyproject.toml
+	cd $(SERVER) && uv run python ../evals/run_text_evals.py $(EVALS_ARGS)
+	cd $(SERVER) && uv run python ../evals/run_audio_smoke.py $(EVALS_ARGS)
+
+evals-live: ## Release gate: real-model text evals + audio smoke; fails when anything is skipped
+	$(MAKE) evals EVALS_ARGS="--require --live"
 
 reset-demo: ## Reset demo farmer data (stub)
 	@echo "not implemented yet"; exit 1
 
-.PHONY: mandi-snapshot-load mandi-backfill mandi-snapshot-refresh test-rules help dev test test-int lint emulators deploy evals reset-demo
+.PHONY: mandi-snapshot-load mandi-backfill mandi-snapshot-refresh test-rules help dev test test-int lint emulators deploy evals evals-live reset-demo
