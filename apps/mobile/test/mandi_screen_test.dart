@@ -172,7 +172,9 @@ void main() {
       final b = _boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await b.toImage();
       final data = await img.toByteData(format: ui.ImageByteFormat.png);
-      final out = '/private/tmp/claude-501/-Users-rishi-personal-temp/0f17c8b5-3bfc-4fc6-87bd-62d2e0877e2c/scratchpad/ui';
+      // Set MANDI_PNG_DIR to also write the picture (local design check; CI skips it).
+      final out = Platform.environment['MANDI_PNG_DIR'];
+      if (out == null) return;
       await Directory(out).create(recursive: true);
       await File('$out/mandi-v2-hi.png').writeAsBytes(data!.buffer.asUint8List());
     });
