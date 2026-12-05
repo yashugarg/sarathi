@@ -195,3 +195,10 @@ async def test_amend_without_an_id_targets_the_draft_on_screen_not_another_open_
     await env.gate.present(first.for_model["draft_id"])  # the app is now showing the first Card
     r = await env.call("hisaab_amend", {"amount_rupees": 150})
     assert r.for_model["draft_id"] == first.for_model["draft_id"]
+
+
+@pytest.mark.parametrize("kind", ["other_expense", "other_income"])
+async def test_protocol_other_kinds_are_accepted_so_diesel_style_drafts_keep_their_kind(env, kind):
+    r = await env.call("hisaab_draft", {"kind": kind, "category": "diesel", "amount_rupees": 1200})
+    assert r.for_model["status"] == "ready", r.for_model
+    assert r.card.payload["kind"] == kind and r.card.payload["total_paise"] == 120000

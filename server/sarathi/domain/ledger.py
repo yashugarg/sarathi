@@ -180,7 +180,7 @@ def project(entries: list[Entry], parties: list[Party]) -> Projections:
         m.costs_by_category[category] = m.costs_by_category.get(category, 0) + amount
 
     for e in live:
-        if e.kind == EntryKind.SALE:
+        if e.kind in (EntryKind.SALE, EntryKind.OTHER_INCOME):  # income side of profit
             sales += e.amount_paise
             months[_month(e.date)].sales_paise += e.amount_paise
         elif e.kind in (EntryKind.INPUT_PURCHASE, EntryKind.OTHER_EXPENSE):

@@ -22,4 +22,4 @@ trend:
 no_prices: "No price for {crop} yet."
 no_trend: "Not enough prices to show the {days}-day trend for {crop}."
 unknown_crop: "Crop not found"
-unknown_mandi: "Mandi not found"
+unknown_mandi: "That is not among your mandis"

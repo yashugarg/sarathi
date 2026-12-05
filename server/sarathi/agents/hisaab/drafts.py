@@ -17,8 +17,15 @@ from sarathi.coordinator.registry import ToolContext
 from sarathi.domain.ledger import Entry, EntryKind, Party, validate_draft
 from sarathi.store.models import Draft
 
+# Mirrors protocol/cards.schema.json entry kinds the farmer can say by voice.
 DraftKind = Literal[
-    "labour_payment", "labour_advance", "input_purchase", "udhaar_repayment", "sale"
+    "labour_payment",
+    "labour_advance",
+    "input_purchase",
+    "udhaar_repayment",
+    "sale",
+    "other_expense",
+    "other_income",
 ]
 PLACEHOLDER_KIND = EntryKind.OTHER_EXPENSE  # Draft.kind is required; "kind" in `missing` blocks it
 _PROBLEM_FIELD = {

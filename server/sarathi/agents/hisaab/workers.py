@@ -24,7 +24,7 @@ _YEARLY_TERM_DAYS = 364  # start date + 364 days = last day of a year-long term
 
 
 class WorkerArgs(BaseModel):
-    name: str
+    name: str = Field(description="The name as spoken; in Hindi sessions write it in Devanagari.")
     terms_kind: Literal["yearly", "daily", "per_unit"] | None = None
     amount_rupees: float | None = None  # yearly: the agreed total; daily / per_unit: the rate
     unit: str | None = None  # per_unit: kg, quintal ...

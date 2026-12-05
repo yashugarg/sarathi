@@ -34,3 +34,6 @@ First full text run (gemini-3.8-live, Vertex us-central1, 133 scored, 9 skipped)
 3. r06, r08: `open_screen` takes `hisaab`/`briefing`, canonical ids are `farm_books`/`briefing_player` (Screen literal in `coordinator/core.py`).
 4. h23, h24, h26: diesel/tractor-rent drafts leave `kind` empty (no `other_expense` in the hisaab_draft kind enum); h24 category `tractor` not `equipment_rent`.
 5. h55, h59, h60, h61, h100: "X ko 500 diye" is drafted with kind guessed/empty-party rather than asking; h42/h44 return Latin names ("Kamala") for new workers; h83 category `डीज़ल` not `diesel`.
+
+- 23b (follow-up, branch t/23b-eval-fixes): first real-model eval run found five gaps, fixed in tools/prompts: `hisaab_draft` kind enum now has `other_expense`/`other_income`; `get_prices_today` takes optional `mandi`; "show/dikhao" rule for `open_screen` in persona; clarify-don't-guess for ambiguous "X ko 500 diye"; Devanagari names for hi.
+- Not re-run against the real model (no eval run from this branch); re-run r04, r05, r07 and the diesel/"500 diye" cases after merge. The persona rule uses the PR #30 screen ids; the `Screen` Literal in coordinator/core.py is still the old one until #30 lands.

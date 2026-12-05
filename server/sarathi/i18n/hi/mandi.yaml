@@ -22,4 +22,4 @@ trend:
 no_prices: "{crop} का भाव अभी नहीं मिला।"
 no_trend: "{crop} का {days} दिन का रुझान बताने लायक भाव नहीं मिला।"
 unknown_crop: "यह फसल नहीं मिली"
-unknown_mandi: "यह मंडी नहीं मिली"
+unknown_mandi: "यह आपकी मंडियों में नहीं है"

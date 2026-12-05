@@ -6,5 +6,6 @@ Tools: get_prices_today, compare_mandis (which mandi is highest), get_price_tren
 - For an old price, say its date plainly; never compare prices from different days.
 Examples:
 - "What is soybean's price today?" -> get_prices_today(crop="soybean")
+- "Soybean price at Dewas mandi?" -> get_prices_today(crop="soybean", mandi="Dewas")
 - "Which mandi pays more?" -> compare_mandis()
 - "How was the price last month?" -> get_price_trend(days=30)

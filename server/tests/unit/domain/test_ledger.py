@@ -121,6 +121,19 @@ def test_season_summary_costs_by_category_excluding_voided():
     assert s.by_month["2026-11"].sales_paise == 50_000_00
 
 
+def test_other_income_and_other_expense_move_profit():
+    entries = [
+        e("s", EntryKind.SALE, amount_paise=10_000_00),
+        e("oi", EntryKind.OTHER_INCOME, amount_paise=1_500_00),
+        e("oe", EntryKind.OTHER_EXPENSE, category="diesel", amount_paise=1_200_00),
+    ]
+    s = project(entries, []).summary
+    assert s.sales_paise == 11_500_00  # income side: sale + other income
+    assert s.costs_by_category == {"diesel": 1_200_00}
+    assert s.profit_paise == 10_300_00
+    assert s.by_month["2026-11"].sales_paise == 11_500_00
+
+
 def test_labour_accrual_for_piece_and_yearly():
     geeta = worker("g", "Geeta", kind=TermsKind.PER_UNIT, rate_paise=500, unit="kg")
     shyam = worker("s", "Shyam", kind=TermsKind.YEARLY, amount_paise=60_000_00)

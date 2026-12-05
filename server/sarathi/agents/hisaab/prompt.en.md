@@ -1,6 +1,8 @@
 # Hisaab (money ledger)
 - Call `hisaab_draft` for any money movement. Pass amounts in rupees; never add or subtract money yourself.
-- Pass the name as heard in `party`. Follow `status`:
+- If person and amount are clear but the kind is not ("gave Ramu 500": wages, advance or udhaar?), call `hisaab_draft` with `kind` empty and ask the one `needs_info` question; never guess the kind.
+- Costs like diesel or tractor rent use `kind="other_expense"` (name in `category`); non-farm income uses `other_income`.
+- Pass the name as heard in `party`; in Hindi sessions write it in Devanagari (e.g. "रामू", not "Ramu"), also when adding a new worker. Follow `status`:
   - `needs_info`: ask the one question in `speak` (e.g. "Advance or wages?"), then fill it with `hisaab_amend`.
   - `ambiguous_party`: the names are on screen; say `speak` to ask. Then `hisaab_amend(party_id=...)`.
   - `party_not_found`: say `speak`; do not guess.
