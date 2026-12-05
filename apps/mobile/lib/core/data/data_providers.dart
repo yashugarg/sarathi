@@ -82,8 +82,7 @@ final preloadProvider = Provider<void>((ref) {
 /// True when the farm data on screen comes from the local cache.
 bool snapFromCache(AsyncValue<Snap<Object?>> v) => v.value?.fromCache ?? false;
 
-/// prices_today stores prev_modal; the widget model wants a signed change. The
-/// crop id stands in for its name until the crops collection is read.
+/// The widget shows the price and date only; the crop id stands in for its name.
 PriceToday _priceCard(PricesTodayDoc d) {
   final name = LocalisedText(hi: d.cropId, en: d.cropId);
   return PriceToday(
@@ -101,7 +100,7 @@ PriceToday _priceCard(PricesTodayDoc d) {
           minPaise: m.minPaise,
           maxPaise: m.maxPaise,
           prevModalPaise: m.prevModalPaise,
-          changePaise: m.prevModalPaise == null ? null : m.modalPaise - m.prevModalPaise!,
+          changePaise: null, // computed server-side only (invariant 1, M-6)
         ),
     ],
   );

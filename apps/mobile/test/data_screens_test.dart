@@ -184,6 +184,6 @@ void main() {
   testWidgets('a prices_today snapshot refreshes the Mandi price widget', (tester) async {
     await pump(tester, await seeded(), Routes.home);
     expect(widgets.lastPrice?.price, '₹4,700'); // best mandi: Dewas
-    expect(widgets.lastPrice?.change, '₹20'); // 470000 - 468000 paise
+    expect(widgets.lastPrice?.change, ''); // no app-side arithmetic
   });
 }
