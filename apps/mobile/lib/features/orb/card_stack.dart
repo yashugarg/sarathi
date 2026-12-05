@@ -22,8 +22,7 @@ class CardStack extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final build = ref.watch(cardBuilderProvider);
-    return ListView(
-      shrinkWrap: true,
+    return Column(
       children: [for (final c in cards) KeyedSubtree(key: ValueKey(c.cardId), child: build(context, c))],
     );
   }

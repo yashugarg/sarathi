@@ -802,4 +802,90 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get mandiAsk => 'भाव के बारे में पूछिए';
+
+  @override
+  String get orbYouAreSpeaking => 'आप बोल रहे हैं';
+
+  @override
+  String get orbHint => 'भाव, हिसाब या फ़सल — कुछ भी पूछिए';
+
+  @override
+  String get orbEndTalk => 'बात ख़त्म करें';
+
+  @override
+  String get orbAskMore => 'और पूछिए';
+
+  @override
+  String orbExampleFor(String agent) {
+    String _temp0 = intl.Intl.selectLogic(agent, {
+      'mandi': 'जैसे: “देवास में गेहूँ का भाव?”',
+      'hisaab': 'जैसे: “रामू को 500 दिए”',
+      'crop': 'जैसे: “पत्तों पर धब्बे हैं, क्या करूँ?”',
+      'other': 'जैसे: “आज का भाव?” · “500 का डीज़ल डलवाया”',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get orbSayItToo => 'बोलकर भी कह सकते हैं';
+
+  @override
+  String get orbConfirmExamples => '“हाँ” · “नहीं” · “नहीं, 400 लिखो”';
+
+  @override
+  String orbAgentChip(String agent) {
+    String _temp0 = intl.Intl.selectLogic(agent, {
+      'mandi': 'मंडी भाव',
+      'hisaab': 'हिसाब-किताब',
+      'crop': 'फ़सल डॉक्टर',
+      'other': 'सारथी',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get cardConfirmTitle => 'पक्का करें';
+
+  @override
+  String get cardNotSavedYet => 'अभी सेव नहीं हुआ';
+
+  @override
+  String get cardWho => 'किसको';
+
+  @override
+  String get cardWhat => 'क्या';
+
+  @override
+  String get cardWhen => 'कब';
+
+  @override
+  String get cardToday => 'आज';
+
+  @override
+  String get cardYesterday => 'कल';
+
+  @override
+  String get cardConfirmYes => 'हाँ, सही है';
+
+  @override
+  String get cardNo => 'नहीं';
+
+  @override
+  String cardPriceTitle(String crop) {
+    return '$crop · आज का भाव';
+  }
+
+  @override
+  String cardPriceSubtitle(String date) {
+    return '$date · ₹ प्रति क्विंटल';
+  }
+
+  @override
+  String get cardTopMandi => 'सबसे ऊपर';
+
+  @override
+  String get cardSpeakAgain => 'फिर सुनाओ';
+
+  @override
+  String get cardFullPrices => 'पूरा भाव देखें';
 }

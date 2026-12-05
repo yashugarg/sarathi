@@ -1300,6 +1300,138 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'भाव के बारे में पूछिए'**
   String get mandiAsk;
+
+  /// No description provided for @orbYouAreSpeaking.
+  ///
+  /// In hi, this message translates to:
+  /// **'आप बोल रहे हैं'**
+  String get orbYouAreSpeaking;
+
+  /// No description provided for @orbHint.
+  ///
+  /// In hi, this message translates to:
+  /// **'भाव, हिसाब या फ़सल — कुछ भी पूछिए'**
+  String get orbHint;
+
+  /// No description provided for @orbEndTalk.
+  ///
+  /// In hi, this message translates to:
+  /// **'बात ख़त्म करें'**
+  String get orbEndTalk;
+
+  /// No description provided for @orbAskMore.
+  ///
+  /// In hi, this message translates to:
+  /// **'और पूछिए'**
+  String get orbAskMore;
+
+  /// No description provided for @orbExampleFor.
+  ///
+  /// In hi, this message translates to:
+  /// **'{agent, select, mandi{जैसे: “देवास में गेहूँ का भाव?”} hisaab{जैसे: “रामू को 500 दिए”} crop{जैसे: “पत्तों पर धब्बे हैं, क्या करूँ?”} other{जैसे: “आज का भाव?” · “500 का डीज़ल डलवाया”}}'**
+  String orbExampleFor(String agent);
+
+  /// No description provided for @orbSayItToo.
+  ///
+  /// In hi, this message translates to:
+  /// **'बोलकर भी कह सकते हैं'**
+  String get orbSayItToo;
+
+  /// No description provided for @orbConfirmExamples.
+  ///
+  /// In hi, this message translates to:
+  /// **'“हाँ” · “नहीं” · “नहीं, 400 लिखो”'**
+  String get orbConfirmExamples;
+
+  /// No description provided for @orbAgentChip.
+  ///
+  /// In hi, this message translates to:
+  /// **'{agent, select, mandi{मंडी भाव} hisaab{हिसाब-किताब} crop{फ़सल डॉक्टर} other{सारथी}}'**
+  String orbAgentChip(String agent);
+
+  /// No description provided for @cardConfirmTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'पक्का करें'**
+  String get cardConfirmTitle;
+
+  /// No description provided for @cardNotSavedYet.
+  ///
+  /// In hi, this message translates to:
+  /// **'अभी सेव नहीं हुआ'**
+  String get cardNotSavedYet;
+
+  /// No description provided for @cardWho.
+  ///
+  /// In hi, this message translates to:
+  /// **'किसको'**
+  String get cardWho;
+
+  /// No description provided for @cardWhat.
+  ///
+  /// In hi, this message translates to:
+  /// **'क्या'**
+  String get cardWhat;
+
+  /// No description provided for @cardWhen.
+  ///
+  /// In hi, this message translates to:
+  /// **'कब'**
+  String get cardWhen;
+
+  /// No description provided for @cardToday.
+  ///
+  /// In hi, this message translates to:
+  /// **'आज'**
+  String get cardToday;
+
+  /// No description provided for @cardYesterday.
+  ///
+  /// In hi, this message translates to:
+  /// **'कल'**
+  String get cardYesterday;
+
+  /// No description provided for @cardConfirmYes.
+  ///
+  /// In hi, this message translates to:
+  /// **'हाँ, सही है'**
+  String get cardConfirmYes;
+
+  /// No description provided for @cardNo.
+  ///
+  /// In hi, this message translates to:
+  /// **'नहीं'**
+  String get cardNo;
+
+  /// No description provided for @cardPriceTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'{crop} · आज का भाव'**
+  String cardPriceTitle(String crop);
+
+  /// No description provided for @cardPriceSubtitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'{date} · ₹ प्रति क्विंटल'**
+  String cardPriceSubtitle(String date);
+
+  /// No description provided for @cardTopMandi.
+  ///
+  /// In hi, this message translates to:
+  /// **'सबसे ऊपर'**
+  String get cardTopMandi;
+
+  /// No description provided for @cardSpeakAgain.
+  ///
+  /// In hi, this message translates to:
+  /// **'फिर सुनाओ'**
+  String get cardSpeakAgain;
+
+  /// No description provided for @cardFullPrices.
+  ///
+  /// In hi, this message translates to:
+  /// **'पूरा भाव देखें'**
+  String get cardFullPrices;
 }
 
 class _AppLocalizationsDelegate

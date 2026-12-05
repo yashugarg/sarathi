@@ -43,7 +43,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(player.queued, isNotEmpty);
     expect(find.text('आज सोयाबीन ४,२०० रुपये क्विंटल है'), findsOneWidget);
-    expect(find.text(hi.orbSpeaking), findsOneWidget);
+    // Answer state: the farmer's mic drops to "और पूछिए" with an example.
+    expect(find.text(hi.orbAskMore), findsOneWidget);
 
     // Leave the pulse animation and idle timer cleanly.
     await tester.tap(find.byIcon(Icons.close));
@@ -90,7 +91,7 @@ void main() {
       },
     });
     await tester.pump(const Duration(milliseconds: 50));
-    final confirm = find.text(hi.cardConfirm);
+    final confirm = find.text(hi.cardConfirmYes);
     expect(confirm, findsOneWidget);
     await tester.ensureVisible(confirm);
     await tester.tap(confirm);
@@ -132,5 +133,96 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
     }
+  });
+
+  Future<(FakeLiveServer, AppLocalizationsHi)> openTalk(WidgetTester tester) async {
+    tester.platformDispatcher.localeTestValue = const Locale('hi');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final server = FakeLiveServer();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        cardWiring,
+        liveChannelFactoryProvider.overrideWithValue(server.factory),
+        audioCaptureProvider.overrideWithValue(FakeAudioCapture()),
+        audioPlayerProvider.overrideWithValue(FakeAudioPlayer()),
+      ],
+      child: SarathiApp(router: buildRouter(initialLocation: Routes.orb)),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.mic));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    return (server, AppLocalizationsHi());
+  }
+
+  Future<void> endTalk(WidgetTester tester) async {
+    await tester.tap(find.byTooltip(AppLocalizationsHi().orbEnd));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+
+  testWidgets('listening state: live words, hint and the end button', (tester) async {
+    final (server, hi) = await openTalk(tester);
+    server.caption('farmer', 'आज सोयाबीन का भाव');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('आज सोयाबीन का भाव'), findsOneWidget);
+    expect(find.text(hi.orbYouAreSpeaking), findsOneWidget);
+    expect(find.text(hi.orbListening), findsOneWidget);
+    expect(find.text(hi.orbHint), findsOneWidget);
+    expect(find.text(hi.orbAskMore), findsNothing);
+    await tester.tap(find.text(hi.orbEndTalk));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(server.receivedTypes, contains('session.end'));
+  });
+
+  testWidgets('answer state: bubble, caption and the card; chip follows the working agent', (tester) async {
+    final (server, hi) = await openTalk(tester);
+    // No agent yet: plain "सारथी" in brand violet, no chip.
+    expect(find.byKey(const ValueKey('agent-chip-mandi')), findsNothing);
+    server.caption('farmer', 'आज सोयाबीन का भाव क्या है?', isFinal: true);
+    server.agentStatus('mandi', 'working');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const ValueKey('agent-chip-mandi')), findsOneWidget);
+    expect(find.text(hi.orbAgentChip('mandi')), findsOneWidget);
+    server.agentStatus('mandi', 'done');
+    server.agentStatus('hisaab', 'working');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const ValueKey('agent-chip-hisaab')), findsOneWidget);
+    server.agentStatus('hisaab', 'done');
+    server.caption('sarathi', 'सांवेर में सोयाबीन ₹4,665 है');
+    server.sendJson({
+      'type': 'card',
+      'card_id': 'card-price-01',
+      'card_type': 'price_today',
+      'payload': {
+        'speak': 'x',
+        'as_of': '2026-12-03T10:00:00+05:30',
+        'source': 'agmarknet',
+        'crop': {'id': 'soybean', 'names': {'hi': 'सोयाबीन', 'en': 'Soybean'}},
+        'stale': false,
+        'rows': [
+          for (final (id, name, p) in [('sanwer', 'सांवेर', 466500), ('mhow', 'महू', 456600)])
+            {
+              'mandi': {'id': id, 'names': {'hi': name, 'en': id}},
+              'price_date': '2026-12-03',
+              'modal_paise': p,
+              'min_paise': p - 1000,
+              'max_paise': p + 1000,
+            },
+        ],
+      },
+    });
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(hi.orbYouSaid), findsOneWidget);
+    expect(find.text('आज सोयाबीन का भाव क्या है?'), findsOneWidget);
+    expect(find.text('सांवेर में सोयाबीन ₹4,665 है'), findsOneWidget);
+    expect(find.text('₹4,665'), findsOneWidget);
+    expect(find.text(hi.orbEndTalk), findsNothing);
+    // Idle agents: the chip falls back to the latest card's agent (Mandi).
+    expect(find.byKey(const ValueKey('agent-chip-mandi')), findsOneWidget);
+    await endTalk(tester);
   });
 }
