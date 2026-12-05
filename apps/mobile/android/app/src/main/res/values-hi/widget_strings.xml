@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_talk_label">सारथी से बोलो</string>
+    <string name="widget_price_name">मंडी भाव</string>
+    <string name="widget_price_empty">आज का भाव देखने के लिए सारथी खोलें</string>
+    <string name="widget_price_as_of">%1$s तक</string>
+</resources>
