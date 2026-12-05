@@ -1066,6 +1066,12 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'जैसे: “आज का भाव?” · “500 का डीज़ल डलवाया”'**
   String get homeTalkExampleGeneric;
+
+  /// No description provided for @briefingAudioFailed.
+  ///
+  /// In hi, this message translates to:
+  /// **'आवाज़ नहीं चल पाई। नीचे पढ़ लें।'**
+  String get briefingAudioFailed;
 }
 
 class _AppLocalizationsDelegate

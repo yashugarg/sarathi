@@ -9,6 +9,7 @@ import '../../app/l10n/gen/app_localizations.dart';
 import '../../app/locale_provider.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../../core/briefing/briefing_playback.dart';
 import '../../core/briefing/briefing_source.dart';
 import '../../core/data/data_providers.dart';
 import '../../core/data/models.dart';
@@ -38,6 +39,11 @@ class HomeScreen extends ConsumerWidget {
     final worker = parties.where((p) => p.isWorker).firstOrNull;
     final t = Theme.of(context).textTheme;
     final cropLabel = crop == null ? null : l10n.cropName(crop);
+    // Leaving Home for an agent or the mic silences the briefing (no overlap with live voice).
+    void open(String location) {
+      unawaited(ref.read(briefingPlaybackProvider.notifier).pause());
+      context.push(location);
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -111,7 +117,7 @@ class HomeScreen extends ConsumerWidget {
                                         best.first.mandiId,
                                     _day(best.first.date, lang),
                                   ),
-                            onTap: () => context.push(Routes.prices),
+                            onTap: () => open(Routes.prices),
                           ),
                           const SizedBox(height: 10),
                           _AgentCard(
@@ -128,7 +134,7 @@ class HomeScreen extends ConsumerWidget {
                                 : l10n.homeDuesSmall(
                                     formatPaise(summary.duesToPayPaise),
                                   ),
-                            onTap: () => context.push(Routes.farmBooks),
+                            onTap: () => open(Routes.farmBooks),
                           ),
                           const SizedBox(height: 10),
                           _AgentCard(
@@ -137,7 +143,7 @@ class HomeScreen extends ConsumerWidget {
                             title: l10n.homeCropDoctor,
                             big: l10n.homeCropBig,
                             small: l10n.homeCropSmall,
-                            onTap: () => context.push(Routes.diagnosis),
+                            onTap: () => open(Routes.diagnosis),
                           ),
                         ],
                       ),
@@ -149,7 +155,7 @@ class HomeScreen extends ConsumerWidget {
                           ? l10n.homeTalkExampleGeneric
                           : l10n.homeTalkExample(cropLabel, worker.name),
                       semantics: l10n.homeTalk,
-                      onTap: () => context.push('${Routes.orb}?autostart=1'),
+                      onTap: () => open('${Routes.orb}?autostart=1'),
                     ),
                   ],
                 ),
@@ -167,11 +173,14 @@ String _who(FarmerDoc f) => [f.name, f.honorific].whereType<String>().join(' ');
 /// "शुक्रवार, 5 दिसंबर" in the app's language; intl carries the month and day names.
 String _today(String lang) {
   try {
-    return DateFormat.MMMMEEEEd(lang).format(DateTime.now());
+    return DateFormat.MMMMEEEEd(lang).format(_nowIst());
   } catch (_) {
-    return formatDate(DateTime.now().toIso8601String(), lang);
+    return formatDate(_nowIst().toIso8601String(), lang);
   }
 }
+
+/// Wall clock in India (UTC+5:30), whatever zone the phone is set to.
+DateTime _nowIst() => DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
 
 /// "3 दिसंबर" for an ISO date.
 String _day(String iso, String lang) {
@@ -182,8 +191,7 @@ String _day(String iso, String lang) {
   }
 }
 
-/// Logo and name on the left; one segment per supported language, each in its own
-/// name (a new ARB file adds a segment, no code change).
+/// Logo and name on the left, the language switch on the right.
 class _Header extends StatelessWidget {
   const _Header({
     required this.appName,
@@ -209,25 +217,10 @@ class _Header extends StatelessWidget {
             ),
           ),
         ),
-        Container(
-          key: const ValueKey('language-toggle'),
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: SarathiColors.surface,
-            border: Border.all(color: const Color(0xFFD9D3C3)),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final code in _languageOrder())
-                _LanguageSegment(
-                  code: code,
-                  selected: code == current,
-                  onTap: onLanguage,
-                ),
-            ],
-          ),
+        LanguageSwitch(
+          codes: _languageOrder(),
+          current: current,
+          onSelect: onLanguage,
         ),
       ],
     );
@@ -240,230 +233,250 @@ List<String> _languageOrder() {
   return [...codes.where((c) => c == 'hi'), ...codes.where((c) => c != 'hi')];
 }
 
+String _ownName(String code) => lookupAppLocalizations(Locale(code)).languageName;
+
+/// Two languages: a segmented toggle. More: one button with the current language's own
+/// name that opens a menu of every language by its own name. A new ARB file adds an
+/// entry with no code change.
+class LanguageSwitch extends StatelessWidget {
+  const LanguageSwitch({
+    super.key,
+    required this.codes,
+    required this.current,
+    required this.onSelect,
+    this.nameOf = _ownName,
+  });
+  final List<String> codes;
+  final String current;
+  final ValueChanged<String> onSelect;
+  final String Function(String code) nameOf;
+
+  static const _decoration = BoxDecoration(
+    color: SarathiColors.surface,
+    borderRadius: BorderRadius.all(Radius.circular(999)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (codes.length > 2) {
+      return PopupMenuButton<String>(
+        key: const ValueKey('language-menu'),
+        tooltip: nameOf(current),
+        onSelected: onSelect,
+        itemBuilder: (_) => [
+          for (final c in codes)
+            CheckedPopupMenuItem<String>(
+              key: ValueKey('language-$c'),
+              value: c,
+              checked: c == current,
+              child: Text(nameOf(c), style: const TextStyle(fontSize: 16)),
+            ),
+        ],
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: _decoration.copyWith(
+            border: Border.all(color: const Color(0xFFD9D3C3)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.translate, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                nameOf(current),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              const Icon(Icons.arrow_drop_down),
+            ],
+          ),
+        ),
+      );
+    }
+    return Container(
+      key: const ValueKey('language-toggle'),
+      padding: const EdgeInsets.all(3),
+      decoration: _decoration.copyWith(
+        border: Border.all(color: const Color(0xFFD9D3C3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final code in codes)
+            _LanguageSegment(
+              code: code,
+              name: nameOf(code),
+              selected: code == current,
+              onTap: onSelect,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _LanguageSegment extends StatelessWidget {
   const _LanguageSegment({
     required this.code,
+    required this.name,
     required this.selected,
     required this.onTap,
   });
-  final String code;
+  final String code, name;
   final bool selected;
   final ValueChanged<String> onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final name = lookupAppLocalizations(Locale(code)).languageName;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? SarathiColors.brand : Colors.transparent,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: name,
+    excludeSemantics: true,
+    onTap: () => onTap(code),
+    child: Material(
+      color: selected ? SarathiColors.brand : Colors.transparent,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        key: ValueKey('language-$code'),
         borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          key: ValueKey('language-$code'),
-          borderRadius: BorderRadius.circular(999),
-          onTap: () => onTap(code),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: selected ? Colors.white : SarathiColors.ink,
-                  ),
+        onTap: () => onTap(code),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                name,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? Colors.white : SarathiColors.ink,
                 ),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Plays today's briefing in place (no navigation): play/pause, progress, and the
 /// start of the briefing text while it speaks.
-class _BriefingBar extends ConsumerStatefulWidget {
+class _BriefingBar extends ConsumerWidget {
   const _BriefingBar();
 
   @override
-  ConsumerState<_BriefingBar> createState() => _BriefingBarState();
-}
-
-class _BriefingBarState extends ConsumerState<_BriefingBar> {
-  String? _file;
-  bool _playing = false, _loading = false, _failed = false;
-  double _progress = 0;
-  final _subs = <StreamSubscription<Object?>>[];
-
-  @override
-  void dispose() {
-    for (final s in _subs) {
-      unawaited(s.cancel());
-    }
-    super.dispose();
-  }
-
-  void _listen(BriefingPlayer player) {
-    if (_subs.isNotEmpty) return;
-    _subs.add(
-      player.playing.listen((p) {
-        if (mounted) setState(() => _playing = p);
-      }),
-    );
-    _subs.add(
-      player.progress.listen((p) {
-        if (mounted) setState(() => _progress = p);
-      }),
-    );
-  }
-
-  Future<void> _toggle(TodayBriefing b) async {
-    final player = ref.read(briefingPlayerProvider);
-    if (_loading) return;
-    if (_playing) {
-      await player.pause();
-      if (mounted) setState(() => _playing = false);
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
-    final source = ref.read(briefingSourceProvider);
-    try {
-      _listen(player);
-      try {
-        _file ??= await source.audioFile(b.audioPath!);
-        await player.play(_file!);
-      } catch (e) {
-        // A cached file can be truncated or unplayable: fetch a fresh copy once.
-        debugPrint('briefing playback failed, retrying with a fresh download: $e');
-        _file = await source.audioFile(b.audioPath!, refresh: true);
-        await player.play(_file!);
-      }
-      if (mounted) setState(() => _playing = true);
-    } catch (e, st) {
-      // Never a silent dead button (NF-8): say so; the text is still readable on Briefing.
-      debugPrint('briefing playback failed: $e\n$st');
-      if (mounted) {
-        setState(() {
-          _playing = false;
-          _failed = true;
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final briefing = ref.watch(todayBriefingProvider);
-    // Watching keeps the autoDispose player alive for as long as Home is.
-    ref.watch(briefingPlayerProvider);
+    final play = ref.watch(briefingPlaybackProvider);
     final b = briefing.value;
     final noAudio = b != null && b.audioPath == null;
     final subline = noAudio
         ? l10n.briefingNoAudio
-        : _playing && b != null
+        : play.failed
+        ? l10n.briefingAudioFailed
+        : play.playing && b != null
         ? b.card.speak
-        : briefing.hasError || _failed
+        : briefing.hasError
         ? l10n.briefingLoadFailed
         : l10n.homeBriefingHint;
-    return Material(
-      color: SarathiColors.brand,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        key: const ValueKey('briefing-bar'),
+    return Semantics(
+      button: true,
+      enabled: !noAudio,
+      label: play.playing ? l10n.briefingPause : l10n.briefingPlay,
+      child: Material(
+        color: SarathiColors.brand,
         borderRadius: BorderRadius.circular(20),
-        onTap: noAudio
-            ? null
-            : briefing.hasError
-            ? () => ref.invalidate(todayBriefingProvider)
-            : b == null
-            ? null
-            : () => unawaited(_toggle(b)),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: const BoxDecoration(
-                      color: SarathiColors.marigold,
-                      shape: BoxShape.circle,
-                    ),
-                    child: _loading || (b == null && !briefing.hasError)
-                        ? const Padding(
-                            padding: EdgeInsets.all(15),
-                            child: CircularProgressIndicator(
-                              strokeWidth: 3,
+        child: InkWell(
+          key: const ValueKey('briefing-bar'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: noAudio
+              ? null
+              : briefing.hasError
+              ? () => ref.invalidate(todayBriefingProvider)
+              : b == null
+              ? null
+              : () => unawaited(
+                  ref.read(briefingPlaybackProvider.notifier).toggle(b),
+                ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: const BoxDecoration(
+                        color: SarathiColors.marigold,
+                        shape: BoxShape.circle,
+                      ),
+                      child: play.loading || (b == null && !briefing.hasError)
+                          ? const Padding(
+                              padding: EdgeInsets.all(15),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: SarathiColors.brand,
+                              ),
+                            )
+                          : Icon(
+                              noAudio
+                                  ? Icons.volume_off
+                                  : play.playing
+                                  ? Icons.pause
+                                  : Icons.play_arrow,
                               color: SarathiColors.brand,
+                              size: 28,
                             ),
-                          )
-                        : Icon(
-                            noAudio
-                                ? Icons.volume_off
-                                : _playing
-                                ? Icons.pause
-                                : Icons.play_arrow,
-                            color: SarathiColors.brand,
-                            size: 28,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.homeBriefingListen,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.homeBriefingListen,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
+                          Text(
+                            subline,
+                            key: const ValueKey('briefing-subline'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFCFE3D5),
+                              fontSize: 16,
+                            ),
                           ),
-                        ),
-                        Text(
-                          subline,
-                          key: const ValueKey('briefing-subline'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFFCFE3D5),
-                            fontSize: 16,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (play.playing) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      key: const ValueKey('briefing-progress'),
+                      value: play.progress,
+                      minHeight: 6,
+                      backgroundColor: const Color(0xFF2E6B47),
+                      color: SarathiColors.marigold,
                     ),
                   ),
                 ],
-              ),
-              if (_playing) ...[
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    key: const ValueKey('briefing-progress'),
-                    value: _progress,
-                    minHeight: 6,
-                    backgroundColor: const Color(0xFF2E6B47),
-                    color: SarathiColors.marigold,
-                  ),
-                ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -498,10 +511,12 @@ class _AgentCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(
-          height: 104,
+        // Min height: all three are 104 dp at normal text size; a large system font
+        // grows the card instead of overflowing it.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 104),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Row(
               children: [
                 Container(

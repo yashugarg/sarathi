@@ -621,4 +621,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get homeTalkExampleGeneric =>
       'e.g. “Today’s price?” · “Bought diesel for 500”';
+
+  @override
+  String get briefingAudioFailed =>
+      'Could not play the audio. Please read below.';
 }

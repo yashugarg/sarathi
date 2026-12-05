@@ -174,5 +174,6 @@
   "homeTalkLabel": "Speak",
   "homeTalkExample": "e.g. “{crop} price today?” · “Paid {worker} 500”",
   "@homeTalkExample": {"placeholders": {"crop": {"type": "String"}, "worker": {"type": "String"}}},
-  "homeTalkExampleGeneric": "e.g. “Today’s price?” · “Bought diesel for 500”"
+  "homeTalkExampleGeneric": "e.g. “Today’s price?” · “Bought diesel for 500”",
+  "briefingAudioFailed": "Could not play the audio. Please read below."
 }

@@ -8,6 +8,7 @@ import '../../app/l10n/gen/app_localizations.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/live/live_session.dart';
+import '../../core/briefing/briefing_playback.dart';
 import '../../core/briefing/briefing_source.dart';
 
 /// Screen id `briefing_player`: plays today's Briefing and offers "और बताओ" to continue by voice.
@@ -20,36 +21,20 @@ class BriefingScreen extends ConsumerStatefulWidget {
 
 class _BriefingScreenState extends ConsumerState<BriefingScreen> {
   bool _started = false;
-  bool _playing = false;
-  String? _file;
 
-  Future<void> _autoplay(TodayBriefing b) async {
-    final path = b.audioPath;
-    if (_started || path == null) return;
+  /// Opened from the push: start playing once, through the same shared playback as Home.
+  void _autoplay(TodayBriefing b) {
+    if (_started || b.audioPath == null) return;
     _started = true;
-    try {
-      final file = await ref.read(briefingSourceProvider).audioFile(path);
-      if (!mounted) return;
-      _file = file;
-      await _toggle();
-    } catch (_) {
-      // Text is still on screen; the farmer can read it (NF-8).
-    }
-  }
-
-  Future<void> _toggle() async {
-    final player = ref.read(briefingPlayerProvider);
-    if (_playing) {
-      await player.pause();
-    } else if (_file != null) {
-      unawaited(player.play(_file!));
-    }
-    if (mounted) setState(() => _playing = !_playing);
+    // Not during build: playback state is a provider.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(briefingPlaybackProvider.notifier).toggle(b));
+    });
   }
 
   void _tellMore() {
     final locale = Localizations.localeOf(context).languageCode;
-    unawaited(ref.read(briefingPlayerProvider).pause());
+    unawaited(ref.read(briefingPlaybackProvider.notifier).pause());
     unawaited(ref.read(liveSessionProvider.notifier).start(locale: locale));
     context.go(Routes.orb);
   }
@@ -58,6 +43,7 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final today = ref.watch(todayBriefingProvider);
+    final play = ref.watch(briefingPlaybackProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.briefingTitle)),
       body: SafeArea(
@@ -78,7 +64,7 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
             ),
           ),
           data: (b) {
-            unawaited(_autoplay(b));
+            _autoplay(b);
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -107,14 +93,21 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
                               foregroundColor: SarathiColors.marigold,
                               minimumSize: const Size(72, 72),
                             ),
-                            tooltip: _playing ? l10n.briefingPause : l10n.briefingPlay,
-                            icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-                            onPressed: _file == null ? null : () => unawaited(_toggle()),
+                            tooltip: play.playing ? l10n.briefingPause : l10n.briefingPlay,
+                            icon: Icon(play.playing ? Icons.pause : Icons.play_arrow),
+                            onPressed: play.loading
+                                ? null
+                                : () => unawaited(
+                                    ref.read(briefingPlaybackProvider.notifier).toggle(b)),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Text(
-                              _playing ? l10n.briefingPause : l10n.briefingPlay,
+                              play.failed
+                                  ? l10n.briefingAudioFailed
+                                  : play.playing
+                                  ? l10n.briefingPause
+                                  : l10n.briefingPlay,
                               style: const TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,

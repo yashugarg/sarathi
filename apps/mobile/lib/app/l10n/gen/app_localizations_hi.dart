@@ -622,4 +622,7 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get homeTalkExampleGeneric =>
       'जैसे: “आज का भाव?” · “500 का डीज़ल डलवाया”';
+
+  @override
+  String get briefingAudioFailed => 'आवाज़ नहीं चल पाई। नीचे पढ़ लें।';
 }

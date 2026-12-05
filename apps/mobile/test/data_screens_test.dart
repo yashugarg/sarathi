@@ -3,16 +3,20 @@ import 'dart:io';
 import 'dart:typed_data' show ByteData;
 
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:material_ui/material_ui.dart' show Icons;
+import 'package:material_ui/material_ui.dart' show Icons, MaterialApp, Scaffold;
 import 'package:flutter/services.dart' show FontLoader;
-import 'package:flutter/widgets.dart' show Locale, ScrollableState, Size, ValueKey, Scrollable;
+import 'package:flutter/widgets.dart' show Locale, ScrollableState, SizedBox, Size, ValueKey, Scrollable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sarathi/app/app.dart';
 import 'package:sarathi/app/l10n/gen/app_localizations.dart';
 import 'package:sarathi/app/l10n/gen/app_localizations_en.dart';
 import 'package:sarathi/app/locale_provider.dart';
+import 'package:sarathi/core/audio/audio_capture.dart';
+import 'package:sarathi/core/audio/audio_player.dart';
+import 'package:sarathi/core/audio/audio_providers.dart';
 import 'package:sarathi/core/briefing/briefing_source.dart';
+import 'package:sarathi/features/home/home_screen.dart' show LanguageSwitch;
 import 'package:sarathi/core/protocol/messages.dart';
 import 'package:sarathi/app/router.dart';
 import 'package:sarathi/core/data/data_providers.dart';
@@ -97,6 +101,14 @@ Future<FakeFirebaseFirestore> seeded() async {
 }
 
 final widgets = FakeHomeWidgets();
+
+Future<TodayBriefing> _briefing({String? audio = 'briefings/f1/2026-11-20.mp3'}) async {
+  final card = (ServerMessage.fromJson(jsonDecode(
+              File('../../protocol/fixtures/cards/briefing.hi.json').readAsStringSync())
+          as Map<String, dynamic>) as CardMessage)
+      .payload as dynamic;
+  return TodayBriefing(card: card, audioPath: audio);
+}
 
 /// Tests render in the Ahem box font by default, which is far wider than Noto;
 /// layout-fit checks need the app's real fonts.
@@ -237,6 +249,103 @@ void main() {
     expect(source.refreshed, ['briefings/f1/2026-11-20.mp3']);
     expect(player.played, hasLength(1));
     expect(find.byIcon(Icons.pause), findsOneWidget);
+  });
+
+  testWidgets('the play icon follows the player, and the mic and agent cards pause it', (tester) async {
+    final source = FakeBriefingSource(await _briefing());
+    final player = FakeBriefingPlayer();
+    await pump(tester, await seeded(), Routes.home, overrides: [
+      briefingSourceProvider.overrideWithValue(source),
+      briefingPlayerProvider.overrideWithValue(player),
+    ]);
+    await tester.tap(find.byKey(const ValueKey('briefing-bar')));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.pause), findsOneWidget);
+    player.emitPlaying(false); // the audio ended on its own
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+    // Playing again, then opening an agent pauses it.
+    await tester.tap(find.byKey(const ValueKey('briefing-bar')));
+    await tester.pumpAndSettle();
+    final before = player.pauses;
+    await tester.tap(find.byKey(const ValueKey('agent-hisaab')));
+    await tester.pumpAndSettle();
+    expect(player.pauses, before + 1);
+  });
+
+  testWidgets('tapping the mic pauses the briefing', (tester) async {
+    final player = FakeBriefingPlayer();
+    await pump(tester, await seeded(), Routes.home, overrides: [
+      briefingSourceProvider.overrideWithValue(FakeBriefingSource(await _briefing())),
+      briefingPlayerProvider.overrideWithValue(player),
+      audioCaptureProvider.overrideWithValue(FakeAudioCapture()),
+      audioPlayerProvider.overrideWithValue(FakeAudioPlayer()),
+    ]);
+    await tester.tap(find.byKey(const ValueKey('briefing-bar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('talk-button')));
+    await tester.pump();
+    expect(player.pauses, greaterThan(0));
+    await tester.pumpWidget(const SizedBox()); // dispose the orb's timers
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('Briefing screen: an unplayable cache is re-downloaded; a second failure is shown', (tester) async {
+    final source = FakeBriefingSource(await _briefing());
+    final player = FakeBriefingPlayer()..failures = 1;
+    await pump(tester, await seeded(), Routes.briefing, overrides: [
+      briefingSourceProvider.overrideWithValue(source),
+      briefingPlayerProvider.overrideWithValue(player),
+    ]);
+    expect(source.refreshed, ['briefings/f1/2026-11-20.mp3']);
+    expect(player.played, hasLength(1));
+    expect(find.byIcon(Icons.pause), findsOneWidget);
+  });
+
+  testWidgets('Briefing screen shows a distinct audio-failed message', (tester) async {
+    final player = FakeBriefingPlayer()..failures = 2;
+    await pump(tester, await seeded(), Routes.briefing, overrides: [
+      briefingSourceProvider.overrideWithValue(FakeBriefingSource(await _briefing())),
+      briefingPlayerProvider.overrideWithValue(player),
+    ]);
+    expect(find.text(AppLocalizationsEn().briefingAudioFailed), findsOneWidget);
+    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+  });
+
+  testWidgets('three languages become one button with a menu of own names', (tester) async {
+    String? picked;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: LanguageSwitch(
+          codes: const ['hi', 'en', 'mr'],
+          current: 'hi',
+          nameOf: (c) => {'hi': 'हिंदी', 'en': 'English', 'mr': 'मराठी'}[c]!,
+          onSelect: (c) => picked = c,
+        ),
+      ),
+    ));
+    expect(find.text('हिंदी'), findsOneWidget);
+    expect(find.text('English'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('language-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('मराठी'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('language-mr')));
+    await tester.pumpAndSettle();
+    expect(picked, 'mr');
+  });
+
+  testWidgets('the briefing bar and language segments are labelled for screen readers', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, await seeded(), Routes.home, overrides: [
+      briefingSourceProvider.overrideWithValue(FakeBriefingSource(await _briefing())),
+      briefingPlayerProvider.overrideWithValue(FakeBriefingPlayer()),
+    ]);
+    expect(find.bySemanticsLabel(RegExp('^Play')), findsOneWidget);
+    expect(tester.getSemantics(find.byKey(const ValueKey('language-en'))).flagsCollection.isSelected.toString(),
+        contains('isTrue'));
+    expect(tester.getSize(find.byKey(const ValueKey('language-en'))).height, greaterThanOrEqualTo(48));
+    handle.dispose();
   });
 
   testWidgets('a briefing without audio shows the no-audio text, not a dead button', (tester) async {

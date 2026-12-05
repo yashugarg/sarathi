@@ -130,7 +130,13 @@ class JustAudioBriefingPlayer implements BriefingPlayer {
 
 class FakeBriefingPlayer implements BriefingPlayer {
   final List<String> played = [];
+  int pauses = 0;
   int failures = 0; // the next this-many play() calls throw, like an unplayable file
+  final _playing = StreamController<bool>.broadcast();
+
+  /// Test hook: the player reports its own state (e.g. false when the audio ends).
+  void emitPlaying(bool p) => _playing.add(p);
+
   @override
   Future<void> play(String filePath) async {
     if (failures > 0) {
@@ -138,13 +144,19 @@ class FakeBriefingPlayer implements BriefingPlayer {
       throw StateError('unplayable');
     }
     played.add(filePath);
+    _playing.add(true);
   }
+
   @override
-  Future<void> pause() async {}
+  Future<void> pause() async {
+    pauses++;
+    _playing.add(false);
+  }
+
   @override
   Future<void> dispose() async {}
   @override
-  Stream<bool> get playing => const Stream.empty();
+  Stream<bool> get playing => _playing.stream;
   @override
   Stream<double> get progress => const Stream.empty();
 }
