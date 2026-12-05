@@ -392,6 +392,36 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('agent-hisaab'))).height, 104);
   });
 
+  testWidgets('while Firestore is loading Home shows placeholders, not the no-data text', (tester) async {
+    await pump(tester, await seeded(), Routes.home, overrides: [
+      farmerProvider.overrideWith((ref) => const Stream.empty()),
+      summaryProvider.overrideWith((ref) => const Stream.empty()),
+    ]);
+    expect(find.text('Namaste'), findsOneWidget); // plain greeting until the farmer loads
+    expect(find.text(AppLocalizationsEn().dataNoData), findsNothing);
+    expect(find.byKey(const ValueKey('placeholder-bar')), findsNWidgets(4)); // mandi + accounts
+    for (final k in ['agent-mandi', 'agent-hisaab', 'agent-crop']) {
+      expect(tester.getSize(find.byKey(ValueKey(k))).height, 104);
+    }
+  });
+
+  testWidgets('a failed stream shows the no-data text, not placeholders forever', (tester) async {
+    await pump(tester, await seeded(), Routes.home, overrides: [
+      farmerProvider.overrideWith((ref) => Stream.error(StateError('denied'))),
+      summaryProvider.overrideWith((ref) => Stream.error(StateError('denied'))),
+    ]);
+    expect(find.byKey(const ValueKey('placeholder-bar')), findsNothing);
+    expect(find.text(AppLocalizationsEn().dataNoData), findsWidgets);
+  });
+
+  testWidgets('genuinely empty data still shows the no-data text once loaded', (tester) async {
+    final db = FakeFirebaseFirestore();
+    await db.collection('farmers').doc('demo_ramesh').set({'name': 'रमेश', 'honorific': 'जी'});
+    await pump(tester, db, Routes.home);
+    expect(find.text(AppLocalizationsEn().dataNoData), findsWidgets);
+    expect(find.byKey(const ValueKey('placeholder-bar')), findsNothing);
+  });
+
   testWidgets('a briefing without audio shows the no-audio text, not a dead button', (tester) async {
     final card = (ServerMessage.fromJson(jsonDecode(File(
                     '../../protocol/fixtures/cards/briefing.hi.json')

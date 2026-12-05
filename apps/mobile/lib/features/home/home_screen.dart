@@ -27,15 +27,22 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final lang = ref.watch(localeProvider).languageCode;
-    final farmer = ref.watch(farmerProvider).value?.value;
+    final farmerAsync = ref.watch(farmerProvider);
+    final farmer = farmerAsync.value?.value;
     final summaryAsync = ref.watch(summaryProvider);
     final summary = summaryAsync.value?.value;
     final parties = ref.watch(partiesProvider).value?.value ?? const [];
     final names = ref.watch(mandiNamesProvider).value?.value ?? const {};
     final crop = farmer?.mainCrop;
-    final today = crop == null
-        ? null
-        : ref.watch(pricesTodayProvider(crop)).value?.value;
+    final priceAsync = crop == null ? null : ref.watch(pricesTodayProvider(crop));
+    final today = priceAsync?.value?.value;
+    // "No data" only once a snapshot has arrived empty (or the stream errored); before that
+    // the cards show placeholders.
+    bool pending(AsyncValue<Object?> v) => !v.hasValue && !v.hasError;
+    final mandiLoading = pending(farmerAsync) || (priceAsync != null && pending(priceAsync));
+    // No season id means no summary will ever arrive: that is empty, not loading.
+    final hisaabLoading =
+        pending(summaryAsync) && !(farmerAsync.hasValue && farmer?.currentSeasonId == null);
     final best = today?.ranked ?? const <MandiPrice>[];
     final worker = parties.where((p) => p.isWorker).firstOrNull;
     final t = Theme.of(context).textTheme;
@@ -105,6 +112,7 @@ class HomeScreen extends ConsumerWidget {
                             key: const ValueKey('agent-mandi'),
                             style: AgentStyle.mandi,
                             title: l10n.homePrices,
+                            loading: mandiLoading,
                             big: best.isEmpty
                                 ? l10n.dataNoData
                                 : l10n.homeMandiBig(
@@ -125,6 +133,7 @@ class HomeScreen extends ConsumerWidget {
                             key: const ValueKey('agent-hisaab'),
                             style: AgentStyle.hisaab,
                             title: l10n.homeAccounts,
+                            loading: hisaabLoading,
                             big: summary == null
                                 ? l10n.dataNoData
                                 : l10n.homeProfitBig(
@@ -524,7 +533,11 @@ class _AgentCard extends StatelessWidget {
     required this.onTap,
     this.small,
     this.trailing,
+    this.loading = false,
   });
+
+  /// Snapshot not here yet: muted bars in place of the two lines, same card size.
+  final bool loading;
 
   /// Replaces the chevron (the crop card's one-tap camera).
   final Widget? trailing;
@@ -577,18 +590,22 @@ class _AgentCard extends StatelessWidget {
                           color: style.ink,
                         ),
                       ),
-                      Text(
-                        big,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          height: 1.2,
-                          color: SarathiColors.ink,
+                      if (loading) ...[
+                        const _PlaceholderBar(height: 26, width: 170),
+                        const _PlaceholderBar(height: 22, width: 120),
+                      ] else
+                        Text(
+                          big,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            height: 1.2,
+                            color: SarathiColors.ink,
+                          ),
                         ),
-                      ),
-                      if (small != null)
+                      if (!loading && small != null)
                         Text(
                           small!,
                           maxLines: 1,
@@ -614,6 +631,30 @@ class _AgentCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A muted bar standing in for a text line while data loads; the row is as tall as the
+/// line so the card does not jump when the text arrives.
+class _PlaceholderBar extends StatelessWidget {
+  const _PlaceholderBar({required this.height, required this.width});
+  final double height, width;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        key: const ValueKey('placeholder-bar'),
+        width: width,
+        height: 14,
+        decoration: BoxDecoration(
+          color: SarathiColors.border,
+          borderRadius: BorderRadius.circular(999),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Round camera button on the crop card: starts the photo check directly.
