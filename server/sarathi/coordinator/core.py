@@ -9,7 +9,9 @@ from sarathi.coordinator.registry import Agent, ToolContext, ToolDef
 from sarathi.gateway.results import ToolResult
 from sarathi.gateway.strings import text
 
-Screen = Literal["home", "hisaab", "price_analysis", "diagnosis", "briefing"]
+Screen = Literal[
+    "home", "farm_books", "worker_ledger", "price_analysis", "diagnosis", "briefing_player"
+]
 
 
 class OpenScreenArgs(BaseModel):

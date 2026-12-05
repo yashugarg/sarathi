@@ -721,6 +721,102 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'कुछ गड़बड़ हुई। फिर से कोशिश करें।'**
   String get authErrorOther;
+
+  /// No description provided for @dataFeedTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'आज'**
+  String get dataFeedTitle;
+
+  /// No description provided for @dataFeedItem.
+  ///
+  /// In hi, this message translates to:
+  /// **'{kind, select, diagnosis{फसल की जाँच हो गई} briefing{आज की ख़बर तैयार है} entry{नई एंट्री लिखी गई} price_alert{मंडी का भाव बदला} other{नई जानकारी}}'**
+  String dataFeedItem(String kind);
+
+  /// No description provided for @dataSeasonProfit.
+  ///
+  /// In hi, this message translates to:
+  /// **'इस सीज़न का मुनाफ़ा'**
+  String get dataSeasonProfit;
+
+  /// No description provided for @dataWhereMoneyWent.
+  ///
+  /// In hi, this message translates to:
+  /// **'पैसा कहाँ गया'**
+  String get dataWhereMoneyWent;
+
+  /// No description provided for @dataDealerDues.
+  ///
+  /// In hi, this message translates to:
+  /// **'दुकानदार का बकाया'**
+  String get dataDealerDues;
+
+  /// No description provided for @dataRecentEntries.
+  ///
+  /// In hi, this message translates to:
+  /// **'हाल की एंट्री'**
+  String get dataRecentEntries;
+
+  /// No description provided for @dataNoData.
+  ///
+  /// In hi, this message translates to:
+  /// **'अभी कुछ नहीं है'**
+  String get dataNoData;
+
+  /// No description provided for @dataConnecting.
+  ///
+  /// In hi, this message translates to:
+  /// **'जुड़ रहे हैं'**
+  String get dataConnecting;
+
+  /// No description provided for @dataOfflineAsOf.
+  ///
+  /// In hi, this message translates to:
+  /// **'इंटरनेट बंद है। {date} तक की जानकारी'**
+  String dataOfflineAsOf(String date);
+
+  /// No description provided for @dataOffline.
+  ///
+  /// In hi, this message translates to:
+  /// **'इंटरनेट बंद है। पुरानी जानकारी दिख रही है'**
+  String get dataOffline;
+
+  /// No description provided for @dataWorkerNotFound.
+  ///
+  /// In hi, this message translates to:
+  /// **'मज़दूर नहीं मिला'**
+  String get dataWorkerNotFound;
+
+  /// No description provided for @pricesToday.
+  ///
+  /// In hi, this message translates to:
+  /// **'आज'**
+  String get pricesToday;
+
+  /// No description provided for @prices30d.
+  ///
+  /// In hi, this message translates to:
+  /// **'30 दिन'**
+  String get prices30d;
+
+  /// No description provided for @prices90d.
+  ///
+  /// In hi, this message translates to:
+  /// **'90 दिन'**
+  String get prices90d;
+
+  /// No description provided for @pricesRanking.
+  ///
+  /// In hi, this message translates to:
+  /// **'मंडी का क्रम'**
+  String get pricesRanking;
+
+  /// No description provided for @pricesBestToday.
+  ///
+  /// In hi, this message translates to:
+  /// **'आज सबसे ज़्यादा भाव {mandi} में: {price}'**
+  String pricesBestToday(String mandi, String price);
 }
 
 class _AppLocalizationsDelegate

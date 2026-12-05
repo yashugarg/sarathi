@@ -16,14 +16,18 @@
 
 **Blocked by:** 19, 07b (Firestore paths and seed). Start the repositories and screens against the HLD §9.1 paths and the emulator as soon as 19 merges; real data arrives once 07b is deployed.
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Owns:** `apps/mobile/lib/core/data/`, `apps/mobile/lib/features/home/`, `apps/mobile/lib/features/hisaab/`, `apps/mobile/lib/features/mandi/`
 
 **Refs:** PRD R-1, R-2, R-3, R-5, R-7, H-16 (P0 reads), P-3; PRD §8 journeys 6–7; HLD §6.3, §6.4
 
-- [ ] Widget tests with fake repositories: each screen renders the demo-seed literals (profit, Ramu's Balance, today's soybean price)
-- [ ] A repository change updates the screen live (a stream test)
+- [x] Widget tests with fake repositories: each screen renders the demo-seed literals (profit, Ramu's Balance, today's soybean price)
+- [x] A repository change updates the screen live (a stream test)
 - [ ] Launch online without opening Farm books, go offline, open Farm books and the Worker ledger → both render from cache with an "as of" label (integration test)
 - [ ] Bind on a fresh install → farmer data visible in < 5 s, with no hour-long wait for the claim
-- [ ] A `navigate` event to `price_analysis` with a crop param opens the right screen
+- [x] A `navigate` event to `price_analysis` with a crop param opens the right screen
+
+## Comments
+
+Built core/data (read-only repos, preload, bind + token refresh), Home, Farm books, Worker ledger, Price analysis; canonical screen ids (server `Screen`, navigate fixture, router `locationForScreen`). Left unticked: offline integration test and the <5 s bind check need an emulator/real phone; ticket 22's `updatePrice` call on prices_today snapshots is not wired (PR #28 not merged); `currentFarmerIdProvider` is the hook for ticket 25.
