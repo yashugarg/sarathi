@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sarathi/app/app.dart';
 import 'package:sarathi/app/locale_provider.dart';
 import 'package:sarathi/app/router.dart';
+import 'package:sarathi/app/theme.dart';
 import 'package:sarathi/core/audio/audio_capture.dart';
 import 'package:sarathi/core/audio/audio_player.dart';
 import 'package:sarathi/core/audio/audio_providers.dart';
@@ -57,7 +58,7 @@ Future<FakeFirebaseFirestore> _db() async {
   // Real shape: one point a day to 3 Dec, the last equal to today's price, the pinned variety
   // plus a pricier variety that must not reach the chart.
   final end = DateTime(2026, 12, 3);
-  for (final (id, today) in [('indore', 451600), ('saanver', 466500)]) {
+  for (final (id, today) in [('indore', 451600), ('saanver', 466500), ('mhow', 456600)]) {
     String d(int ago) => end.subtract(Duration(days: ago)).toIso8601String().substring(0, 10);
     int modal(int ago) => ago == 0 ? today : today - 3000 + (ago * 37) % 2500 + (ago == 45 ? 9000 : 0);
     await db.collection('price_series').doc('soybean_$id').set({
@@ -76,8 +77,8 @@ Future<FakeFirebaseFirestore> _db() async {
 
 final _boundary = GlobalKey();
 
-Future<GoRouter> _pump(WidgetTester tester, FakeFirebaseFirestore db, {String lang = 'en'}) async {
-  tester.view.physicalSize = const Size(390, 844);
+Future<GoRouter> _pump(WidgetTester tester, FakeFirebaseFirestore db, {String lang = 'en', Size size = const Size(390, 844)}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final router = buildRouter(initialLocation: '/prices?crop=soybean');
@@ -121,12 +122,54 @@ void main() {
     expect(find.textContaining('Lowest'), findsOneWidget);
   });
 
-  testWidgets('tapping a ranking row switches the chart mandi', (tester) async {
+  Finder rank(String id) => find.byKey(ValueKey('rank-$id'));
+  bool selected(WidgetTester tester, String id) =>
+      tester.getSemantics(rank(id)).flagsCollection.isSelected == ui.Tristate.isTrue;
+
+  testWidgets('tapping a ranking row selects it and switches the chart mandi', (tester) async {
+    final handle = tester.ensureSemantics();
     await _pump(tester, await _db());
-    await tester.ensureVisible(find.byKey(const ValueKey('rank-indore')));
-    await tester.tap(find.byKey(const ValueKey('rank-indore')));
+    expect(find.text('Tap a mandi to see its chart'), findsOneWidget);
+    // Default: the best mandi is the selected one.
+    expect(selected(tester, 'saanver'), isTrue);
+    await tester.ensureVisible(rank('indore'));
+    await tester.tap(rank('indore'));
     await tester.pumpAndSettle();
     expect(find.text('Indore · past days'), findsOneWidget);
+    expect([for (final id in ['saanver', 'mhow', 'indore']) selected(tester, id)],
+        [false, false, true]);
+    expect(find.byKey(const ValueKey('rank-selected-tag')), findsOneWidget);
+    expect(find.text('On chart'), findsOneWidget);
+    // The best row keeps its numbering.
+    expect(find.text('1. Saanver'), findsOneWidget);
+    // The mandi name in the chart title takes the brand colour.
+    final title = tester.widget<RichText>(
+        find.descendant(of: find.byKey(const ValueKey('chart-title')), matching: find.byType(RichText)));
+    final spans = <TextSpan>[];
+    title.text.visitChildren((s) {
+      if (s is TextSpan && s.text != null) spans.add(s);
+      return true;
+    });
+    expect(spans.where((s) => s.text == 'Indore').single.style!.color, SarathiColors.brand);
+    handle.dispose();
+  });
+
+  testWidgets('switching crop resets the selection to that crop\'s best mandi', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, await _db());
+    await tester.ensureVisible(rank('indore'));
+    await tester.tap(rank('indore'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('crop-wheat')));
+    await tester.tap(find.byKey(const ValueKey('crop-wheat')));
+    await tester.pumpAndSettle();
+    expect(selected(tester, 'indore'), isTrue);
+    expect(find.byKey(const ValueKey('rank-selected-tag')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('crop-soybean')));
+    await tester.pumpAndSettle();
+    expect(selected(tester, 'saanver'), isTrue);
+    expect(selected(tester, 'indore'), isFalse);
+    handle.dispose();
   });
 
   testWidgets('chips switch the crop and its data', (tester) async {
@@ -182,6 +225,37 @@ void main() {
       if (out == null) return;
       await Directory(out).create(recursive: true);
       await File('$out/mandi-v2-hi.png').writeAsBytes(data!.buffer.asUint8List());
+    });
+  });
+
+  testWidgets('renders 411x891 in Hindi with a non-best mandi selected', (tester) async {
+    // Icons render as boxes without the icon font; load it when the SDK has it (picture only).
+    final root = Platform.environment['FLUTTER_ROOT'];
+    final iconFont = root == null
+        ? null
+        : File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+    if (iconFont != null && iconFont.existsSync()) {
+      await (FontLoader('MaterialIcons')
+            ..addFont(Future.value(ByteData.sublistView(iconFont.readAsBytesSync()))))
+          .load();
+    }
+    await _pump(tester, await _db(), lang: 'hi', size: const Size(411, 891));
+    await tester.ensureVisible(rank('mhow'));
+    await tester.tap(rank('mhow'));
+    await tester.pumpAndSettle();
+    expect(find.text('महू · पिछले दिन'), findsOneWidget);
+    await tester.ensureVisible(rank('indore'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(() async {
+      final b = _boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await b.toImage();
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      // Set MANDI_PNG_DIR to also write the picture (local design check; CI skips it).
+      final out = Platform.environment['MANDI_PNG_DIR'];
+      if (out == null) return;
+      await Directory(out).create(recursive: true);
+      await File('$out/mandi-select-hi.png').writeAsBytes(data!.buffer.asUint8List());
     });
   });
 }

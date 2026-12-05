@@ -1474,6 +1474,18 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'नेटवर्क नहीं है'**
   String get orbOffline;
+
+  /// No description provided for @mandiTapHint.
+  ///
+  /// In hi, this message translates to:
+  /// **'ग्राफ़ देखने के लिए मंडी चुनें'**
+  String get mandiTapHint;
+
+  /// No description provided for @mandiOnChart.
+  ///
+  /// In hi, this message translates to:
+  /// **'ग्राफ़ में'**
+  String get mandiOnChart;
 }
 
 class _AppLocalizationsDelegate

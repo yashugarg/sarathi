@@ -914,4 +914,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orbOffline => 'No network';
+
+  @override
+  String get mandiTapHint => 'Tap a mandi to see its chart';
+
+  @override
+  String get mandiOnChart => 'On chart';
 }

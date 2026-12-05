@@ -29,6 +29,20 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
   int _days = 30;
   String? _crop;
   String? _mandi;
+  final _chartKey = GlobalKey();
+
+  // R-3: the farmer just tapped a mandi; make sure the chart that changed is on screen.
+  void _pickMandi(String id) {
+    setState(() => _mandi = id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _chartKey.currentContext;
+      if (ctx == null || !ctx.mounted) return;
+      Scrollable.ensureVisible(ctx,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -183,6 +197,7 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
                 // Chart card
                 if (mandi != null)
                   Container(
+                    key: _chartKey,
                     margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
@@ -193,8 +208,11 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                         Flexible(
-                          child: Text(l10n.mandiChartTitle(mandiName(mandi)),
-                              style: t(18, FontWeight.w800)),
+                          child: Text.rich(
+                            key: const ValueKey('chart-title'),
+                            _brandedName(l10n.mandiChartTitle(mandiName(mandi)),
+                                mandiName(mandi), t(18, FontWeight.w800)),
+                          ),
                         ),
                         Semantics(
                           container: true,
@@ -259,22 +277,25 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Text(l10n.mandiYours, style: t(18, FontWeight.w800)),
                       ),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(l10n.mandiTapHint,
+                            key: const ValueKey('rank-hint'),
+                            style: t(15, FontWeight.w400, SarathiColors.muted)),
+                      ),
                       for (final (i, r) in ranking.indexed)
-                        InkWell(
+                        _RankRow(
                           key: ValueKey('rank-${r.mandiId}'),
-                          onTap: () => setState(() => _mandi = r.mandiId),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 48),
-                            child: Row(children: [
-                              Expanded(
-                                child: Text(l10n.mandiRankRow('${i + 1}', mandiName(r.mandiId)),
-                                    style: t(17, i == 0 ? FontWeight.w700 : FontWeight.w400)),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(formatPaise(r.modalPaise),
-                                  style: t(18, i == 0 ? FontWeight.w800 : FontWeight.w700)),
-                            ]),
-                          ),
+                          selected: r.mandiId == mandi,
+                          semanticLabel:
+                              '${l10n.mandiRankRow('${i + 1}', mandiName(r.mandiId))}, ${formatPaise(r.modalPaise)}',
+                          name: l10n.mandiRankRow('${i + 1}', mandiName(r.mandiId)),
+                          price: formatPaise(r.modalPaise),
+                          tag: l10n.mandiOnChart,
+                          nameStyle: t(17, i == 0 ? FontWeight.w700 : FontWeight.w400),
+                          priceStyle: t(18, i == 0 ? FontWeight.w800 : FontWeight.w700),
+                          tagStyle: t(14, FontWeight.w700, SarathiColors.brand),
+                          onTap: () => _pickMandi(r.mandiId),
                         ),
                     ]),
                   ),
@@ -315,6 +336,82 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
       ),
     );
   }
+}
+
+/// Splits [title] around the mandi [name] so the name carries the brand colour that also
+/// marks the selected ranking row.
+TextSpan _brandedName(String title, String name, TextStyle base) {
+  final i = title.indexOf(name);
+  if (i < 0) return TextSpan(text: title, style: base);
+  return TextSpan(style: base, children: [
+    TextSpan(text: title.substring(0, i)),
+    TextSpan(text: name, style: base.copyWith(color: SarathiColors.brand)),
+    TextSpan(text: title.substring(i + name.length)),
+  ]);
+}
+
+class _RankRow extends StatelessWidget {
+  const _RankRow({
+    super.key,
+    required this.selected,
+    required this.semanticLabel,
+    required this.name,
+    required this.price,
+    required this.tag,
+    required this.nameStyle,
+    required this.priceStyle,
+    required this.tagStyle,
+    required this.onTap,
+  });
+  final bool selected;
+  final String semanticLabel, name, price, tag;
+  final TextStyle nameStyle, priceStyle, tagStyle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        excludeSemantics: true,
+        label: semanticLabel,
+        onTap: onTap,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: selected ? SarathiColors.ringOuter : null,
+              borderRadius: BorderRadius.circular(12),
+              // Transparent when unselected so the row doesn't shift on selection.
+              border: Border.all(
+                  color: selected ? SarathiColors.brand : Colors.transparent, width: 1.5),
+            ),
+            child: Row(children: [
+              if (selected) ...[
+                const Icon(Icons.check_circle, size: 20, color: SarathiColors.brand),
+                const SizedBox(width: 6),
+              ],
+              Expanded(child: Text(name, style: nameStyle)),
+              const SizedBox(width: 8),
+              if (selected) ...[
+                Container(
+                  key: const ValueKey('rank-selected-tag'),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: SarathiColors.surface,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(tag, style: tagStyle),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Text(price, style: priceStyle),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _CropChip extends StatelessWidget {
