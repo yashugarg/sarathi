@@ -44,6 +44,15 @@ Future<Uint8List> compressInIsolate(Uint8List b) => compute(compressForUpload, b
 final photoCompressorProvider =
     Provider<Future<Uint8List> Function(Uint8List)>((ref) => compressInIsolate);
 
+/// The last photo the farmer took, kept only in memory so the Crop doctor result can show it.
+final lastPhotoProvider = NotifierProvider<LastPhoto, Uint8List?>(LastPhoto.new);
+
+class LastPhoto extends Notifier<Uint8List?> {
+  @override
+  Uint8List? build() => null;
+  void set(Uint8List? jpeg) => state = jpeg;
+}
+
 enum PhotoStatus { idle, checking, failed }
 
 final photoFlowProvider = NotifierProvider<PhotoFlow, PhotoStatus>(PhotoFlow.new);
@@ -79,6 +88,7 @@ class PhotoFlow extends Notifier<PhotoStatus> {
       if (raw == null) return;
       state = PhotoStatus.checking;
       final jpeg = await ref.read(photoCompressorProvider)(raw);
+      ref.read(lastPhotoProvider.notifier).set(jpeg);
       final photoId = 'ph-${DateTime.now().millisecondsSinceEpoch}';
       final path = 'uploads/$farmer/$photoId.jpg';
       await ref.read(photoStoreProvider).upload(path, jpeg);
