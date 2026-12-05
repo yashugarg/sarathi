@@ -19,7 +19,7 @@ from sarathi.domain.prices import (
     rank_mandis,
     trend,
 )
-from sarathi.gateway.results import Card, ToolResult
+from sarathi.gateway.results import IST, Card, ToolResult
 from sarathi.i18n import load_templates
 from sarathi.store.models import Crop, Farmer, Mandi, PriceSeries
 from sarathi.store.service import Store
@@ -106,9 +106,10 @@ async def _load(store: Store, farmer: Farmer | None, crop_id: str | None) -> _Pr
 
 
 def _card_header(ctx: ToolContext, p: _Prices, speak: str) -> dict[str, Any]:
+    # Firestore returns fetched_at in UTC; the protocol wants +05:30.
     return {
         "speak": speak,
-        "as_of": (p.as_of or ctx.now).isoformat(timespec="seconds"),
+        "as_of": (p.as_of or ctx.now).astimezone(IST).isoformat(timespec="seconds"),
         "source": "agmarknet",
         "crop": _named(p.crop),
     }

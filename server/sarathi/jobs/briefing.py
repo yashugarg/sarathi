@@ -96,7 +96,7 @@ def briefing_card(b: Briefing) -> dict[str, Any]:
     """`briefing` Card payload (protocol/cards.schema.json)."""
     return {
         "speak": b.text,
-        "as_of": b.generated_at.isoformat(timespec="seconds"),
+        "as_of": b.generated_at.astimezone(IST).isoformat(timespec="seconds"),  # store reads UTC
         "source": SOURCE,
         "briefing_id": b.date.isoformat(),
         "date": b.date.isoformat(),
