@@ -31,6 +31,13 @@ class CropArgs(BaseModel):
     )
 
 
+class PricesTodayArgs(CropArgs):
+    mandi: str | None = Field(
+        None,
+        description="Mandi name or id as the farmer said it, e.g. Dewas. Empty: all their mandis.",
+    )
+
+
 class TrendArgs(CropArgs):
     mandi: str | None = Field(None, description="Mandi id. Empty: the farmer's first mandi.")
     days: Literal[7, 30, 90] = 30
@@ -138,10 +145,23 @@ def _no_prices(ctx: ToolContext, p: _Prices) -> ToolResult:
     return ToolResult({"speak": speak, "numbers": []})
 
 
-async def get_prices_today(ctx: ToolContext, args: CropArgs) -> ToolResult:
+def _only_mandi(loaded: _Prices, query: str) -> bool:
+    """Narrow to the named mandi (id or any localised name); False when none matches."""
+    q = query.strip().casefold()
+    for mid, m in loaded.mandis.items():
+        if q == mid.casefold() or q in {n.casefold() for n in m.names.values()}:
+            loaded.mandis = {mid: m}
+            loaded.series = {k: v for k, v in loaded.series.items() if k == mid}
+            return True
+    return False
+
+
+async def get_prices_today(ctx: ToolContext, args: PricesTodayArgs) -> ToolResult:
     loaded = await _load(ctx.store, await ctx.store.get_farmer(ctx.farmer_id), args.crop)
     if isinstance(loaded, str):
         return _error(ctx, loaded)
+    if args.mandi and not _only_mandi(loaded, args.mandi):
+        return _error(ctx, "unknown_mandi")
     ranked = loaded.ranked(ctx.today)
     if not ranked:
         return _no_prices(ctx, loaded)
@@ -275,7 +295,7 @@ TOOLS = (
     ToolDef(
         "get_prices_today",
         "Today's mandi prices for a crop at the farmer's mandis (latest report, with its date).",
-        CropArgs,
+        PricesTodayArgs,
         get_prices_today,
     ),
     ToolDef(

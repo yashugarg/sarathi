@@ -250,6 +250,28 @@ async def test_roundup_with_the_real_mandi_agent_is_a_schema_valid_card():
     }
 
 
+async def test_prices_today_for_a_named_mandi_speaks_only_that_mandi():
+    r = await call(
+        await make_store(INDORE, DEWAS), "get_prices_today", {"crop": "soybean", "mandi": "Dewas"}
+    )
+
+    assert r.for_model["numbers"] == [473000, 3000]  # Dewas Rs4,730, up Rs30 on yesterday
+    assert "देवास" in r.for_model["speak"] and "इंदौर" not in r.for_model["speak"]
+    assert [x["mandi"]["id"] for x in r.card.payload["rows"]] == ["dewas"]
+
+
+async def test_prices_today_mandi_matches_hindi_names_too():
+    r = await call(
+        await make_store(INDORE, DEWAS), "get_prices_today", {"crop": "soybean", "mandi": "देवास"}
+    )
+    assert [x["mandi"]["id"] for x in r.card.payload["rows"]] == ["dewas"]
+
+
+async def test_prices_today_unknown_mandi_says_so_instead_of_guessing():
+    r = await call(await make_store(INDORE, DEWAS), "get_prices_today", {"mandi": "Ujjain"})
+    assert r.for_model == {"error": "unknown_mandi", "speak": "यह मंडी नहीं मिली"}
+
+
 async def test_summary_today_without_prices_has_no_price():
     farmer = await (await make_store()).get_farmer("f1")
     s = await AGENT.summary_today(SummaryContext(farmer, await make_store(), NOW))
