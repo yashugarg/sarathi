@@ -16,7 +16,9 @@ import 'package:sarathi/core/audio/audio_player.dart';
 import 'package:sarathi/core/audio/audio_providers.dart';
 import 'package:sarathi/core/data/data_providers.dart';
 import 'package:sarathi/core/live/live_session.dart';
+
 import '../integration_test/fake_live_server.dart';
+
 import 'package:sarathi/features/auth/auth_controller.dart';
 import 'package:sarathi/platform/widgets/home_widgets_provider.dart';
 
@@ -74,10 +76,12 @@ Future<GlobalKey> _pump(
           firestoreProvider.overrideWithValue(db),
           homeWidgetsProvider.overrideWithValue(widgets),
           currentFarmerIdProvider.overrideWithValue('demo_ramesh'),
-          liveChannelFactoryProvider.overrideWithValue(FakeLiveServer().factory),
-        audioCaptureProvider.overrideWithValue(FakeAudioCapture()),
-        audioPlayerProvider.overrideWithValue(FakeAudioPlayer()),
-        if (hindi) localeProvider.overrideWith(_Hi.new),
+          liveChannelFactoryProvider.overrideWithValue(
+            FakeLiveServer().factory,
+          ),
+          audioCaptureProvider.overrideWithValue(FakeAudioCapture()),
+          audioPlayerProvider.overrideWithValue(FakeAudioPlayer()),
+          if (hindi) localeProvider.overrideWith(_Hi.new),
         ],
         child: SarathiApp(
           router: buildRouter(initialLocation: Routes.farmBooks),
@@ -176,16 +180,17 @@ void main() {
     );
   });
 
-  testWidgets('render 390x844 PNG (Hindi)', (tester) async {
+  testWidgets('render 390x844 PNG (Hindi, set HISAB_PNG to a path)', (
+    tester,
+  ) async {
     final key = await _pump(tester, await designSeed());
     await tester.runAsync(() async {
       final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await b.toImage(pixelRatio: 1);
       final data = await img.toByteData(format: ui.ImageByteFormat.png);
-      const out =
-          '/private/tmp/claude-501/-Users-rishi-personal-temp/0f17c8b5-3bfc-4fc6-87bd-62d2e0877e2c/scratchpad/ui/hisab-v2-hi.png';
+      final out = Platform.environment['HISAB_PNG']!;
       File(out).createSync(recursive: true);
       File(out).writeAsBytesSync(data!.buffer.asUint8List());
     });
-  });
+  }, skip: Platform.environment['HISAB_PNG'] == null);
 }
