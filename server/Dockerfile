@@ -9,6 +9,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY sarathi ./sarathi
+# Demo seed + mandi snapshot (/app/seed), staged into the build context by infra/deploy.sh
+COPY seed ./seed
 RUN useradd --system --no-create-home app
 USER app
 

@@ -13,3 +13,5 @@ tfplan
 .scratch/**/tmp
 node_modules/
 *-debug.log
+# staged by infra/deploy.sh for the image build
+server/seed/

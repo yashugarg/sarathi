@@ -19,6 +19,12 @@ fi
 image="${REGION}-docker.pkg.dev/${PROJECT}/sarathi/${SERVICE}:${tag}"
 
 # A dedicated build account and bucket; the default compute SA has no roles here (infra/terraform/build.tf).
+# The image needs <repo>/seed at /app/seed (demo farmer for sample-farm, mandi snapshot fallback),
+# but the build context is server/: stage a copy there for the build and remove it afterwards.
+rm -rf "$REPO_ROOT/server/seed"
+cp -R "$REPO_ROOT/seed" "$REPO_ROOT/server/seed"
+trap 'rm -rf "$REPO_ROOT/server/seed"' EXIT
+
 gcloud builds submit "$REPO_ROOT/server" \
   --project "$PROJECT" --region "$REGION" --tag "$image" \
   --service-account "projects/${PROJECT}/serviceAccounts/cloud-build@${PROJECT}.iam.gserviceaccount.com" \
