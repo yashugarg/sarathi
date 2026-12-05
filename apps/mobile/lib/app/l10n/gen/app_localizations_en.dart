@@ -630,4 +630,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String homeDuesBoth(String pay, String receive) {
     return 'To pay $pay · To get $receive';
   }
+
+  @override
+  String get hisabTitle => 'Farm books';
+
+  @override
+  String get hisabBack => 'Back';
+
+  @override
+  String hisabSeason(String season, String year) {
+    String _temp0 = intl.Intl.selectLogic(season, {
+      'kharif': 'Kharif',
+      'rabi': 'Rabi',
+      'zaid': 'Zaid',
+      'other': 'Season',
+    });
+    return '$_temp0 $year';
+  }
+
+  @override
+  String get hisabWhoToPay => 'Who to pay';
+
+  @override
+  String hisabPartyKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'labourer': 'Worker',
+      'dealer': 'Dealer',
+      'trader': 'Trader',
+      'landowner': 'Landowner',
+      'other': 'Other',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get hisabSpeakCta => 'Speak to log an entry';
+
+  @override
+  String get hisabCostBarSemantics => 'Cost breakdown';
 }

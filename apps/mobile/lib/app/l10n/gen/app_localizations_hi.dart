@@ -630,4 +630,42 @@ class AppLocalizationsHi extends AppLocalizations {
   String homeDuesBoth(String pay, String receive) {
     return 'देना $pay · लेना $receive';
   }
+
+  @override
+  String get hisabTitle => 'हिसाब-किताब';
+
+  @override
+  String get hisabBack => 'वापस';
+
+  @override
+  String hisabSeason(String season, String year) {
+    String _temp0 = intl.Intl.selectLogic(season, {
+      'kharif': 'ख़रीफ़',
+      'rabi': 'रबी',
+      'zaid': 'ज़ायद',
+      'other': 'सीज़न',
+    });
+    return '$_temp0 $year';
+  }
+
+  @override
+  String get hisabWhoToPay => 'किसको देना है';
+
+  @override
+  String hisabPartyKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'labourer': 'मज़दूर',
+      'dealer': 'दुकानदार',
+      'trader': 'व्यापारी',
+      'landowner': 'ज़मींदार',
+      'other': 'दूसरा',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get hisabSpeakCta => 'बोलकर हिसाब लिखिए';
+
+  @override
+  String get hisabCostBarSemantics => 'ख़र्च का बँटवारा';
 }

@@ -202,5 +202,14 @@
   "homeTalkExampleGeneric": "जैसे: “आज का भाव?” · “500 का डीज़ल डलवाया”",
   "briefingAudioFailed": "आवाज़ नहीं चल पाई। नीचे पढ़ लें।",
   "homeDuesBoth": "देना {pay} · लेना {receive}",
-  "@homeDuesBoth": {"placeholders": {"pay": {"type": "String"}, "receive": {"type": "String"}}}
+  "@homeDuesBoth": {"placeholders": {"pay": {"type": "String"}, "receive": {"type": "String"}}},
+  "hisabTitle": "हिसाब-किताब",
+  "hisabBack": "वापस",
+  "hisabSeason": "{season, select, kharif{ख़रीफ़} rabi{रबी} zaid{ज़ायद} other{सीज़न}} {year}",
+  "@hisabSeason": {"placeholders": {"season": {"type": "String"}, "year": {"type": "String"}}},
+  "hisabWhoToPay": "किसको देना है",
+  "hisabPartyKind": "{kind, select, labourer{मज़दूर} dealer{दुकानदार} trader{व्यापारी} landowner{ज़मींदार} other{दूसरा}}",
+  "@hisabPartyKind": {"placeholders": {"kind": {"type": "String"}}},
+  "hisabSpeakCta": "बोलकर हिसाब लिखिए",
+  "hisabCostBarSemantics": "ख़र्च का बँटवारा"
 }

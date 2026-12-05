@@ -405,15 +405,17 @@ void main() {
     expect(find.text(AppLocalizationsEn().briefingNoAudio), findsOneWidget);
   });
 
-  testWidgets('Farm books shows profit, workers, dealer dues and entries', (tester) async {
+  testWidgets('Farm books shows profit, dues sorted largest first and no entries list', (tester) async {
     await pump(tester, await seeded(), Routes.farmBooks);
     expect(find.text('₹73,000'), findsOneWidget);
     expect(find.text('₹2,400'), findsOneWidget); // Ramu's Balance
     expect(find.text('₹14,000'), findsOneWidget); // Gupta
-    expect(find.text('₹2,200'), findsOneWidget); // the recent labour payment
+    expect(find.text('₹22,000'), findsOneWidget); // fertiliser
+    expect(find.text('₹2,200'), findsNothing); // the old recent-entries list is gone
+    expect(find.text('Recent entries'), findsNothing);
     expect(find.byKey(const ValueKey('bar-seed')), findsOneWidget);
     // Regression: the bar's segments used to lay out 0 px tall (invisible).
-    expect(tester.getSize(find.byKey(const ValueKey('bar-seed'))).height, 20);
+    expect(tester.getSize(find.byKey(const ValueKey('bar-seed'))).height, 18);
   });
 
   testWidgets('a Firestore change updates Farm books live', (tester) async {
