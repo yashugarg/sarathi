@@ -35,7 +35,78 @@ class _FakeStore implements PhotoStore {
 Map<String, dynamic> _card(String name) =>
     jsonDecode(File('../../protocol/fixtures/cards/$name').readAsStringSync()) as Map<String, dynamic>;
 
+Future<(FakeLiveServer, _FakeStore)> _pump(WidgetTester tester, String initial) async {
+  tester.platformDispatcher.localeTestValue = const Locale('hi');
+  addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+  final server = FakeLiveServer();
+  final store = _FakeStore();
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      cardWiring,
+      cropCardWiring,
+      liveChannelFactoryProvider.overrideWithValue(server.factory),
+      audioCaptureProvider.overrideWithValue(FakeAudioCapture()),
+      audioPlayerProvider.overrideWithValue(FakeAudioPlayer()),
+      currentFarmerIdProvider.overrideWithValue('f1'),
+      photoCameraProvider.overrideWithValue(_FakeCamera()),
+      photoStoreProvider.overrideWithValue(store),
+      photoCompressorProvider.overrideWithValue((b) async => b),
+      permissionsProvider.overrideWithValue(FakePermissions()),
+      notificationsProvider.overrideWithValue(FakeNotifications()),
+      callLauncherProvider.overrideWithValue((_) async {}),
+    ],
+    child: SarathiApp(router: buildRouter(initialLocation: initial)),
+  ));
+  await tester.pumpAndSettle();
+  return (server, store);
+}
+
+Future<void> _pumpFor(WidgetTester tester, int ms) async {
+  for (var i = 0; i < ms ~/ 150; i++) {
+    await tester.pump(const Duration(milliseconds: 150));
+  }
+}
+
 void main() {
+  testWidgets('Crop check with no cards offers a photo button that sends the photo and opens the orb', (tester) async {
+    final hi = AppLocalizationsHi();
+    final (server, store) = await _pump(tester, Routes.diagnosis);
+
+    expect(find.text(hi.photoPrompt), findsOneWidget);
+    await tester.tap(find.text(hi.photoTake));
+    await _pumpFor(tester, 1500);
+
+    expect(store.uploads, hasLength(1));
+    expect(server.received.any((m) => m['type'] == 'image.attached'), isTrue);
+    expect(find.text(hi.photoChecking), findsOneWidget); // now on the orb screen
+    expect(find.text(hi.photoPrompt), findsNothing);
+  });
+
+  testWidgets('checking state clears after 90 s without a diagnosis', (tester) async {
+    final hi = AppLocalizationsHi();
+    await _pump(tester, Routes.orb);
+    await tester.tap(find.byIcon(Icons.photo_camera));
+    await _pumpFor(tester, 1500);
+    expect(find.text(hi.photoChecking), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 91));
+    expect(find.text(hi.photoChecking), findsNothing);
+    expect(find.byIcon(Icons.photo_camera), findsOneWidget);
+  });
+
+  testWidgets('checking state clears when the live session ends', (tester) async {
+    final hi = AppLocalizationsHi();
+    await _pump(tester, Routes.orb);
+    await tester.tap(find.byIcon(Icons.photo_camera));
+    await _pumpFor(tester, 1500);
+    expect(find.text(hi.photoChecking), findsOneWidget);
+
+    final c = ProviderScope.containerOf(tester.element(find.byType(SarathiApp)));
+    await tester.runAsync(() => c.read(liveSessionProvider.notifier).end());
+    await tester.pump();
+    expect(find.text(hi.photoChecking), findsNothing);
+  });
+
   testWidgets('photo -> upload -> image.attached -> diagnosis + remedy on the Diagnosis screen', (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('hi');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);

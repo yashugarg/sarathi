@@ -492,4 +492,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get briefingNoAudio =>
       'Audio is not available today. Please read below.';
+
+  @override
+  String get photoPrompt => 'Take a photo of the crop';
 }
