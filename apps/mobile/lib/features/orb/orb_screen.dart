@@ -323,7 +323,7 @@ class _OrbButtonState extends State<_OrbButton> with SingleTickerProviderStateMi
                   height: 112,
                   alignment: Alignment.center,
                   decoration:
-                      const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF2E6B47)),
+                      const BoxDecoration(shape: BoxShape.circle, color: SarathiColors.talkRing),
                   child: Container(
                     width: 84,
                     height: 84,
