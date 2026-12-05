@@ -81,6 +81,10 @@ class Store:
     def __init__(self, backend: Backend) -> None:
         self._b = backend
 
+    @property
+    def backend(self) -> Backend:
+        return self._b
+
     # --- generic helpers ---
 
     async def _put(self, path: str, model: BaseModel, merge: bool = False) -> None:

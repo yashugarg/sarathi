@@ -1,9 +1,27 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'app/card_wiring.dart';
+import 'core/live/live_session.dart';
+import 'features/auth/auth_controller.dart';
+import 'features/auth/auth_gateway.dart';
+import 'firebase_options.dart';
 
-void main() {
-  runApp(ProviderScope(overrides: [cardWiring], child: const SarathiApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(
+    ProviderScope(
+      overrides: [
+        cardWiring,
+        authGatewayProvider.overrideWithValue(FirebaseAuthGateway()),
+        accountApiProvider.overrideWithValue(HttpAccountApi()),
+        // LiveSession authenticates with the signed-in user's Firebase ID token.
+        idTokenProvider.overrideWith((ref) => ref.watch(idTokenGetterProvider)),
+      ],
+      child: const SarathiApp(),
+    ),
+  );
 }
