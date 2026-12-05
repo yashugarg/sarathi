@@ -4,15 +4,27 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sarathi/app/app.dart';
 import 'package:sarathi/app/l10n/gen/app_localizations_hi.dart';
 import 'package:sarathi/app/router.dart';
+import 'package:sarathi/core/audio/audio_capture.dart';
+import 'package:sarathi/core/audio/audio_player.dart';
+import 'package:sarathi/core/audio/audio_providers.dart';
+import 'package:sarathi/core/live/live_session.dart';
+
+import '../integration_test/fake_live_server.dart';
 
 void main() {
   testWidgets('sarathi://talk deep link opens the Orb overlay', (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('hi');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     final router = buildRouter(initialLocation: 'sarathi://talk');
-    await tester.pumpWidget(
-        ProviderScope(child: SarathiApp(router: router)));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          liveChannelFactoryProvider.overrideWithValue(FakeLiveServer().factory),
+          audioCaptureProvider.overrideWithValue(FakeAudioCapture()),
+          audioPlayerProvider.overrideWithValue(FakeAudioPlayer()),
+        ],
+        child: SarathiApp(router: router)));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text(AppLocalizationsHi().orbTitle), findsOneWidget);
     expect(router.state.uri.path, Routes.orb);

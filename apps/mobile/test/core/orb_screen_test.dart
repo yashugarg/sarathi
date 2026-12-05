@@ -106,4 +106,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
   });
+
+  testWidgets('sarathi://talk autostarts the session; plain /orb waits for a tap', (tester) async {
+    tester.platformDispatcher.localeTestValue = const Locale('hi');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    for (final (loc, expected) in [
+      ('sarathi://talk', ['session.start']),
+      (Routes.orb, <String>[]),
+    ]) {
+      final server = FakeLiveServer();
+      await tester.pumpWidget(ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          liveChannelFactoryProvider.overrideWithValue(server.factory),
+          audioCaptureProvider.overrideWithValue(FakeAudioCapture()),
+          audioPlayerProvider.overrideWithValue(FakeAudioPlayer()),
+        ],
+        child: SarathiApp(router: buildRouter(initialLocation: loc)),
+      ));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(server.receivedTypes, expected, reason: loc);
+      if (expected.isNotEmpty) {
+        await tester.tap(find.byTooltip(AppLocalizationsHi().orbEnd));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+  });
 }

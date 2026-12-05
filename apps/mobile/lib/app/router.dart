@@ -24,7 +24,7 @@ GoRouter buildRouter({String initialLocation = Routes.home}) => GoRouter(
       redirect: (context, state) {
         final uri = state.uri;
         if (uri.scheme != 'sarathi') return null;
-        if (uri.host == 'talk') return Routes.orb;
+        if (uri.host == 'talk') return '${Routes.orb}?autostart=1'; // widget / deep link: start talking at once
         if (uri.host == 'screen' && uri.pathSegments.isNotEmpty) {
           return switch (uri.pathSegments.first) {
             'orb' => Routes.orb,
@@ -39,7 +39,8 @@ GoRouter buildRouter({String initialLocation = Routes.home}) => GoRouter(
       },
       routes: [
         GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen()),
-        GoRoute(path: Routes.orb, builder: (_, _) => const OrbScreen()),
+        GoRoute(path: Routes.orb, builder: (_, state) =>
+                OrbScreen(autostart: state.uri.queryParameters['autostart'] == '1')),
         GoRoute(
             path: Routes.farmBooks, builder: (_, _) => const FarmBooksScreen()),
         GoRoute(

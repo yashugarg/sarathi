@@ -9,7 +9,10 @@ import '../../core/live/live_session.dart';
 import 'card_stack.dart';
 
 class OrbScreen extends ConsumerStatefulWidget {
-  const OrbScreen({super.key});
+  const OrbScreen({super.key, this.autostart = false});
+
+  /// Opened by the talk widget or `sarathi://talk`: start the session without a tap.
+  final bool autostart;
 
   @override
   ConsumerState<OrbScreen> createState() => _OrbScreenState();
@@ -22,6 +25,15 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
   void initState() {
     super.initState();
     // R-7: `navigate` from the server routes through the sarathi://screen/<name> mapping.
+    if (widget.autostart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final session = ref.read(liveSessionProvider.notifier);
+        if (ref.read(liveSessionProvider).status == LiveStatus.idle) {
+          unawaited(session.start(locale: Localizations.localeOf(context).languageCode));
+        }
+      });
+    }
     _nav = ref.read(liveSessionProvider.notifier).navigations.listen((n) {
       if (!mounted) return;
       final uri = Uri(scheme: 'sarathi', host: 'screen', path: '/${n.screen}');
