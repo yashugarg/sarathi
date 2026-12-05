@@ -9,7 +9,7 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 branch="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD)"
 tag="$(git -C "$REPO_ROOT" rev-parse --short HEAD)"
-if [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- server)" ]]; then
+if [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- server seed)" ]]; then
   tag="${tag}-dirty-$(date +%H%M%S)"
 fi
 if [[ "$branch" != "main" ]]; then
@@ -21,9 +21,10 @@ image="${REGION}-docker.pkg.dev/${PROJECT}/sarathi/${SERVICE}:${tag}"
 # A dedicated build account and bucket; the default compute SA has no roles here (infra/terraform/build.tf).
 # The image needs <repo>/seed at /app/seed (demo farmer for sample-farm, mandi snapshot fallback),
 # but the build context is server/: stage a copy there for the build and remove it afterwards.
+[[ -f "$REPO_ROOT/seed/demo_farmer.yaml" ]] || { echo "missing $REPO_ROOT/seed/demo_farmer.yaml" >&2; exit 1; }
+trap 'rm -rf "$REPO_ROOT/server/seed"' EXIT
 rm -rf "$REPO_ROOT/server/seed"
 cp -R "$REPO_ROOT/seed" "$REPO_ROOT/server/seed"
-trap 'rm -rf "$REPO_ROOT/server/seed"' EXIT
 
 gcloud builds submit "$REPO_ROOT/server" \
   --project "$PROJECT" --region "$REGION" --tag "$image" \
