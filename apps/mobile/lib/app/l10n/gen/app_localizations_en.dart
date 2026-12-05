@@ -463,4 +463,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String pricesBestToday(String mandi, String price) {
     return '$mandi pays the most today: $price';
   }
+
+  @override
+  String get photoTake => 'Photo of crop';
+
+  @override
+  String get photoChecking => 'Checking…';
+
+  @override
+  String get photoFailed => 'Could not send the photo. Please try again.';
+
+  @override
+  String get kccCall => 'Call Kisan Call Centre';
+
+  @override
+  String get briefingTellMore => 'Tell me more';
+
+  @override
+  String get briefingPlay => 'Play';
+
+  @override
+  String get briefingPause => 'Pause';
+
+  @override
+  String get briefingLoadFailed =>
+      'Could not load the briefing. Please try again.';
+
+  @override
+  String get briefingNoAudio =>
+      'Audio is not available today. Please read below.';
 }

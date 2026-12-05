@@ -8,3 +8,6 @@ const devApiBaseUrl = 'http://localhost:8080';
 
 /// Base URL of sarathi-api for the current `--flavor`; dev when none is set (tests).
 String get apiBaseUrl => appFlavor == 'demo' ? demoApiBaseUrl : devApiBaseUrl;
+
+/// Bucket for crop photos and Briefing MP3s (not the default google-services.json bucket).
+const mediaBucket = 'gs://sarathi-516213-media';

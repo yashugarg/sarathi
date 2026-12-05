@@ -817,6 +817,60 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'आज सबसे ज़्यादा भाव {mandi} में: {price}'**
   String pricesBestToday(String mandi, String price);
+
+  /// No description provided for @photoTake.
+  ///
+  /// In hi, this message translates to:
+  /// **'फसल की फोटो'**
+  String get photoTake;
+
+  /// No description provided for @photoChecking.
+  ///
+  /// In hi, this message translates to:
+  /// **'जाँच रहे हैं…'**
+  String get photoChecking;
+
+  /// No description provided for @photoFailed.
+  ///
+  /// In hi, this message translates to:
+  /// **'फोटो नहीं भेज पाए। फिर से कोशिश करें।'**
+  String get photoFailed;
+
+  /// No description provided for @kccCall.
+  ///
+  /// In hi, this message translates to:
+  /// **'किसान कॉल सेंटर को फोन करें'**
+  String get kccCall;
+
+  /// No description provided for @briefingTellMore.
+  ///
+  /// In hi, this message translates to:
+  /// **'और बताओ'**
+  String get briefingTellMore;
+
+  /// No description provided for @briefingPlay.
+  ///
+  /// In hi, this message translates to:
+  /// **'चलाएँ'**
+  String get briefingPlay;
+
+  /// No description provided for @briefingPause.
+  ///
+  /// In hi, this message translates to:
+  /// **'रोकें'**
+  String get briefingPause;
+
+  /// No description provided for @briefingLoadFailed.
+  ///
+  /// In hi, this message translates to:
+  /// **'ख़बर नहीं मिल पाई। फिर से कोशिश करें।'**
+  String get briefingLoadFailed;
+
+  /// No description provided for @briefingNoAudio.
+  ///
+  /// In hi, this message translates to:
+  /// **'आज आवाज़ उपलब्ध नहीं है। नीचे पढ़ लें।'**
+  String get briefingNoAudio;
 }
 
 class _AppLocalizationsDelegate

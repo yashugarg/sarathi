@@ -127,5 +127,14 @@
   "prices90d": "90 days",
   "pricesRanking": "Mandi ranking",
   "pricesBestToday": "{mandi} pays the most today: {price}",
-  "@pricesBestToday": {"placeholders": {"mandi": {"type": "String"}, "price": {"type": "String"}}}
+  "@pricesBestToday": {"placeholders": {"mandi": {"type": "String"}, "price": {"type": "String"}}},
+  "photoTake": "Photo of crop",
+  "photoChecking": "Checking…",
+  "photoFailed": "Could not send the photo. Please try again.",
+  "kccCall": "Call Kisan Call Centre",
+  "briefingTellMore": "Tell me more",
+  "briefingPlay": "Play",
+  "briefingPause": "Pause",
+  "briefingLoadFailed": "Could not load the briefing. Please try again.",
+  "briefingNoAudio": "Audio is not available today. Please read below."
 }

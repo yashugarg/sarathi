@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
 import '../../core/live/live_session.dart';
+import '../crop/photo_button.dart';
 import 'card_stack.dart';
 
 class OrbScreen extends ConsumerStatefulWidget {
@@ -77,6 +78,7 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
       appBar: AppBar(
         title: Text(l10n.orbTitle),
         actions: [
+          const CropPhotoButton(),
           if (active)
             IconButton(
               tooltip: l10n.orbEnd,

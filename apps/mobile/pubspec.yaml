@@ -49,6 +49,13 @@ dependencies:
   firebase_auth: ^7.1.0
   http: ^1.6.0
   cloud_firestore: ^7.2.0
+  image_picker: ^1.2.4
+  image: ^4.13.1
+  firebase_storage: ^14.1.0
+  firebase_messaging: ^17.1.0
+  just_audio: ^0.10.6
+  path_provider: ^2.1.6
+  permission_handler: ^12.0.1
 
 dev_dependencies:
   flutter_test:

@@ -1,0 +1,99 @@
+import 'dart:async';
+
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../app/flavor.dart';
+import '../auth/auth_controller.dart' show currentFarmerIdProvider;
+import '../../core/live/live_session.dart';
+import '../../platform/notifications/permissions.dart';
+import 'photo_compress.dart';
+
+/// Takes a crop photo with the camera; null when the farmer backs out.
+abstract interface class PhotoCamera {
+  Future<Uint8List?> capture();
+}
+
+class ImagePickerCamera implements PhotoCamera {
+  @override
+  Future<Uint8List?> capture() async {
+    final f = await ImagePicker().pickImage(source: ImageSource.camera);
+    return f?.readAsBytes();
+  }
+}
+
+/// Uploads the JPEG to the media bucket (HLD 16: `uploads/{farmer_id}/{photo_id}.jpg`).
+abstract interface class PhotoStore {
+  Future<void> upload(String path, Uint8List jpeg);
+}
+
+class StoragePhotoStore implements PhotoStore {
+  @override
+  Future<void> upload(String path, Uint8List jpeg) => FirebaseStorage.instanceFor(bucket: mediaBucket)
+      .ref(path)
+      .putData(jpeg, SettableMetadata(contentType: 'image/jpeg'));
+}
+
+final photoCameraProvider = Provider<PhotoCamera>((ref) => ImagePickerCamera());
+final photoStoreProvider = Provider<PhotoStore>((ref) => StoragePhotoStore());
+/// Compression runs on a background isolate so the camera screen doesn't jank.
+Future<Uint8List> compressInIsolate(Uint8List b) => compute(compressForUpload, b);
+
+final photoCompressorProvider =
+    Provider<Future<Uint8List> Function(Uint8List)>((ref) => compressInIsolate);
+
+enum PhotoStatus { idle, checking, failed }
+
+final photoFlowProvider = NotifierProvider<PhotoFlow, PhotoStatus>(PhotoFlow.new);
+
+class PhotoFlow extends Notifier<PhotoStatus> {
+  static const sessionWait = Duration(seconds: 15);
+
+  @override
+  PhotoStatus build() => PhotoStatus.idle;
+
+  /// Camera -> compress -> upload -> `image.attached`. Stays `checking` until [finish].
+  Future<void> captureAndSend({String locale = 'hi'}) async {
+    final farmer = ref.read(currentFarmerIdProvider);
+    if (farmer == null || state == PhotoStatus.checking) return;
+    try {
+      // Android's camera intent crashes with SecurityException if CAMERA is declared but not granted.
+      if (!await ref.read(permissionsProvider).request('camera')) {
+        state = PhotoStatus.failed;
+        return;
+      }
+      final raw = await ref.read(photoCameraProvider).capture();
+      if (raw == null) return;
+      state = PhotoStatus.checking;
+      final jpeg = await ref.read(photoCompressorProvider)(raw);
+      final photoId = 'ph-${DateTime.now().millisecondsSinceEpoch}';
+      final path = 'uploads/$farmer/$photoId.jpg';
+      await ref.read(photoStoreProvider).upload(path, jpeg);
+      final session = ref.read(liveSessionProvider.notifier);
+      if (!await _ensureSession(session, locale)) throw StateError('no session');
+      session.attachImage(photoId: photoId, storagePath: path);
+    } catch (_) {
+      state = PhotoStatus.failed;
+    }
+  }
+
+  Future<bool> _ensureSession(LiveSession session, String locale) async {
+    bool ready() {
+      final s = ref.read(liveSessionProvider).status;
+      return s == LiveStatus.listening || s == LiveStatus.speaking;
+    }
+
+    if (!ready()) {
+      await session.start(locale: locale, screen: 'diagnosis');
+      final end = DateTime.now().add(sessionWait);
+      while (!ready() && DateTime.now().isBefore(end)) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
+    return ready();
+  }
+
+  void finish() => state = PhotoStatus.idle;
+}

@@ -184,6 +184,16 @@ class LiveSession extends Notifier<LiveState> {
   void cardAction(String cardId, String action, {String? value}) =>
       _send(UiAction(id: _id(), ts: _ts(), cardId: cardId, action: action, value: value));
 
+  /// Crop photo already in Storage: tell the server where it is (the Crop doctor reads it there).
+  void attachImage({required String photoId, required String storagePath, String? cropHint}) =>
+      _send(ImageAttached(
+        id: _id(),
+        ts: _ts(),
+        photoId: photoId,
+        storagePath: storagePath,
+        cropHint: cropHint,
+      ));
+
   void speakCard(String cardId) => _send(UiSpeak(id: _id(), ts: _ts(), cardId: cardId));
 
   // ---- connection ----

@@ -145,5 +145,14 @@
   "prices90d": "90 दिन",
   "pricesRanking": "मंडी का क्रम",
   "pricesBestToday": "आज सबसे ज़्यादा भाव {mandi} में: {price}",
-  "@pricesBestToday": {"placeholders": {"mandi": {"type": "String"}, "price": {"type": "String"}}}
+  "@pricesBestToday": {"placeholders": {"mandi": {"type": "String"}, "price": {"type": "String"}}},
+  "photoTake": "फसल की फोटो",
+  "photoChecking": "जाँच रहे हैं…",
+  "photoFailed": "फोटो नहीं भेज पाए। फिर से कोशिश करें।",
+  "kccCall": "किसान कॉल सेंटर को फोन करें",
+  "briefingTellMore": "और बताओ",
+  "briefingPlay": "चलाएँ",
+  "briefingPause": "रोकें",
+  "briefingLoadFailed": "ख़बर नहीं मिल पाई। फिर से कोशिश करें।",
+  "briefingNoAudio": "आज आवाज़ उपलब्ध नहीं है। नीचे पढ़ लें।"
 }
