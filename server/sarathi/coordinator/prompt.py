@@ -54,7 +54,9 @@ async def snapshot(store: Store, farmer_id: str, locale: str, now: datetime) -> 
     }
 
 
-def build_system_instruction(locale: str, context: dict[str, Any], agents: list[Agent]) -> str:
+def build_system_instruction(
+    locale: str, context: dict[str, Any], agents: list[Agent], mode: str = "talk"
+) -> str:
     persona_file = _HERE / f"persona.{locale}.md"
     if not persona_file.exists():
         persona_file = _HERE / "persona.hi.md"
@@ -62,5 +64,5 @@ def build_system_instruction(locale: str, context: dict[str, Any], agents: list[
     persona = persona_file.read_text(encoding="utf-8").strip().replace("{name}", name)
     ctx = yaml.safe_dump(context, allow_unicode=True, sort_keys=False).strip()
     sections = [persona, f"# Farmer context\n```yaml\n{ctx}\n```"]
-    sections += [s for s in (a.prompt(locale) for a in agents) if s]
+    sections += [s for s in (a.prompt(locale, mode) for a in agents) if s]
     return "\n\n".join(sections) + "\n"

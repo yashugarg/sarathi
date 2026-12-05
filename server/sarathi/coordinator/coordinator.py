@@ -62,7 +62,7 @@ class Coordinator:
         self, *, farmer_id: str, session_id: str, locale: str, mode: str
     ) -> "CoordinatorSession":
         context = await snapshot(self.store, farmer_id, locale, self.now())
-        instruction = build_system_instruction(locale, context, self.registry.agents)
+        instruction = build_system_instruction(locale, context, self.registry.agents, mode)
         return CoordinatorSession(self, farmer_id, session_id, locale, instruction)
 
 

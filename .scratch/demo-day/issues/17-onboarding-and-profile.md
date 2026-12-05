@@ -9,12 +9,17 @@
 
 **Blocked by:** 10, 04 (bigha conversion)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Owns:** `server/sarathi/agents/profile/`
 
 **Refs:** PRD O-2, O-3, O-4 (basic), O-8, V-7; HLD §10.4
 
-- [ ] E2e (`FakeVoiceProvider`): a scripted onboarding conversation produces the expected farmer doc literal, including acres converted from "5 बीघा" in Dewas
-- [ ] Dropping the Session mid-way keeps everything answered so far; restarting resumes at the first missing field
-- [ ] The consent notice is shown and recorded before any other data is saved
+- [x] E2e (`FakeVoiceProvider`): a scripted onboarding conversation produces the expected farmer doc literal, including acres converted from "5 बीघा" in Dewas
+- [x] Dropping the Session mid-way keeps everything answered so far; restarting resumes at the first missing field
+- [x] The consent notice is shown and recorded before any other data is saved
+
+## Comments
+
+Built `agents/profile/` (onboarding_next, record_consent, update_profile, request_permission) with a mode-specific prompt loaded only for `session.start mode=onboarding`. Consent gates all saves; resume derives from `Farmer.onboarding_done`.
+Left: permission cards use notice{notice_kind:info, params.permission} (schema has no permission field, no protocol change), so the app must render it; no tap-to-accept consent button (voice yes only).
