@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme.dart';
-
 /// Building blocks shared by every screen of the redesign (design canvas "Sarathi app screens").
 
 /// A section title above a [SectionCard].
@@ -97,19 +95,17 @@ class HeroPanel extends StatelessWidget {
       );
 }
 
-/// Sarathi's mark: the leaf tile beside the app name (Home header, sign-in, splash).
+/// Sarathi's logo (assets/brand): a voice wave growing into a sprout. Home header,
+/// sign-in and splash.
 class SarathiMark extends StatelessWidget {
   const SarathiMark({super.key, this.size = 36});
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Image.asset(
+        'assets/brand/sarathi-icon-512.png',
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          color: SarathiColors.brand,
-          borderRadius: BorderRadius.circular(size * 0.3),
-        ),
-        child: Icon(Icons.spa, color: SarathiColors.ground, size: size * 0.6),
+        excludeFromSemantics: true,
       );
 }
