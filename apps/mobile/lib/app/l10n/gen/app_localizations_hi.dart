@@ -496,4 +496,86 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get photoPrompt => 'फसल की फोटो लीजिए';
+
+  @override
+  String get languageName => 'हिंदी';
+
+  @override
+  String homeGreetingName(String name) {
+    return 'नमस्ते, $name';
+  }
+
+  @override
+  String get homeBriefingListen => 'आज की बात सुनें';
+
+  @override
+  String get homeBriefingHint => 'भाव, बकाया और आज का काम';
+
+  @override
+  String cropName(String crop) {
+    String _temp0 = intl.Intl.selectLogic(crop, {
+      'soybean': 'सोयाबीन',
+      'wheat': 'गेहूँ',
+      'chana': 'चना',
+      'other': '$crop',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String homeMandiBest(String crop, String price, String mandi) {
+    return '$crop $price · $mandi सबसे ऊपर';
+  }
+
+  @override
+  String homeMandiAsOf(String date) {
+    return '$date का भाव';
+  }
+
+  @override
+  String homeMandiAsk(String crop) {
+    return 'पूछिए: “आज $crop का भाव?”';
+  }
+
+  @override
+  String get homeHisaabProfit => 'इस सीज़न मुनाफ़ा';
+
+  @override
+  String get homeHisaabDues => 'देना बाक़ी';
+
+  @override
+  String homeHisaabSay(String name) {
+    return 'बोलिए: “$name को 500 एडवांस दिए”';
+  }
+
+  @override
+  String get homeHisaabSayGeneric => 'बोलिए: “500 का डीज़ल डलवाया”';
+
+  @override
+  String get homeCropLine => 'पत्ते की फ़ोटो खींचिए, बीमारी पहचानिए';
+
+  @override
+  String get homeCropAsk => 'बोलिए: “पत्ते पीले हो रहे हैं”';
+
+  @override
+  String get homeCropPhoto => 'फ़ोटो लें';
+
+  @override
+  String get homeTalkCta => 'दबाकर बोलिए';
+
+  @override
+  String get orbYouSaid => 'आपने कहा';
+
+  @override
+  String get appTagline => 'आप बोलिए, सारथी काम करेगा';
+
+  @override
+  String get cropDisclaimer =>
+      'यह मशीन का अनुमान है। पक्का करने के लिए विशेषज्ञ से बात करें।';
+
+  @override
+  String get cropPhotoHint => 'बीमार पत्ते को पास से, रोशनी में खींचिए';
+
+  @override
+  String get briefingDaily => 'रोज़ सुबह 6 बजे नई बात आती है';
 }

@@ -495,4 +495,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoPrompt => 'Take a photo of the crop';
+
+  @override
+  String get languageName => 'English';
+
+  @override
+  String homeGreetingName(String name) {
+    return 'Namaste, $name';
+  }
+
+  @override
+  String get homeBriefingListen => 'Listen to today\'s briefing';
+
+  @override
+  String get homeBriefingHint => 'Prices, dues and today\'s tasks';
+
+  @override
+  String cropName(String crop) {
+    String _temp0 = intl.Intl.selectLogic(crop, {
+      'soybean': 'Soybean',
+      'wheat': 'Wheat',
+      'chana': 'Chana',
+      'other': '$crop',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String homeMandiBest(String crop, String price, String mandi) {
+    return '$crop $price · best at $mandi';
+  }
+
+  @override
+  String homeMandiAsOf(String date) {
+    return 'Price of $date';
+  }
+
+  @override
+  String homeMandiAsk(String crop) {
+    return 'Ask: “What\'s the $crop price today?”';
+  }
+
+  @override
+  String get homeHisaabProfit => 'Profit this season';
+
+  @override
+  String get homeHisaabDues => 'Still to pay';
+
+  @override
+  String homeHisaabSay(String name) {
+    return 'Say: “Gave $name 500 advance”';
+  }
+
+  @override
+  String get homeHisaabSayGeneric => 'Say: “Bought diesel for 500”';
+
+  @override
+  String get homeCropLine => 'Take a leaf photo to spot disease';
+
+  @override
+  String get homeCropAsk => 'Say: “The leaves are turning yellow”';
+
+  @override
+  String get homeCropPhoto => 'Take photo';
+
+  @override
+  String get homeTalkCta => 'Tap to talk';
+
+  @override
+  String get orbYouSaid => 'You said';
+
+  @override
+  String get appTagline => 'You talk. Sarathi does the work.';
+
+  @override
+  String get cropDisclaimer =>
+      'This is a machine estimate. Talk to an expert to be sure.';
+
+  @override
+  String get cropPhotoHint => 'Take the sick leaf up close, in good light';
+
+  @override
+  String get briefingDaily => 'A new briefing arrives every morning at 6';
 }

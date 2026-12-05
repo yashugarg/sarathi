@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
 import '../../app/router.dart';
+import '../../app/theme.dart';
 import '../../core/data/data_providers.dart';
 import '../../core/data/models.dart';
 import '../../core/data/offline_banner.dart';
 import '../../core/format/format.dart';
+import '../../core/ui/sarathi_ui.dart';
 
 class FarmBooksScreen extends ConsumerWidget {
   const FarmBooksScreen({super.key});
@@ -25,10 +27,8 @@ class FarmBooksScreen extends ConsumerWidget {
         parties.where((p) => !p.isWorker && p.balancePaise != 0).toList();
     final recent = entries.where((e) => !e.voided && e.amountPaise != 0).take(10);
 
-    Widget heading(String t) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-          child: Text(t, style: Theme.of(context).textTheme.titleMedium),
-        );
+    Widget heading(String t) => SectionHeading(t);
+    Widget section(List<Widget> children) => SectionCard(children: children);
     Widget row(IconData icon, String label, int paise, {VoidCallback? onTap, Key? key}) =>
         ListTile(
           key: key,
@@ -51,23 +51,41 @@ class FarmBooksScreen extends ConsumerWidget {
               child: Text(l10n.dataNoData),
             )
           else ...[
-            row(Icons.trending_up, l10n.cardProfit, summary.profitPaise,
-                key: const ValueKey('profit')),
-            row(Icons.sell, l10n.cardSales, summary.salesPaise),
-            row(Icons.shopping_cart, l10n.cardCosts, summary.costsPaise),
+            HeroPanel(
+              color: AgentStyle.hisaab.ink,
+              icon: Icons.trending_up,
+              label: l10n.dataSeasonProfit,
+              value: formatPaise(summary.profitPaise),
+              valueKey: const ValueKey('profit'),
+              parts: [
+                (Icons.sell, l10n.cardSales, formatPaise(summary.salesPaise)),
+                (Icons.shopping_cart, l10n.cardCosts, formatPaise(summary.costsPaise)),
+              ],
+            ),
             heading(l10n.dataWhereMoneyWent),
-            _CostBar(summary: summary),
+            section([
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: _CostBar(summary: summary),
+              ),
+            ]),
           ],
           heading(l10n.cardWorkers),
+          section([
           for (final w in workers)
             row(Icons.person, w.name, w.balancePaise,
                 key: ValueKey('worker-${w.id}'),
                 onTap: () => context.push(
                     locationForScreen('worker_ledger', {'party_id': w.id}))),
+          ]),
           if (dealers.isNotEmpty) heading(l10n.dataDealerDues),
+          if (dealers.isNotEmpty)
+            section([
           for (final d in dealers)
             row(Icons.storefront, d.name, d.balancePaise),
+            ]),
           heading(l10n.dataRecentEntries),
+          section([
           for (final e in recent)
             ListTile(
               key: ValueKey('entry-${e.id}'),
@@ -79,6 +97,8 @@ class FarmBooksScreen extends ConsumerWidget {
               ].join('  ')),
               trailing: Text(formatPaise(e.amountPaise)),
             ),
+          ]),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -96,10 +116,10 @@ class _CostBar extends StatelessWidget {
     final cats = summary.costsByCategory.entries.where((e) => e.value > 0).toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     if (cats.isEmpty) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
-    final colors = [
-      scheme.primary, scheme.secondary, scheme.tertiary, scheme.error,
-      scheme.outline, scheme.inversePrimary,
+    // Hisaab blues, dark to light, so neighbours differ in lightness, not hue alone.
+    const colors = [
+      Color(0xFF0F2A4D), Color(0xFF1D4E89), Color(0xFF4F7FBF),
+      Color(0xFF8FB0DA), Color(0xFFC9D9EE), Color(0xFFE5EDF8),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -108,7 +128,8 @@ class _CostBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           child: SizedBox(
             height: 20,
-            child: Row(children: [
+            // stretch: an empty ColoredBox otherwise lays out 0 px tall.
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (var i = 0; i < cats.length; i++)
                 Expanded(
                   flex: cats[i].value,

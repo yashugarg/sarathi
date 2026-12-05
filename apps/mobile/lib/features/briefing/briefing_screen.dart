@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
 import '../../app/router.dart';
+import '../../app/theme.dart';
 import '../../core/live/live_session.dart';
 import 'briefing_source.dart';
 
@@ -81,25 +82,66 @@ class _BriefingScreenState extends ConsumerState<BriefingScreen> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                if (b.audioPath == null)
-                  Text(l10n.briefingNoAudio, style: const TextStyle(fontSize: 16))
-                else
-                  Center(
-                    child: IconButton.filled(
-                      iconSize: 64,
-                      tooltip: _playing ? l10n.briefingPause : l10n.briefingPlay,
-                      icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-                      onPressed: _file == null ? null : () => unawaited(_toggle()),
-                    ),
+                // The marigold player is the briefing's identity (design "Daily briefing").
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: SarathiColors.marigold,
+                    borderRadius: BorderRadius.circular(22),
                   ),
-                const SizedBox(height: 16),
-                Text(b.card.speak, style: const TextStyle(fontSize: 18)),
-                const SizedBox(height: 24),
+                  child: b.audioPath == null
+                      ? Row(children: [
+                          const Icon(Icons.volume_off, color: SarathiColors.onMarigold),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(l10n.briefingNoAudio,
+                                style: const TextStyle(
+                                    fontSize: 16, color: SarathiColors.onMarigold)),
+                          ),
+                        ])
+                      : Row(children: [
+                          IconButton.filled(
+                            iconSize: 40,
+                            style: IconButton.styleFrom(
+                              backgroundColor: SarathiColors.ink,
+                              foregroundColor: SarathiColors.marigold,
+                              minimumSize: const Size(72, 72),
+                            ),
+                            tooltip: _playing ? l10n.briefingPause : l10n.briefingPlay,
+                            icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                            onPressed: _file == null ? null : () => unawaited(_toggle()),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              _playing ? l10n.briefingPause : l10n.briefingPlay,
+                              style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: SarathiColors.onMarigold),
+                            ),
+                          ),
+                        ]),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(b.card.speak, style: const TextStyle(fontSize: 19, height: 1.4)),
+                  ),
+                ),
+                const SizedBox(height: 20),
                 FilledButton.icon(
                   icon: const Icon(Icons.mic),
                   label: Text(l10n.briefingTellMore, style: const TextStyle(fontSize: 18)),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(60)),
                   onPressed: _tellMore,
                 ),
+                const SizedBox(height: 8),
+                Text(l10n.briefingDaily,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 16, color: SarathiColors.muted)),
               ],
             );
           },
