@@ -32,9 +32,7 @@ class HomeScreen extends ConsumerWidget {
     final today = crop == null
         ? null
         : ref.watch(pricesTodayProvider(crop)).value?.value;
-    // Same ranking rule as the Price analysis screen: highest modal price first.
-    final best = [...?today?.byMandi]
-      ..sort((a, b) => b.modalPaise.compareTo(a.modalPaise));
+    final best = today?.ranked ?? const <MandiPrice>[];
     final worker = parties.where((p) => p.isWorker).firstOrNull;
     final t = Theme.of(context).textTheme;
 
@@ -122,6 +120,12 @@ class HomeScreen extends ConsumerWidget {
                           summary.duesToPayPaise,
                           SarathiColors.warn,
                         ),
+                        if (summary.duesToReceivePaise > 0)
+                          _Amount(
+                            l10n.cardDuesToReceive,
+                            summary.duesToReceivePaise,
+                            SarathiColors.up,
+                          ),
                       ] else
                         Text(l10n.dataNoData, style: t.bodyMedium),
                     ],

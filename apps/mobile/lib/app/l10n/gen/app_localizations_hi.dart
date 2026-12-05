@@ -561,7 +561,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get homeCropPhoto => 'फ़ोटो लें';
 
   @override
-  String get homeTalkCta => 'दबाकर बोलिए';
+  String get homeTalkCta => 'बोलने के लिए छुएँ';
 
   @override
   String get orbYouSaid => 'आपने कहा';
