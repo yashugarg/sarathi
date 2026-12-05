@@ -175,5 +175,7 @@
   "homeTalkExample": "e.g. “{crop} price today?” · “Paid {worker} 500”",
   "@homeTalkExample": {"placeholders": {"crop": {"type": "String"}, "worker": {"type": "String"}}},
   "homeTalkExampleGeneric": "e.g. “Today’s price?” · “Bought diesel for 500”",
-  "briefingAudioFailed": "Could not play the audio. Please read below."
+  "briefingAudioFailed": "Could not play the audio. Please read below.",
+  "homeDuesBoth": "To pay {pay} · To get {receive}",
+  "@homeDuesBoth": {"placeholders": {"pay": {"type": "String"}, "receive": {"type": "String"}}}
 }

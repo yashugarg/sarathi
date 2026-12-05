@@ -12,6 +12,7 @@ import '../../app/theme.dart';
 import '../../core/briefing/briefing_playback.dart';
 import '../../core/briefing/briefing_source.dart';
 import '../../core/data/data_providers.dart';
+import '../../core/photo/photo_flow.dart';
 import '../../core/data/models.dart';
 import '../../core/data/offline_banner.dart';
 import '../../core/format/format.dart';
@@ -131,6 +132,11 @@ class HomeScreen extends ConsumerWidget {
                                   ),
                             small: summary == null
                                 ? null
+                                : summary.duesToReceivePaise > 0
+                                ? l10n.homeDuesBoth(
+                                    formatPaise(summary.duesToPayPaise),
+                                    formatPaise(summary.duesToReceivePaise),
+                                  )
                                 : l10n.homeDuesSmall(
                                     formatPaise(summary.duesToPayPaise),
                                   ),
@@ -144,6 +150,24 @@ class HomeScreen extends ConsumerWidget {
                             big: l10n.homeCropBig,
                             small: l10n.homeCropSmall,
                             onTap: () => open(Routes.diagnosis),
+                            trailing: _PhotoButton(
+                              label: l10n.homeCropPhoto,
+                              onTap: () async {
+                                unawaited(
+                                  ref
+                                      .read(briefingPlaybackProvider.notifier)
+                                      .pause(),
+                                );
+                                final checking = await startCropPhoto(
+                                  ref,
+                                  locale: lang,
+                                );
+                                // The orb screen is where Sarathi asks its follow-up questions.
+                                if (context.mounted && checking) {
+                                  context.go(Routes.orb);
+                                }
+                              },
+                            ),
                           ),
                         ],
                       ),
@@ -494,7 +518,11 @@ class _AgentCard extends StatelessWidget {
     required this.big,
     required this.onTap,
     this.small,
+    this.trailing,
   });
+
+  /// Replaces the chevron (the crop card's one-tap camera).
+  final Widget? trailing;
   final AgentStyle style;
   final String title, big;
   final String? small;
@@ -568,11 +596,12 @@ class _AgentCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right,
-                  color: SarathiColors.muted,
-                  size: 26,
-                ),
+                trailing ??
+                    const Icon(
+                      Icons.chevron_right,
+                      color: SarathiColors.muted,
+                      size: 26,
+                    ),
               ],
             ),
           ),
@@ -580,6 +609,35 @@ class _AgentCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Round camera button on the crop card: starts the photo check directly.
+class _PhotoButton extends StatelessWidget {
+  const _PhotoButton({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: Material(
+      color: AgentStyle.crop.ink,
+      shape: const CircleBorder(),
+      child: InkWell(
+        key: const ValueKey('crop-photo-button'),
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: const SizedBox(
+          width: 52,
+          height: 52,
+          child: Icon(Icons.photo_camera, color: Colors.white, size: 26),
+        ),
+      ),
+    ),
+  );
 }
 
 class _TalkButton extends StatelessWidget {

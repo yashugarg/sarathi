@@ -625,4 +625,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get briefingAudioFailed =>
       'Could not play the audio. Please read below.';
+
+  @override
+  String homeDuesBoth(String pay, String receive) {
+    return 'To pay $pay · To get $receive';
+  }
 }

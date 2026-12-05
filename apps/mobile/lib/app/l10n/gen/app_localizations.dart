@@ -1072,6 +1072,12 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'आवाज़ नहीं चल पाई। नीचे पढ़ लें।'**
   String get briefingAudioFailed;
+
+  /// No description provided for @homeDuesBoth.
+  ///
+  /// In hi, this message translates to:
+  /// **'देना {pay} · लेना {receive}'**
+  String homeDuesBoth(String pay, String receive);
 }
 
 class _AppLocalizationsDelegate

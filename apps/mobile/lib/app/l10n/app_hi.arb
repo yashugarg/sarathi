@@ -200,5 +200,7 @@
   "homeTalkExample": "जैसे: “आज {crop} का भाव?” · “{worker} को 500 दिए”",
   "@homeTalkExample": {"placeholders": {"crop": {"type": "String"}, "worker": {"type": "String"}}},
   "homeTalkExampleGeneric": "जैसे: “आज का भाव?” · “500 का डीज़ल डलवाया”",
-  "briefingAudioFailed": "आवाज़ नहीं चल पाई। नीचे पढ़ लें।"
+  "briefingAudioFailed": "आवाज़ नहीं चल पाई। नीचे पढ़ लें।",
+  "homeDuesBoth": "देना {pay} · लेना {receive}",
+  "@homeDuesBoth": {"placeholders": {"pay": {"type": "String"}, "receive": {"type": "String"}}}
 }

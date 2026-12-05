@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data' show ByteData;
+import 'dart:typed_data' show ByteData, Uint8List;
 
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart' show Icons, MaterialApp, Scaffold;
@@ -16,6 +16,8 @@ import 'package:sarathi/core/audio/audio_capture.dart';
 import 'package:sarathi/core/audio/audio_player.dart';
 import 'package:sarathi/core/audio/audio_providers.dart';
 import 'package:sarathi/core/briefing/briefing_source.dart';
+import 'package:sarathi/core/photo/photo_flow.dart';
+import 'package:sarathi/platform/notifications/permissions.dart';
 import 'package:sarathi/features/home/home_screen.dart' show LanguageSwitch;
 import 'package:sarathi/core/protocol/messages.dart';
 import 'package:sarathi/app/router.dart';
@@ -101,6 +103,15 @@ Future<FakeFirebaseFirestore> seeded() async {
 }
 
 final widgets = FakeHomeWidgets();
+
+class _CountingCamera implements PhotoCamera {
+  int captures = 0;
+  @override
+  Future<Uint8List?> capture() async {
+    captures++;
+    return null; // the farmer backs out: no navigation, no upload
+  }
+}
 
 Future<TodayBriefing> _briefing({String? audio = 'briefings/f1/2026-11-20.mp3'}) async {
   final card = (ServerMessage.fromJson(jsonDecode(
@@ -346,6 +357,39 @@ void main() {
         contains('isTrue'));
     expect(tester.getSize(find.byKey(const ValueKey('language-en'))).height, greaterThanOrEqualTo(48));
     handle.dispose();
+  });
+
+  testWidgets('the crop card camera button starts the photo flow and pauses the briefing', (tester) async {
+    final camera = _CountingCamera();
+    final player = FakeBriefingPlayer();
+    await pump(tester, await seeded(), Routes.home, overrides: [
+      briefingSourceProvider.overrideWithValue(FakeBriefingSource(await _briefing())),
+      briefingPlayerProvider.overrideWithValue(player),
+      photoCameraProvider.overrideWithValue(camera),
+      permissionsProvider.overrideWithValue(FakePermissions()),
+    ]);
+    await tester.tap(find.byKey(const ValueKey('briefing-bar')));
+    await tester.pumpAndSettle();
+    final before = player.pauses;
+    expect(find.bySemanticsLabel('Take photo'), findsOneWidget);
+    expect(tester.getSize(find.byKey(const ValueKey('crop-photo-button'))).height, greaterThanOrEqualTo(48));
+    await tester.tap(find.byKey(const ValueKey('crop-photo-button')));
+    await tester.pumpAndSettle();
+    expect(camera.captures, 1);
+    expect(player.pauses, before + 1);
+    expect(find.byKey(const ValueKey('talk-button')), findsOneWidget); // still Home
+  });
+
+  testWidgets('to-receive shows on the accounts card only when non-zero', (tester) async {
+    await pump(tester, await seeded(), Routes.home);
+    expect(find.text('To pay ₹67,900'), findsOneWidget);
+    expect(find.textContaining('To get'), findsNothing);
+    final db = await seeded();
+    await db.collection('farmers').doc('demo_ramesh').collection('summaries')
+        .doc('kharif_2026').update({'dues_to_receive_paise': 1200000});
+    await pump(tester, db, Routes.home);
+    expect(find.text('To pay ₹67,900 · To get ₹12,000'), findsOneWidget);
+    expect(tester.getSize(find.byKey(const ValueKey('agent-hisaab'))).height, 104);
   });
 
   testWidgets('a briefing without audio shows the no-audio text, not a dead button', (tester) async {
