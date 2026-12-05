@@ -300,7 +300,7 @@ class LanguageSwitch extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: _decoration.copyWith(
-            border: Border.all(color: const Color(0xFFD9D3C3)),
+            border: Border.all(color: SarathiColors.outline),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -321,7 +321,7 @@ class LanguageSwitch extends StatelessWidget {
       key: const ValueKey('language-toggle'),
       padding: const EdgeInsets.all(3),
       decoration: _decoration.copyWith(
-        border: Border.all(color: const Color(0xFFD9D3C3)),
+        border: Border.all(color: SarathiColors.outline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -412,9 +412,13 @@ class _BriefingBar extends ConsumerWidget {
       enabled: !noAudio,
       label: play.playing ? l10n.briefingPause : l10n.briefingPlay,
       child: Material(
-        color: SarathiColors.brand,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: SarathiColors.brandGradient,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: InkWell(
           key: const ValueKey('briefing-bar'),
           borderRadius: BorderRadius.circular(20),
           onTap: noAudio
@@ -477,7 +481,7 @@ class _BriefingBar extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Color(0xFFCFE3D5),
+                              color: SarathiColors.onBrandMuted,
                               fontSize: 16,
                             ),
                           ),
@@ -494,7 +498,7 @@ class _BriefingBar extends ConsumerWidget {
                       key: const ValueKey('briefing-progress'),
                       value: play.progress,
                       minHeight: 6,
-                      backgroundColor: const Color(0xFF2E6B47),
+                      backgroundColor: SarathiColors.onBrandTrack,
                       color: SarathiColors.marigold,
                     ),
                   ),
@@ -502,6 +506,7 @@ class _BriefingBar extends ConsumerWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );
@@ -667,12 +672,12 @@ class _TalkButton extends StatelessWidget {
               width: 96,
               height: 96,
               decoration: const BoxDecoration(
-                color: SarathiColors.brand,
+                gradient: SarathiColors.brandGradient,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(color: SarathiColors.brandHalo, spreadRadius: 10),
                   BoxShadow(
-                    color: Color(0x5914452B),
+                    color: SarathiColors.brandShadow,
                     blurRadius: 26,
                     offset: Offset(0, 12),
                   ),

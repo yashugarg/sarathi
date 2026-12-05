@@ -1,18 +1,33 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Sarathi palette (design canvas "Sarathi app screens"): a warm ground, deep green
-/// for Sarathi itself, marigold for the briefing, and one colour per agent.
+/// Sarathi palette (design canvas "Sarathi app screens"): a soft ground, the logo's deep
+/// violet (with its blue-purple-rose gradient) for Sarathi itself, marigold for the briefing, and one colour per agent.
 abstract final class SarathiColors {
-  static const ground = Color(0xFFF6F3EA);
+  static const ground = Color(0xFFF5F4F9);
   static const surface = Color(0xFFFFFFFF);
-  static const border = Color(0xFFECE6D6);
+  static const border = Color(0xFFE6E3EF);
   static const ink = Color(0xFF17201A);
   static const muted = Color(0xFF5B6152);
-  static const brand = Color(0xFF14452B);
-  static const brandHalo = Color(0xFFDCE8DF);
-  static const talkGround = Color(0xFF0F3321);
-  static const talkSurface = Color(0xFF1C4A32);
-  static const talkMuted = Color(0xFFA9C7B4);
+  static const brand = Color(0xFF3F3590);
+  static const onBrand = Color(0xFFFFFFFF);
+  static const brandHalo = Color(0xFFE7E2F5);
+  static const brandShadow = Color(0x593F3590); // rgba(63,53,144,0.35)
+  /// Subline text on the gradient.
+  static const onBrandMuted = Color(0xFFEEEAF8);
+  /// Progress track on the gradient: white at 28%.
+  static const onBrandTrack = Color(0x47FFFFFF);
+  static const outline = Color(0xFFD9D6E6);
+  /// The logo's blue -> purple -> rose, 135 degrees: the two hero elements on Home.
+  static const brandGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF3A6FC4), Color(0xFF6E55B5), Color(0xFFA84D63)],
+    stops: [0, 0.55, 1],
+  );
+  static const talkGround = Color(0xFF1B1840);
+  static const talkSurface = Color(0xFF2A2560);
+  static const talkRing = Color(0xFF3B3480);
+  static const talkMuted = Color(0xFFC9C3EA);
   static const marigold = Color(0xFFF2B544);
   static const onMarigold = Color(0xFF3D2A00);
   static const up = Color(0xFF1B6B3A);
@@ -108,7 +123,7 @@ ThemeData buildTheme() {
         foregroundColor: SarathiColors.ink,
         minimumSize: const Size(64, 48),
         shape: shape,
-        side: const BorderSide(color: Color(0xFFD9D3C3)),
+        side: const BorderSide(color: SarathiColors.outline),
         textStyle: s(17, FontWeight.w700),
       ),
     ),
@@ -126,7 +141,7 @@ ThemeData buildTheme() {
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFFD9D3C3)),
+        borderSide: const BorderSide(color: SarathiColors.outline),
       ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
