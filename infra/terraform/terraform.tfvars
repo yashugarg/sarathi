@@ -14,7 +14,7 @@ app_env = {
 
 secret_env = {
   ADMIN_TOKEN = "admin-token"
-  # DATAGOV_API_KEY = "datagov-api-key"  # uncomment after the key's first version is added
+  DATAGOV_API_KEY = "datagov-api-key"
 }
 
 # May impersonate sarathi-api for local dev against real Vertex and for infra/smoke.sh (HLD §17 Local dev).
