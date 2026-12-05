@@ -287,5 +287,7 @@
   "orbResume": "बोलें",
   "orbPaused": "रुका हुआ है",
   "orbPhotoShort": "फ़ोटो",
-  "orbOffline": "नेटवर्क नहीं है"
+  "orbOffline": "नेटवर्क नहीं है",
+  "mandiTapHint": "ग्राफ़ देखने के लिए मंडी चुनें",
+  "mandiOnChart": "ग्राफ़ में"
 }

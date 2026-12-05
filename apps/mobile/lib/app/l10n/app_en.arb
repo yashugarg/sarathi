@@ -262,5 +262,7 @@
   "orbResume": "Speak",
   "orbPaused": "Paused",
   "orbPhotoShort": "Photo",
-  "orbOffline": "No network"
+  "orbOffline": "No network",
+  "mandiTapHint": "Tap a mandi to see its chart",
+  "mandiOnChart": "On chart"
 }

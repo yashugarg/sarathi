@@ -913,4 +913,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get orbOffline => 'नेटवर्क नहीं है';
+
+  @override
+  String get mandiTapHint => 'ग्राफ़ देखने के लिए मंडी चुनें';
+
+  @override
+  String get mandiOnChart => 'ग्राफ़ में';
 }
