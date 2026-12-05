@@ -109,9 +109,30 @@ Future<void> pump(WidgetTester tester, FakeFirebaseFirestore db, String location
 void main() {
   testWidgets('Home shows the farmer, profit and the Feed', (tester) async {
     await pump(tester, await seeded(), Routes.home);
-    expect(find.text('रमेश जी'), findsOneWidget);
+    expect(find.text('Namaste, रमेश जी'), findsOneWidget);
     expect(find.text('₹73,000'), findsOneWidget);
     expect(find.text("Today's briefing is ready"), findsOneWidget);
+  });
+
+  testWidgets('Home puts the three agents up front with today\'s numbers', (tester) async {
+    await pump(tester, await seeded(), Routes.home);
+    expect(find.byKey(const ValueKey('agent-mandi')), findsOneWidget);
+    expect(find.byKey(const ValueKey('agent-hisaab')), findsOneWidget);
+    expect(find.byKey(const ValueKey('agent-crop')), findsOneWidget);
+    // Best mandi today is Dewas at ₹4,700 (seed above); dues to pay ₹67,900.
+    expect(find.text('Soybean ₹4,700 · best at Dewas'), findsOneWidget);
+    expect(find.text('₹67,900'), findsOneWidget);
+    expect(find.text('Say: “Gave रामू 500 advance”'), findsOneWidget);
+  });
+
+  testWidgets('the language switch steps to the next ARB language', (tester) async {
+    await pump(tester, await seeded(), Routes.home);
+    expect(find.text('English'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('language-switch')));
+    await tester.pumpAndSettle();
+    expect(find.text('हिंदी'), findsOneWidget);
+    expect(find.text('नमस्ते, रमेश जी'), findsOneWidget);
+    expect(find.text('सोयाबीन ₹4,700 · देवास सबसे ऊपर'), findsOneWidget);
   });
 
   testWidgets('Farm books shows profit, workers, dealer dues and entries', (tester) async {
@@ -121,6 +142,8 @@ void main() {
     expect(find.text('₹14,000'), findsOneWidget); // Gupta
     expect(find.text('₹2,200'), findsOneWidget); // the recent labour payment
     expect(find.byKey(const ValueKey('bar-seed')), findsOneWidget);
+    // Regression: the bar's segments used to lay out 0 px tall (invisible).
+    expect(tester.getSize(find.byKey(const ValueKey('bar-seed'))).height, 20);
   });
 
   testWidgets('a Firestore change updates Farm books live', (tester) async {

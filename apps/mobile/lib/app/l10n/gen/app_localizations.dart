@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -877,6 +874,108 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'फसल की फोटो लीजिए'**
   String get photoPrompt;
+
+  /// This language's own name, shown on the language switch
+  ///
+  /// In hi, this message translates to:
+  /// **'हिंदी'**
+  String get languageName;
+
+  /// No description provided for @homeGreetingName.
+  ///
+  /// In hi, this message translates to:
+  /// **'नमस्ते, {name}'**
+  String homeGreetingName(String name);
+
+  /// No description provided for @homeBriefingListen.
+  ///
+  /// In hi, this message translates to:
+  /// **'आज की बात सुनें'**
+  String get homeBriefingListen;
+
+  /// No description provided for @homeBriefingHint.
+  ///
+  /// In hi, this message translates to:
+  /// **'भाव, बकाया और आज का काम'**
+  String get homeBriefingHint;
+
+  /// No description provided for @cropName.
+  ///
+  /// In hi, this message translates to:
+  /// **'{crop, select, soybean{सोयाबीन} wheat{गेहूँ} chana{चना} other{{crop}}}'**
+  String cropName(String crop);
+
+  /// No description provided for @homeMandiBest.
+  ///
+  /// In hi, this message translates to:
+  /// **'{crop} {price} · {mandi} सबसे ऊपर'**
+  String homeMandiBest(String crop, String price, String mandi);
+
+  /// No description provided for @homeMandiAsOf.
+  ///
+  /// In hi, this message translates to:
+  /// **'{date} का भाव'**
+  String homeMandiAsOf(String date);
+
+  /// No description provided for @homeMandiAsk.
+  ///
+  /// In hi, this message translates to:
+  /// **'पूछिए: “आज {crop} का भाव?”'**
+  String homeMandiAsk(String crop);
+
+  /// No description provided for @homeHisaabProfit.
+  ///
+  /// In hi, this message translates to:
+  /// **'इस सीज़न मुनाफ़ा'**
+  String get homeHisaabProfit;
+
+  /// No description provided for @homeHisaabDues.
+  ///
+  /// In hi, this message translates to:
+  /// **'देना बाक़ी'**
+  String get homeHisaabDues;
+
+  /// No description provided for @homeHisaabSay.
+  ///
+  /// In hi, this message translates to:
+  /// **'बोलिए: “{name} को 500 एडवांस दिए”'**
+  String homeHisaabSay(String name);
+
+  /// No description provided for @homeHisaabSayGeneric.
+  ///
+  /// In hi, this message translates to:
+  /// **'बोलिए: “500 का डीज़ल डलवाया”'**
+  String get homeHisaabSayGeneric;
+
+  /// No description provided for @homeCropLine.
+  ///
+  /// In hi, this message translates to:
+  /// **'पत्ते की फ़ोटो खींचिए, बीमारी पहचानिए'**
+  String get homeCropLine;
+
+  /// No description provided for @homeCropAsk.
+  ///
+  /// In hi, this message translates to:
+  /// **'बोलिए: “पत्ते पीले हो रहे हैं”'**
+  String get homeCropAsk;
+
+  /// No description provided for @homeCropPhoto.
+  ///
+  /// In hi, this message translates to:
+  /// **'फ़ोटो लें'**
+  String get homeCropPhoto;
+
+  /// No description provided for @homeTalkCta.
+  ///
+  /// In hi, this message translates to:
+  /// **'दबाकर बोलिए'**
+  String get homeTalkCta;
+
+  /// No description provided for @orbYouSaid.
+  ///
+  /// In hi, this message translates to:
+  /// **'आपने कहा'**
+  String get orbYouSaid;
 }
 
 class _AppLocalizationsDelegate

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
+import '../../app/theme.dart';
 import '../../core/format/format.dart';
 import '../../core/protocol/messages.dart';
 import 'card_actions.dart';
@@ -278,6 +279,14 @@ class EntryConfirmCard extends StatelessWidget {
       icon: Icons.edit_note,
       title: l.cardKind(p.kind),
       children: [
+        // H-2: the amount being confirmed is the biggest thing on the card.
+        Center(
+          child: Text(
+            formatPaise(p.totalPaise),
+            key: const ValueKey('confirm-amount'),
+            style: Theme.of(context).textTheme.displaySmall,
+          ),
+        ),
         _Body(formatDate(p.date, lang)),
         for (final line in p.lines)
           _Line(
@@ -300,27 +309,36 @@ class EntryConfirmCard extends StatelessWidget {
         if (p.missing.isNotEmpty) _Line(Icons.help_outline, l.cardMissing, ''),
       ],
       footer: [
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: p.missing.isEmpty
+                ? () => actions.confirm(cardId, p.cardVersion)
+                : null,
+            style: FilledButton.styleFrom(minimumSize: const Size(64, 56)),
+            icon: const Icon(Icons.check),
+            label: Text(l.cardConfirm),
+          ),
+        ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Row(
           children: [
-            FilledButton.icon(
-              onPressed: p.missing.isEmpty
-                  ? () => actions.confirm(cardId, p.cardVersion)
-                  : null,
-              icon: const Icon(Icons.check),
-              label: Text(l.cardConfirm),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => actions.onEdit?.call(cardId),
+                icon: const Icon(Icons.edit),
+                label: Text(l.cardEdit),
+              ),
             ),
-            OutlinedButton.icon(
-              onPressed: () => actions.onEdit?.call(cardId),
-              icon: const Icon(Icons.edit),
-              label: Text(l.cardEdit),
-            ),
-            TextButton.icon(
-              onPressed: () => actions.cancel(cardId),
-              icon: const Icon(Icons.close),
-              label: Text(l.cardCancel),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => actions.cancel(cardId),
+                style: OutlinedButton.styleFrom(foregroundColor: SarathiColors.danger),
+                icon: const Icon(Icons.close),
+                label: Text(l.cardCancel),
+              ),
             ),
           ],
         ),

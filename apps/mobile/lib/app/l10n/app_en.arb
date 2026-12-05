@@ -137,5 +137,22 @@
   "briefingPause": "Pause",
   "briefingLoadFailed": "Could not load the briefing. Please try again.",
   "briefingNoAudio": "Audio is not available today. Please read below.",
-  "photoPrompt": "Take a photo of the crop"
+  "photoPrompt": "Take a photo of the crop",
+  "languageName": "English",
+  "homeGreetingName": "Namaste, {name}",
+  "homeBriefingListen": "Listen to today's briefing",
+  "homeBriefingHint": "Prices, dues and today's tasks",
+  "cropName": "{crop, select, soybean{Soybean} wheat{Wheat} chana{Chana} other{{crop}}}",
+  "homeMandiBest": "{crop} {price} · best at {mandi}",
+  "homeMandiAsOf": "Price of {date}",
+  "homeMandiAsk": "Ask: “What's the {crop} price today?”",
+  "homeHisaabProfit": "Profit this season",
+  "homeHisaabDues": "Still to pay",
+  "homeHisaabSay": "Say: “Gave {name} 500 advance”",
+  "homeHisaabSayGeneric": "Say: “Bought diesel for 500”",
+  "homeCropLine": "Take a leaf photo to spot disease",
+  "homeCropAsk": "Say: “The leaves are turning yellow”",
+  "homeCropPhoto": "Take photo",
+  "homeTalkCta": "Tap to talk",
+  "orbYouSaid": "You said"
 }

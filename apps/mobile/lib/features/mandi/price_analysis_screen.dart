@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
+import '../../app/theme.dart';
 import '../../core/data/data_providers.dart';
 import '../../core/data/models.dart';
 import '../../core/data/offline_banner.dart';
@@ -63,16 +64,36 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
         children: [
           OfflineBanner(fromCache: snapFromCache(todayAsync), asOf: today?.asOf),
           if (ranking.isNotEmpty)
-            ListTile(
+            // Today's best, as the Mandi agent's hero (design "Agent 1 · Mandi prices").
+            Container(
               key: const ValueKey('insight'),
-              leading: const Icon(Icons.lightbulb_outline, size: 28),
-              title: Text(l10n.pricesBestToday(
-                  mandiName(ranking.first.mandiId), formatPaise(ranking.first.modalPaise))),
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AgentStyle.mandi.tint,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(children: [
+                Icon(AgentStyle.mandi.icon, color: AgentStyle.mandi.ink, size: 30),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l10n.pricesBestToday(
+                        mandiName(ranking.first.mandiId), formatPaise(ranking.first.modalPaise)),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ]),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
             child: Text(l10n.pricesRanking, style: theme.textTheme.titleMedium),
           ),
+          if (ranking.isNotEmpty)
+            Card(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
           for (final r in ranking)
             ListTile(
               key: ValueKey('rank-${r.mandiId}'),
@@ -84,6 +105,8 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
               trailing: Text(formatPaise(r.modalPaise),
                   style: theme.textTheme.titleMedium),
               onTap: () => setState(() => _mandi = r.mandiId),
+            ),
+              ]),
             ),
           Padding(
             padding: const EdgeInsets.all(16),
@@ -106,7 +129,7 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
                   size: Size.infinite,
                   painter: _LinePainter(
                     [for (final p in pts) p.modalPaise.toDouble()],
-                    theme.colorScheme.primary,
+                    AgentStyle.mandi.ink,
                   ),
                 ),
               ),
