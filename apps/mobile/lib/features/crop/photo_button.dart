@@ -27,12 +27,15 @@ class CropPhotoButton extends ConsumerWidget {
       }
     });
     if (status == PhotoStatus.checking) {
+      // The app bar's foreground colour, so it reads on the dark Talk screen as well.
+      final fg = IconTheme.of(context).color;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(children: [
-          const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+          SizedBox(
+              width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg)),
           const SizedBox(width: 8),
-          Text(l10n.photoChecking, style: const TextStyle(fontSize: 16)),
+          Text(l10n.photoChecking, style: TextStyle(fontSize: 16, color: fg)),
         ]),
       );
     }

@@ -172,6 +172,10 @@ class PricesTodayDoc {
   final List<MandiPrice> byMandi;
   final String? asOf;
 
+  /// Display order for the Mandi ranking: highest modal price first (R-3).
+  List<MandiPrice> get ranked =>
+      [...byMandi]..sort((a, b) => b.modalPaise.compareTo(a.modalPaise));
+
   factory PricesTodayDoc.fromMap(String cropId, Map<String, dynamic> m) =>
       PricesTodayDoc(
         cropId: cropId,

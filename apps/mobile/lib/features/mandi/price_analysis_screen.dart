@@ -40,8 +40,7 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
     }
     final todayAsync = ref.watch(pricesTodayProvider(crop));
     final today = todayAsync.value?.value;
-    final ranking = [...?today?.byMandi]
-      ..sort((a, b) => b.modalPaise.compareTo(a.modalPaise));
+    final ranking = today?.ranked ?? const <MandiPrice>[];
     final mandi = _mandi ??
         (farmer?.mandiIds.isNotEmpty == true
             ? farmer!.mandiIds.first

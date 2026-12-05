@@ -968,7 +968,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeTalkCta.
   ///
   /// In hi, this message translates to:
-  /// **'दबाकर बोलिए'**
+  /// **'बोलने के लिए छुएँ'**
   String get homeTalkCta;
 
   /// No description provided for @orbYouSaid.

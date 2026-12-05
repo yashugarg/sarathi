@@ -317,13 +317,6 @@ class EntryConfirmCard extends StatelessWidget {
             ].join(' · '),
             formatPaise(line.amountPaise),
           ),
-        if (p.lines.length > 1)
-          _Line(
-            Icons.functions,
-            l.cardTotal,
-            formatPaise(p.totalPaise),
-            bold: true,
-          ),
         if (p.missing.isNotEmpty) _Line(Icons.help_outline, l.cardMissing, ''),
       ],
       footer: [
