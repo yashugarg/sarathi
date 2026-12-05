@@ -9,7 +9,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY sarathi ./sarathi
-# Demo seed + mandi snapshot (/app/seed), staged into the build context by infra/deploy.sh
+# Demo seed + mandi snapshot (/app/seed). Build via `make deploy`: infra/deploy.sh stages <repo>/seed into
+# server/seed first, so a bare `docker build server/` needs `cp -R seed server/seed` beforehand.
 COPY seed ./seed
 RUN useradd --system --no-create-home app
 USER app
