@@ -269,7 +269,7 @@ async def test_prices_today_mandi_matches_hindi_names_too():
 
 async def test_prices_today_unknown_mandi_says_so_instead_of_guessing():
     r = await call(await make_store(INDORE, DEWAS), "get_prices_today", {"mandi": "Ujjain"})
-    assert r.for_model == {"error": "unknown_mandi", "speak": "यह मंडी नहीं मिली"}
+    assert r.for_model == {"error": "unknown_mandi", "speak": "यह आपकी मंडियों में नहीं है"}
 
 
 async def test_summary_today_without_prices_has_no_price():
