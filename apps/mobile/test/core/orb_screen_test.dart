@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sarathi/app/app.dart';
+import 'package:sarathi/app/card_wiring.dart';
 import 'package:sarathi/app/l10n/gen/app_localizations_hi.dart';
 import 'package:sarathi/app/router.dart';
 import 'package:sarathi/core/audio/audio_capture.dart';
@@ -46,6 +47,62 @@ void main() {
 
     // Leave the pulse animation and idle timer cleanly.
     await tester.tap(find.byIcon(Icons.close));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+  });
+
+  testWidgets('a card from the server renders in the Orb and confirm sends card_version', (tester) async {
+    tester.platformDispatcher.localeTestValue = const Locale('hi');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    final server = FakeLiveServer();
+    final hi = AppLocalizationsHi();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        cardWiring,
+        liveChannelFactoryProvider.overrideWithValue(server.factory),
+        audioCaptureProvider.overrideWithValue(FakeAudioCapture()),
+        audioPlayerProvider.overrideWithValue(FakeAudioPlayer()),
+      ],
+      child: SarathiApp(router: buildRouter(initialLocation: Routes.orb)),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.mic));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    server.sendJson({
+      'type': 'card',
+      'card_id': 'card-draft-01',
+      'card_type': 'entry_confirm',
+      'payload': {
+        'speak': 'रामू, पेशगी, पाँच सौ रुपये (₹500), आज। सही है?',
+        'as_of': '2026-12-05T10:00:00+05:30',
+        'source': 'ledger',
+        'draft_id': 'draft-01',
+        'card_version': 3,
+        'kind': 'labour_advance',
+        'date': '2026-12-05',
+        'total_paise': 50000,
+        'missing': <String>[],
+        'lines': [
+          {'party_name': 'रामू', 'category': 'peshgi', 'amount_paise': 50000},
+        ],
+      },
+    });
+    await tester.pump(const Duration(milliseconds: 50));
+    final confirm = find.text(hi.cardConfirm);
+    expect(confirm, findsOneWidget);
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final action = server.received.last;
+    expect(action['type'], 'ui.action');
+    expect(action['action'], 'confirm');
+    expect(action['card_id'], 'card-draft-01');
+    expect(action['card_version'], 3);
+
+    await tester.tap(find.byTooltip(hi.orbEnd));
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
   });
