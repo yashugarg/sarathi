@@ -37,6 +37,7 @@ remedies:
       dose_per_kg_seed: 3 g
       dose_basis: CIB&RC seed-treatment row, 3 g per kg seed (2.25 g a.i.).
       timing: Treat seed before sowing. This protects seedlings only. There is no spray that cures charcoal rot in a standing crop.
+      timing_hi: "बुवाई से पहले बीज उपचार करें। इससे सिर्फ़ छोटे पौधे बचते हैं। खड़ी फसल में चारकोल रॉट ठीक करने वाला कोई छिड़काव नहीं है।"
       phi_days: null
       phi_not_applicable: true
       ppe: &ppe_standard
@@ -45,6 +46,12 @@ remedies:
         - Do not spray in hot or windy conditions or against the wind.
         - Wash hands and bathe with soap after work and wash the clothes at once.
         - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      ppe_hi: &ppe_hi_standard
+        - "मिलाते, बीज उपचार करते और छिड़काव करते समय पूरी बाँह के कपड़े, रबर के दस्ताने, मास्क और चश्मा पहनें।"
+        - "दवा के साथ काम करते समय खाना, पीना या धूम्रपान न करें।"
+        - "तेज़ गर्मी या तेज़ हवा में, या हवा के विपरीत दिशा में छिड़काव न करें।"
+        - "काम के बाद हाथ धोएँ, साबुन से नहाएँ और कपड़े तुरंत धो लें।"
+        - "बंद नोज़ल को मुँह से न फूँकें। और सावधानियों के लिए दवा का लेबल पढ़ें।"
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
@@ -58,9 +65,11 @@ remedies:
       dose_per_kg_seed: 3 g
       dose_basis: CIB&RC seed-treatment row, 3 g per kg seed (2.25 g a.i.); NIPHM gives the same 3 g per kg.
       timing: Treat seed before sowing; make a slurry with about 10 ml water per kg seed and dry in shade.
+      timing_hi: "बुवाई से पहले बीज उपचार करें; प्रति किलो बीज लगभग 10 मिली पानी से घोल बनाकर बीज पर लगाएँ और छाँव में सुखाएँ।"
       phi_days: null
       phi_not_applicable: true
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
@@ -76,11 +85,21 @@ remedies:
       - Collect and destroy crop residue after harvest and do deep summer ploughing.
       - Rotate with a non-host crop such as maize or sorghum, although the fungus survives in soil for a long time.
       - "Choose varieties listed by the ICAR package as less affected: NRC 2, NRC 37, JS 71-05, JS 97-52, MACS 13, LSb 1."
+    options_hi:
+      - "प्रति किलो बीज 8 से 10 ग्राम ट्राइकोडर्मा विरिडी से बीज उपचार करें, फफूँदनाशक के साथ या रसायन से बचना हो तो अकेले (ICAR खरीफ एग्रो-एडवाइज़री 2025)।"
+      - "मिट्टी की नमी बचाएँ (चौड़ी मेड़ और नाली या उठी क्यारी में बुवाई, मल्च) और लंबे सूखे में सिंचाई दें, क्योंकि पानी की कमी से रोग बढ़ता है।"
+      - "कटाई के बाद फसल के अवशेष इकट्ठा करके नष्ट करें और गर्मी में गहरी जुताई करें।"
+      - "मक्का या ज्वार जैसी दूसरी फसल के साथ फसल चक्र अपनाएँ, हालाँकि फफूँद मिट्टी में लंबे समय तक रहती है।"
+      - "ICAR पैकेज में बताई कम प्रभावित किस्में चुनें: NRC 2, NRC 37, JS 71-05, JS 97-52, MACS 13, LSb 1।"
 escalate:
   when:
     - Patches of dying plants are spreading, or more than about one in ten plants are affected.
     - The farmer is unsure whether the problem is charcoal rot, collar rot or stem fly, because the action is different.
     - It is before flowering and many seedlings are dying in a field that was not seed-treated.
+  when_hi:
+    - "सूखते पौधों के धब्बे फैल रहे हैं, या लगभग दस में से एक से ज़्यादा पौधे प्रभावित हैं।"
+    - "किसान को पक्का नहीं कि समस्या चारकोल रॉट, कॉलर रॉट या तना मक्खी है, क्योंकि हर एक का इलाज अलग है।"
+    - "फूल आने से पहले का समय है और बिना बीज उपचार वाले खेत में बहुत से पौधे मर रहे हैं।"
   contact: kcc_kvk
 sources:
   - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
@@ -102,3 +121,4 @@ review:
   flags:
     - "Symptom wording on microsclerotia and heat/drought stress is from university extension pages seen via search, not from an ICAR page; agronomist to confirm."
     - "Trichoderma viride has no CIB&RC row for soybean charcoal rot in the lists read; it is cited from the ICAR advisory only."
+    - "hi text (timing_hi, ppe_hi, options_hi, when_hi) was drafted by Claude, not a native speaker or agronomist: needs native + agronomist review before the pilot."

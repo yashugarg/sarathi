@@ -9,14 +9,19 @@
 
 **Blocked by:** 10, 15a
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Owns:** `server/sarathi/agents/crop_doctor/`, `server/sarathi/integrations/diag_model.py`, `evals/run_crop_evals.py`
 
 **Refs:** PRD C-1, C-3, C-4, C-5, C-8, C-9; PRD §8 journey 5; HLD §12
 
-- [ ] Unit: a model response containing an unknown Problem id or a product not in the KB is dropped. The Remedy shown always equals the KB literal.
-- [ ] Unit: low confidence → `escalate` Card with KCC 1800-180-1551 and a "send another photo" `speak`
-- [ ] E2e (`FakeVoiceProvider` + fake diag model): photo attached → follow-up questions → `diagnose_crop` → Cards in order, Diagnosis saved
+- [x] Unit: a model response containing an unknown Problem id or a product not in the KB is dropped. The Remedy shown always equals the KB literal.
+- [x] Unit: low confidence → `escalate` Card with KCC 1800-180-1551 and a "send another photo" `speak`
+- [x] E2e (`FakeVoiceProvider` + fake diag model): photo attached → follow-up questions → `diagnose_crop` → Cards in order, Diagnosis saved
 - [ ] Live eval run recorded in Comments: top-1 and top-3 on the photo set, plus median latency
 - [ ] Comments record whether structured output and Search grounding work together on `DIAG_MODEL` (HLD §21 item 8)
+
+## Comments
+
+15: `diagnose_crop` / `escalate_to_expert` Tools, `integrations/diag_model.py` (global location, structured JSON output), `integrations/photos.py`, `evals/run_crop_evals.py`; `image.attached` now routed (gateway -> `CoordinatorSession.on_image_attached`); `ToolResult.extra_cards` for multi-Card results; Hindi drafted into soybean KB (flagged in `review.flags`); `Diagnosis.follow_up` + `Store.list_diagnoses`.
+Left unticked: live eval run (no photos downloaded, no Vertex creds here) and the structured-output + Search grounding check (HLD §21 item 8): grounding is NOT enabled in the call, so it is untested. Wheat KB still has no hi text, so wheat Hindi cards omit PPE/organic/watch_for.

@@ -34,6 +34,7 @@ remedies:
       dose_per_kg_seed: 6 ml
       dose_basis: CIB&RC seed-treatment row (1.8 g a.i. per kg seed, 6 ml per kg seed) for soybean stem fly, girdle beetle and whitefly.
       timing: Treat the seed just before sowing. It protects the young crop from whitefly for the early weeks only.
+      timing_hi: "बुवाई से ठीक पहले बीज उपचार करें। यह छोटी फसल को शुरुआती हफ़्तों तक ही सफ़ेद मक्खी से बचाता है।"
       phi_days: null
       phi_not_applicable: true
       ppe: &ppe_standard
@@ -42,6 +43,12 @@ remedies:
         - Do not spray in hot or windy conditions or against the wind.
         - Wash hands and bathe with soap after work and wash the clothes at once.
         - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      ppe_hi: &ppe_hi_standard
+        - "मिलाते, बीज उपचार करते और छिड़काव करते समय पूरी बाँह के कपड़े, रबर के दस्ताने, मास्क और चश्मा पहनें।"
+        - "दवा के साथ काम करते समय खाना, पीना या धूम्रपान न करें।"
+        - "तेज़ गर्मी या तेज़ हवा में, या हवा के विपरीत दिशा में छिड़काव न करें।"
+        - "काम के बाद हाथ धोएँ, साबुन से नहाएँ और कपड़े तुरंत धो लें।"
+        - "बंद नोज़ल को मुँह से न फूँकें। और सावधानियों के लिए दवा का लेबल पढ़ें।"
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -57,8 +64,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 250 g per hectare in 500 litres per hectare, divided by 2.471.
       timing: First sprays when whitefly is seen in the crop, after pulling out infected plants. Repeat interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "बीमार पौधे उखाड़ने के बाद, फसल में सफ़ेद मक्खी दिखते ही पहला छिड़काव करें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 28
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -74,8 +83,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 200 g per hectare in 500 litres per hectare, divided by 2.471.
       timing: When whitefly is seen. Repeat interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "सफ़ेद मक्खी दिखने पर छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 35
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -93,11 +104,21 @@ remedies:
       - Remove weeds in and around the field that can hold the virus and whitefly.
       - Prefer varieties listed by the ICAR package as yellow mosaic tolerant, for example PK 416, PK 472, PS 564, PK 1024, PK 1029, Pusa 37.
       - Avoid late sowing, which exposes the crop to more whitefly.
+    options_hi:
+      - "मोज़ेक वाले पौधे दिखते ही, सीज़न की शुरुआत में, उखाड़कर नष्ट करें और खेत से दूर दबा दें या जला दें।"
+      - "सफ़ेद मक्खी पकड़ने और उसकी गिनती देखने के लिए फसल के ठीक ऊपर पीले चिपचिपे ट्रैप (लगभग 4 से 5 प्रति एकड़) लगाएँ।"
+      - "खेत में और आसपास के वे खरपतवार हटाएँ जिन पर वायरस और सफ़ेद मक्खी रह सकती है।"
+      - "ICAR पैकेज में बताई पीला मोज़ेक सहनशील किस्में चुनें, जैसे PK 416, PK 472, PS 564, PK 1024, PK 1029, Pusa 37।"
+      - "देर से बुवाई न करें, इससे फसल पर सफ़ेद मक्खी ज़्यादा लगती है।"
 escalate:
   when:
     - More than a few scattered plants show mosaic, or it is spreading fast across the field before flowering.
     - Many whiteflies are present and the farmer is unsure which product is registered for the crop stage.
     - The farmer cannot tell whether it is yellow mosaic or a nutrient or herbicide problem.
+  when_hi:
+    - "कुछ बिखरे पौधों से ज़्यादा में मोज़ेक है, या फूल आने से पहले यह खेत में तेज़ी से फैल रहा है।"
+    - "बहुत सफ़ेद मक्खी है और किसान को पक्का नहीं कि इस अवस्था के लिए कौन सी दवा पंजीकृत है।"
+    - "किसान को पक्का नहीं कि यह पीला मोज़ेक है या पोषक तत्व या खरपतवारनाशी की समस्या।"
   contact: kcc_kvk
 sources:
   - title: ICAR-NIPHM Integrated Pest Management Package for Soybean (Ministry of Agriculture and Farmers Welfare)
@@ -123,3 +144,4 @@ review:
   flags:
     - "The NSRI Indore advisory quoted in trade press (thiamethoxam 12.6% + lambda-cyhalothrin 9.5% ZC 125 ml/ha; beta-cyfluthrin + imidacloprid OD 350 ml/ha for whitefly) was not found in a primary document. CIB&RC lists those products for stem fly and girdle beetle, not whitefly, so they are not recommended here for this problem."
     - "Agronomist to confirm the spray programme and repeat interval for whitefly in Malwa."
+    - "hi text (timing_hi, ppe_hi, options_hi, when_hi) was drafted by Claude, not a native speaker or agronomist: needs native + agronomist review before the pilot."

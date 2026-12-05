@@ -24,3 +24,4 @@ class ToolResult:
     card: Card | None = None
     navigate: tuple[str, dict[str, Any]] | None = None  # (screen, params) -> `navigate` event
     context_update: str | None = None  # sent to the model as a "[context update]" turn
+    extra_cards: tuple[Card, ...] = ()  # sent after `card`, in order (crop doctor: remedy, notice)

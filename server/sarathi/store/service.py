@@ -391,6 +391,9 @@ class Store:
     async def get_diagnosis(self, farmer_id: str, diag_id: str) -> Diagnosis | None:
         return await self._get(f"{_farmer(farmer_id)}/diagnoses/{diag_id}", Diagnosis)
 
+    async def list_diagnoses(self, farmer_id: str) -> list[Diagnosis]:
+        return await self._list(f"{_farmer(farmer_id)}/diagnoses", Diagnosis)
+
     async def put_briefing(self, farmer_id: str, b: Briefing) -> None:
         await self._put(f"{_farmer(farmer_id)}/briefings/{b.date.isoformat()}", b)
 

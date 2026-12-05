@@ -8,7 +8,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
@@ -49,6 +49,7 @@ class ToolContext:
     now: datetime
     store: Store
     gate: "ConfirmGate"
+    photos: dict[str, str] = field(default_factory=dict)  # photo_id -> Storage path (crop doctor)
 
     @property
     def today(self) -> date:

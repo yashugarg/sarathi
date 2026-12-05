@@ -17,9 +17,10 @@ from sarathi.coordinator.prompt import build_system_instruction, snapshot
 from sarathi.coordinator.registry import Agent, Deadlines, ToolContext, ToolRegistry
 from sarathi.domain.confirm import spoken_amounts
 from sarathi.domain.money import format_inr
-from sarathi.gateway.protocol import UiAction
+from sarathi.gateway.protocol import ImageAttached, UiAction
 from sarathi.gateway.strings import text
 from sarathi.gateway.tools import IST, AgentName, Card, Sink, ToolResult
+from sarathi.i18n import load_templates
 from sarathi.store.service import Store
 from sarathi.voice import ToolSpec
 
@@ -97,10 +98,17 @@ class CoordinatorSession:
         self._out = ""  # the model's output transcription this turn
         self._out_final = True
         self._stated: list[_Stated] = []
+        self._photos: dict[str, str] = {}  # photo_id -> Storage path, from image.attached
 
     def _ctx(self) -> ToolContext:
         return ToolContext(
-            self._farmer, self._session, self._locale, self._c.now(), self._c.store, self.gate
+            self._farmer,
+            self._session,
+            self._locale,
+            self._c.now(),
+            self._c.store,
+            self.gate,
+            self._photos,
         )
 
     # --- session lifecycle ---
@@ -134,6 +142,8 @@ class CoordinatorSession:
     async def _deliver(self, result: ToolResult) -> None:
         if result.card is not None:
             await self._send_card(result.card)
+        for extra in result.extra_cards:
+            await self._send_card(extra)
         self._note_numbers(result)
         if result.navigate is not None:
             await self._sink.navigate(*result.navigate)
@@ -216,6 +226,20 @@ class CoordinatorSession:
             await self._sink.agent_status(agent, "done")
         await self._sink.model_text(
             text("tapped", self._locale, action=msg.action, speak=result.for_model["speak"])
+        )
+
+    async def on_image_attached(self, msg: ImageAttached) -> None:
+        """C-1: remember the photo, and have Sarathi ask stage / last spray / spread (HLD §12)."""
+        if not msg.storage_path.startswith(f"uploads/{self._farmer}/"):
+            log.warning(
+                "photo path outside the farmer's folder", extra={"session_id": self._session}
+            )
+            return
+        self._photos[msg.photo_id] = msg.storage_path
+        tpl = load_templates(self._locale, "crop")
+        hint = tpl["crop_hint"].format(crop=msg.crop_hint) if msg.crop_hint else ""
+        await self._sink.model_text(
+            tpl["photo_attached"].format(photo_id=msg.photo_id, crop_hint=hint)
         )
 
     async def on_ui_speak(self, card_id: str) -> None:
