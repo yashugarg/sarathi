@@ -2,7 +2,7 @@
 
 from datetime import date, datetime, timedelta
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -85,6 +85,14 @@ class FeedItem(BaseModel):
     ts: datetime
 
 
+class FollowUp(BaseModel):
+    """A check-back on a plot (PRD C-7, P-4); the Briefing asks for it once `due` has come."""
+
+    status: Literal["open", "done"] = "open"
+    due: date
+    ask: str = "plot_photo"
+
+
 class Diagnosis(BaseModel):
     id: str
     photo_path: str | None = None
@@ -95,6 +103,7 @@ class Diagnosis(BaseModel):
     remedy: dict[str, Any] | None = None
     sources: list[str] = Field(default_factory=list)
     escalate: bool = False
+    follow_up: FollowUp | None = None
     model: str | None = None
     created_at: datetime
 

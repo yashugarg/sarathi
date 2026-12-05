@@ -34,6 +34,7 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 0.1% spray fluid (100 ml per 100 litres). Per-acre amount is calculated for 200 litres of spray per acre.
       timing: Two to three sprays 10 to 15 days apart, starting at first symptoms (NIPHM IPM package).
+      timing_hi: "पहले लक्षण दिखते ही दो से तीन छिड़काव करें, 10 से 15 दिन के अंतर पर (NIPHM IPM पैकेज)।"
       phi_days: 30
       ppe: &ppe_standard
         - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
@@ -41,6 +42,12 @@ remedies:
         - Do not spray in hot or windy conditions or against the wind.
         - Wash hands and bathe with soap after work and wash the clothes at once.
         - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      ppe_hi: &ppe_hi_standard
+        - "मिलाते, बीज उपचार करते और छिड़काव करते समय पूरी बाँह के कपड़े, रबर के दस्ताने, मास्क और चश्मा पहनें।"
+        - "दवा के साथ काम करते समय खाना, पीना या धूम्रपान न करें।"
+        - "तेज़ गर्मी या तेज़ हवा में, या हवा के विपरीत दिशा में छिड़काव न करें।"
+        - "काम के बाद हाथ धोएँ, साबुन से नहाएँ और कपड़े तुरंत धो लें।"
+        - "बंद नोज़ल को मुँह से न फूँकें। और सावधानियों के लिए दवा का लेबल पढ़ें।"
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
@@ -56,8 +63,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 500 ml per hectare in 500 litres per hectare, divided by 2.471.
       timing: At the first symptoms. Interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "पहले लक्षण दिखते ही छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 25
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
@@ -73,8 +82,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 400 ml per hectare in 500 litres per hectare, divided by 2.471.
       timing: At the first symptoms. Interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "पहले लक्षण दिखते ही छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 25
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
@@ -90,11 +101,20 @@ remedies:
       - "Choose varieties listed by the ICAR package as rust tolerant: PK 1024, PK 1029, JS 80-21, Indira Soya 9, MAUS 61-2."
       - Scout lower leaves once a week from flowering, especially after cloudy drizzly spells, and check the underside of leaves.
       - Collect and destroy volunteer soybean and crop residue after harvest.
+    options_hi:
+      - "बचाव के लिए बुवाई के 30, 45 और 60 दिन बाद 1 प्रतिशत (10 मिली प्रति लीटर) कच्चा नीम तेल छिड़कें (NIPHM IPM पैकेज)।"
+      - "ICAR पैकेज में बताई रतुआ सहनशील किस्में चुनें: PK 1024, PK 1029, JS 80-21, Indira Soya 9, MAUS 61-2।"
+      - "फूल आने से हफ़्ते में एक बार निचली पत्तियाँ देखें, ख़ासकर बादल और फुहार के बाद, और पत्तियों के नीचे की सतह भी जाँचें।"
+      - "कटाई के बाद खेत में अपने आप उगे सोयाबीन और फसल के अवशेष इकट्ठा करके नष्ट करें।"
 escalate:
   when:
     - Pustules are on upper leaves as well as lower leaves, or leaves are yellowing and falling early.
     - Several days of cloudy, drizzly weather are forecast and the first pustules are already present.
     - The farmer cannot tell rust from bacterial pustule or leaf spot.
+  when_hi:
+    - "ऊपर की पत्तियों पर भी निचली पत्तियों जैसे दाने हैं, या पत्तियाँ पीली पड़कर जल्दी झड़ रही हैं।"
+    - "कई दिन बादल और फुहार का अनुमान है और पहले दाने पहले से दिख रहे हैं।"
+    - "किसान रतुआ को बैक्टीरियल पस्चूल या पत्ती धब्बे से अलग नहीं पहचान पा रहा।"
   contact: kcc_kvk
 sources:
   - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
@@ -111,3 +131,4 @@ review:
   flags:
     - "NIPHM says rust is regular in Maharashtra, Karnataka and NE hills, and occasional in MP. Agronomist to confirm how common it is in Malwa."
     - "Symptom wording is standard plant pathology description, not copied from a single cited page."
+    - "hi text (timing_hi, ppe_hi, options_hi, when_hi) was drafted by Claude, not a native speaker or agronomist: needs native + agronomist review before the pilot."

@@ -7,7 +7,7 @@ connection, and the session pushes everything the app should see through a `Sink
 
 from typing import Any, Literal, Protocol
 
-from sarathi.gateway.protocol import UiAction
+from sarathi.gateway.protocol import ImageAttached, UiAction
 from sarathi.gateway.results import IST, AgentName, Card, ToolResult
 from sarathi.voice import ToolSpec
 
@@ -41,6 +41,7 @@ class ToolSession(Protocol):
     async def on_turn_complete(self) -> None: ...
     async def on_ui_action(self, msg: UiAction) -> None: ...
     async def on_ui_speak(self, card_id: str) -> None: ...
+    async def on_image_attached(self, msg: ImageAttached) -> None: ...
 
 
 class ToolHost(Protocol):

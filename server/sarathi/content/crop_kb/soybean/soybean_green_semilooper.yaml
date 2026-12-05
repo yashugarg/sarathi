@@ -34,6 +34,7 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 150 ml per hectare in 500 to 750 litres per hectare, divided by 2.471; per litre assumes 500 litres per hectare.
       timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "जब नुकसान की सीमा पार हो जाए तब छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 22
       ppe: &ppe_standard
         - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
@@ -41,6 +42,12 @@ remedies:
         - Do not spray in hot or windy conditions or against the wind.
         - Wash hands and bathe with soap after work and wash the clothes at once.
         - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      ppe_hi: &ppe_hi_standard
+        - "मिलाते, बीज उपचार करते और छिड़काव करते समय पूरी बाँह के कपड़े, रबर के दस्ताने, मास्क और चश्मा पहनें।"
+        - "दवा के साथ काम करते समय खाना, पीना या धूम्रपान न करें।"
+        - "तेज़ गर्मी या तेज़ हवा में, या हवा के विपरीत दिशा में छिड़काव न करें।"
+        - "काम के बाद हाथ धोएँ, साबुन से नहाएँ और कपड़े तुरंत धो लें।"
+        - "बंद नोज़ल को मुँह से न फूँकें। और सावधानियों के लिए दवा का लेबल पढ़ें।"
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -56,8 +63,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 333 ml per hectare in 500 litres per hectare, divided by 2.471.
       timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "जब नुकसान की सीमा पार हो जाए तब छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 31
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -73,8 +82,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 425 ml per hectare in 500 litres per hectare, divided by 2.471.
       timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "जब नुकसान की सीमा पार हो जाए तब छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 20
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -90,11 +101,20 @@ remedies:
       - Hand-pick larvae in small fields and destroy them.
       - Conserve natural enemies (spiders, predatory bugs, parasitic wasps) by avoiding unnecessary broad-spectrum sprays.
       - "Choose varieties listed by the ICAR package as less affected: NRC 7, NRC 37, Pusa 16, Pusa 20, Pusa 24, JS 93-05, JS 97-52, MAUS 47."
+    options_hi:
+      - "बैसिलस थुरिंजिएन्सिस var. कुर्स्टाकी (सीरोटाइप H-39, 3b, स्ट्रेन Z-52) 0.75 किलो प्रति हेक्टेयर (लगभग 300 ग्राम प्रति एकड़) को 200 लीटर पानी प्रति एकड़ में छिड़कें। CIB&RC ने इसे सोयाबीन सेमीलूपर के लिए सूचीबद्ध किया है; NIPHM की सलाह है कि नमी 75 प्रतिशत से ऊपर हो और इल्लियाँ छोटी हों तब छिड़कें।"
+      - "छोटे खेतों में इल्लियों को हाथ से चुनकर नष्ट करें।"
+      - "मित्र कीट (मकड़ी, शिकारी कीड़े, परजीवी ततैया) बचाने के लिए बेवजह तेज़ असर वाली दवाओं का छिड़काव न करें।"
+      - "ICAR पैकेज में बताई कम प्रभावित किस्में चुनें: NRC 7, NRC 37, Pusa 16, Pusa 20, Pusa 24, JS 93-05, JS 97-52, MAUS 47।"
 escalate:
   when:
     - More than 2 larvae per metre row at flowering and the crop is already losing a lot of leaf.
     - Larvae are feeding on flowers and pods and the farmer is unsure which caterpillar it is.
     - Plants are being stripped to veins across much of the field.
+  when_hi:
+    - "फूल आते समय प्रति मीटर कतार 2 से ज़्यादा इल्लियाँ हैं और फसल की बहुत पत्तियाँ पहले ही खराब हो चुकी हैं।"
+    - "इल्लियाँ फूल और फलियाँ खा रही हैं और किसान को पक्का नहीं कि कौन सी इल्ली है।"
+    - "खेत के बड़े हिस्से में पौधों की पत्तियाँ खाकर सिर्फ़ नसें बची हैं।"
   contact: kcc_kvk
 sources:
   - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
@@ -117,3 +137,4 @@ review:
     - "NIPHM also lists quinalphos 25 EC at 1000 ml/ha for defoliators; not included because the CIB&RC row for quinalphos on soybean names leaf weevil only."
     - "Bt dose is per hectare in the CIB&RC list; the per-acre figure is a calculation. Strain and product potency vary by brand; follow the label."
     - "Hindi alias list includes common farmer terms; agronomist or field staff to confirm regional usage."
+    - "hi text (timing_hi, ppe_hi, options_hi, when_hi) was drafted by Claude, not a native speaker or agronomist: needs native + agronomist review before the pilot."

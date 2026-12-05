@@ -35,6 +35,7 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 750 to 1000 g per hectare in 500 litres per hectare, divided by 2.471.
       timing: At the first signs of pod blight at flowering and pod stage in humid weather. Number of sprays and interval are not given in the CIB&RC list; follow the label.
+      timing_hi: "नम मौसम में फूल और फली की अवस्था में फली झुलसा के पहले लक्षण दिखते ही छिड़कें। कितने छिड़काव और कितने दिन के अंतर पर, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 23
       ppe: &ppe_standard
         - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
@@ -42,6 +43,12 @@ remedies:
         - Do not spray in hot or windy conditions or against the wind.
         - Wash hands and bathe with soap after work and wash the clothes at once.
         - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      ppe_hi: &ppe_hi_standard
+        - "मिलाते, बीज उपचार करते और छिड़काव करते समय पूरी बाँह के कपड़े, रबर के दस्ताने, मास्क और चश्मा पहनें।"
+        - "दवा के साथ काम करते समय खाना, पीना या धूम्रपान न करें।"
+        - "तेज़ गर्मी या तेज़ हवा में, या हवा के विपरीत दिशा में छिड़काव न करें।"
+        - "काम के बाद हाथ धोएँ, साबुन से नहाएँ और कपड़े तुरंत धो लें।"
+        - "बंद नोज़ल को मुँह से न फूँकें। और सावधानियों के लिए दवा का लेबल पढ़ें।"
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
@@ -57,8 +64,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 625 ml per hectare in 500 litres per hectare, divided by 2.471.
       timing: At the first signs of pod blight at flowering and pod stage. Interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "फूल और फली की अवस्था में फली झुलसा के पहले लक्षण दिखते ही छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 14
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
@@ -72,9 +81,11 @@ remedies:
       dose_per_kg_seed: 3 g
       dose_basis: NIPHM IPM package, 3 g per kg seed, for anthracnose and pod blight.
       timing: Treat seed before sowing to reduce seed-borne infection.
+      timing_hi: "बुवाई से पहले बीज उपचार करें, इससे बीज से फैलने वाला संक्रमण कम होता है।"
       phi_days: null
       phi_not_applicable: true
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: not_found
         source_url: https://ppqs.gov.in/sites/default/files/Fungicide%20MUP%20%20as%20on%2030.09.2026.pdf
@@ -90,11 +101,20 @@ remedies:
       - Avoid very dense sowing and keep rows open so the crop dries quickly after rain.
       - Collect and destroy crop residue after harvest, deep plough in summer, and rotate crops.
       - Choose varieties listed by the ICAR package as less affected, for example JS 80-21, PK 472, Pusa 37, NRC 12.
+    options_hi:
+      - "ऐसे खेत का साफ़, स्वस्थ बीज लें जिसमें फली झुलसा नहीं था, और बीज उपचार करें।"
+      - "बहुत घनी बुवाई न करें और कतारें खुली रखें ताकि बारिश के बाद फसल जल्दी सूखे।"
+      - "कटाई के बाद फसल के अवशेष इकट्ठा करके नष्ट करें, गर्मी में गहरी जुताई करें और फसल चक्र अपनाएँ।"
+      - "ICAR पैकेज में बताई कम प्रभावित किस्में चुनें, जैसे JS 80-21, PK 472, Pusa 37, NRC 12।"
 escalate:
   when:
     - Pods are blackening in many plants during rainy weather.
     - Symptoms were already visible at flowering and are moving up the plant.
     - The farmer cannot separate it from rust, Myrothecium or Rhizoctonia blight.
+  when_hi:
+    - "बारिश के मौसम में कई पौधों की फलियाँ काली पड़ रही हैं।"
+    - "लक्षण फूल आते समय ही दिख गए थे और पौधे में ऊपर की ओर बढ़ रहे हैं।"
+    - "किसान इसे रतुआ, माइरोथीशियम या राइज़ोक्टोनिया झुलसा से अलग नहीं पहचान पा रहा।"
   contact: kcc_kvk
 sources:
   - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
@@ -111,3 +131,4 @@ review:
   flags:
     - "Symptom descriptions are standard plant pathology wording consistent with the NIPHM package disease list; no photo-level source was read. Agronomist to confirm."
     - "Number of sprays and interval for thiophanate-methyl and tebuconazole unconfirmed."
+    - "hi text (timing_hi, ppe_hi, options_hi, when_hi) was drafted by Claude, not a native speaker or agronomist: needs native + agronomist review before the pilot."

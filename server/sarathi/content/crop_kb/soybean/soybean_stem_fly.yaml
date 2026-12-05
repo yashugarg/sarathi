@@ -33,6 +33,7 @@ remedies:
       dose_per_kg_seed: 6 ml
       dose_basis: CIB&RC seed-treatment row (1.8 g a.i. per kg seed = 6 ml per kg seed) for soybean stem fly, girdle beetle and whitefly.
       timing: Treat seed just before sowing; this is the main protection for the first weeks.
+      timing_hi: "बुवाई से ठीक पहले बीज उपचार करें; शुरुआती हफ़्तों में यही मुख्य बचाव है।"
       phi_days: null
       phi_not_applicable: true
       ppe: &ppe_standard
@@ -41,6 +42,12 @@ remedies:
         - Do not spray in hot or windy conditions or against the wind.
         - Wash hands and bathe with soap after work and wash the clothes at once.
         - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      ppe_hi: &ppe_hi_standard
+        - "मिलाते, बीज उपचार करते और छिड़काव करते समय पूरी बाँह के कपड़े, रबर के दस्ताने, मास्क और चश्मा पहनें।"
+        - "दवा के साथ काम करते समय खाना, पीना या धूम्रपान न करें।"
+        - "तेज़ गर्मी या तेज़ हवा में, या हवा के विपरीत दिशा में छिड़काव न करें।"
+        - "काम के बाद हाथ धोएँ, साबुन से नहाएँ और कपड़े तुरंत धो लें।"
+        - "बंद नोज़ल को मुँह से न फूँकें। और सावधानियों के लिए दवा का लेबल पढ़ें।"
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -56,8 +63,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 300 ml per hectare in 500 litres per hectare, divided by 2.471.
       timing: When stem fly damage is seen in young crop. Repeat interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "छोटी फसल में तना मक्खी का नुकसान दिखे तब छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 31
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -73,8 +82,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 50 ml per hectare in 500 litres per hectare, divided by 2.471.
       timing: When stem fly damage is seen in young crop. Repeat interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "छोटी फसल में तना मक्खी का नुकसान दिखे तब छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 44
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -90,11 +101,20 @@ remedies:
       - Pull out and destroy wilted seedlings with maggots or pupae in the stem, so they do not carry on to the rest of the crop.
       - "Choose varieties the ICAR package lists as less affected: JS 335, PK 262, NRC 12, NRC 37, MACS 124, MAUS 2, MAUS 47."
       - Conserve parasitic wasps and other natural enemies by avoiding unnecessary sprays.
+    options_hi:
+      - "मानसून की पहली अच्छी बारिश के साथ समय पर बुवाई करें; देर से बोई फसल में तना मक्खी ज़्यादा लगती है।"
+      - "तने में इल्ली या प्यूपा वाले मुरझाए पौधे उखाड़कर नष्ट करें, ताकि बाकी फसल में न फैलें।"
+      - "ICAR पैकेज में बताई कम प्रभावित किस्में चुनें: JS 335, PK 262, NRC 12, NRC 37, MACS 124, MAUS 2, MAUS 47।"
+      - "परजीवी ततैया और दूसरे मित्र कीट बचाने के लिए बेवजह छिड़काव न करें।"
 escalate:
   when:
     - Many seedlings are dying in the first two to three weeks after emergence.
     - Stem damage is seen but the farmer cannot find the small hole or reddish tunnel and is unsure of the cause.
     - Replanting is being considered because of seedling loss.
+  when_hi:
+    - "उगने के बाद पहले दो से तीन हफ़्तों में बहुत से पौधे मर रहे हैं।"
+    - "तने में नुकसान दिख रहा है पर किसान को छोटा छेद या लाल-भूरी सुरंग नहीं मिल रही और कारण पक्का नहीं।"
+    - "पौधे मरने की वजह से दोबारा बुवाई का सोचा जा रहा है।"
   contact: kcc_kvk
 sources:
   - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
@@ -117,3 +137,4 @@ review:
     - "No economic threshold for stem fly found in the sources read."
     - "NIPHM says a spray at 10 to 15 days after germination may be used for heavy seedling mortality, but the product and dose in the extracted text are garbled (units given as litres per hectare); not used."
     - "Symptom wording is standard entomology description, not copied from a single cited page."
+    - "hi text (timing_hi, ppe_hi, options_hi, when_hi) was drafted by Claude, not a native speaker or agronomist: needs native + agronomist review before the pilot."

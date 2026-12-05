@@ -36,6 +36,7 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 150 ml per hectare in 500 to 750 litres per hectare, divided by 2.471; per litre assumes 500 litres per hectare.
       timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "जब नुकसान की सीमा पार हो जाए तब छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 22
       ppe: &ppe_standard
         - Full-sleeve clothes, rubber gloves, face mask and goggles while mixing, treating seed and spraying.
@@ -43,6 +44,12 @@ remedies:
         - Do not spray in hot or windy conditions or against the wind.
         - Wash hands and bathe with soap after work and wash the clothes at once.
         - Do not blow a blocked nozzle with the mouth. Read the product label for any extra precautions.
+      ppe_hi: &ppe_hi_standard
+        - "मिलाते, बीज उपचार करते और छिड़काव करते समय पूरी बाँह के कपड़े, रबर के दस्ताने, मास्क और चश्मा पहनें।"
+        - "दवा के साथ काम करते समय खाना, पीना या धूम्रपान न करें।"
+        - "तेज़ गर्मी या तेज़ हवा में, या हवा के विपरीत दिशा में छिड़काव न करें।"
+        - "काम के बाद हाथ धोएँ, साबुन से नहाएँ और कपड़े तुरंत धो लें।"
+        - "बंद नोज़ल को मुँह से न फूँकें। और सावधानियों के लिए दवा का लेबल पढ़ें।"
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -58,8 +65,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 333 ml per hectare in 500 litres per hectare, divided by 2.471.
       timing: When the threshold is crossed, preferably in the evening when larvae feed. Repeat interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "जब नुकसान की सीमा पार हो जाए तब छिड़कें, बेहतर है शाम को जब इल्लियाँ खाती हैं। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 36
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -75,8 +84,10 @@ remedies:
       water_per_acre: 200 litres
       dose_basis: CIB&RC 425 ml per hectare in 500 litres per hectare, divided by 2.471.
       timing: When the threshold is crossed. Repeat interval is not given in the CIB&RC list; follow the label.
+      timing_hi: "जब नुकसान की सीमा पार हो जाए तब छिड़कें। दोबारा कब छिड़कना है, यह CIB&RC सूची में नहीं है; लेबल देखकर करें।"
       phi_days: 20
       ppe: *ppe_standard
+      ppe_hi: *ppe_hi_standard
       registration:
         status: registered
         source_url: https://ppqs.gov.in/sites/default/files/MUP%20%28insecticide%29%20%2030.09.2026.pdf
@@ -92,11 +103,20 @@ remedies:
       - Sow castor as a trap crop around the field and remove the caterpillars that collect on it (NIPHM IPM package).
       - "Spray Bacillus thuringiensis var. kurstaki (serotype H-39, 3b, strain Z-52) at 0.75 kg per hectare (about 300 g per acre) in 200 litres of water per acre when larvae are small (CIB&RC bio-insecticide list: soybean Spodoptera)."
       - Install pheromone traps to watch moth arrival and conserve natural enemies.
+    options_hi:
+      - "सुबह जल्दी पत्तियों पर अंडों के गुच्छे और छोटी इल्लियों के झुंड हाथ से इकट्ठा करके नष्ट करें।"
+      - "खेत के चारों ओर अरंडी ट्रैप फसल के रूप में बोएँ और उस पर इकट्ठा इल्लियाँ हटाएँ (NIPHM IPM पैकेज)।"
+      - "इल्लियाँ छोटी हों तब बैसिलस थुरिंजिएन्सिस var. कुर्स्टाकी (सीरोटाइप H-39, 3b, स्ट्रेन Z-52) 0.75 किलो प्रति हेक्टेयर (लगभग 300 ग्राम प्रति एकड़) को 200 लीटर पानी प्रति एकड़ में छिड़कें (CIB&RC जैव-कीटनाशक सूची: सोयाबीन स्पोडोप्टेरा)।"
+      - "पतंगे के आने पर नज़र रखने के लिए फेरोमोन ट्रैप लगाएँ और मित्र कीट बचाएँ।"
 escalate:
   when:
     - More than 4 larvae per metre row at flowering, or the field is being stripped fast.
     - Caterpillars are moving in large groups from a neighbouring field.
     - The farmer is unsure which caterpillar it is, or a recent spray did not work.
+  when_hi:
+    - "फूल आते समय प्रति मीटर कतार 4 से ज़्यादा इल्लियाँ हैं, या खेत तेज़ी से साफ़ हो रहा है।"
+    - "इल्लियाँ पड़ोस के खेत से बड़े झुंड में आ रही हैं।"
+    - "किसान को पक्का नहीं कि कौन सी इल्ली है, या हाल का छिड़काव काम नहीं आया।"
   contact: kcc_kvk
 sources:
   - title: ICAR-NIPHM Integrated Pest Management Package for Soybean
@@ -117,3 +137,4 @@ review:
   flags:
     - "Insecticide resistance in Spodoptera litura is widely reported; agronomist to advise on rotation of modes of action."
     - "Egg-mass and larval description is standard entomology wording, not copied from a single cited page."
+    - "hi text (timing_hi, ppe_hi, options_hi, when_hi) was drafted by Claude, not a native speaker or agronomist: needs native + agronomist review before the pilot."

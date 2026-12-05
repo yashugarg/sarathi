@@ -232,8 +232,10 @@ async def _pump_client(
                 _spawn(jobs, _run_ui(conn, host.on_ui_action(msg)))
             case protocol.UiSpeak():
                 _spawn(jobs, _run_ui(conn, host.on_ui_speak(msg.card_id)))
+            case protocol.ImageAttached():
+                _spawn(jobs, _run_ui(conn, host.on_image_attached(msg)))
             case _:
-                # ping is a keepalive; image.attached is routed by ticket 15.
+                # ping is a keepalive
                 log.debug("client message ignored", extra={"type": msg.type})
 
 
