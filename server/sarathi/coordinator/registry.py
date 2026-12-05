@@ -92,12 +92,16 @@ class Agent:
     # This Agent's facts for the Roundup and the Briefing (coordinator/summary.py).
     summary_today: SummaryProvider | None = None
 
-    def prompt(self, locale: str) -> str:
-        for loc in (locale, "hi"):
-            path = self.package / f"prompt.{loc}.md"
-            if path.exists():
-                return path.read_text(encoding="utf-8").strip()
-        return ""
+    def prompt(self, locale: str, mode: str = "talk") -> str:
+        """`prompt.<locale>.md`, plus `prompt.<mode>.<locale>.md` when the Session mode has one."""
+        parts = []
+        for stem in ("prompt", f"prompt.{mode}") if mode != "talk" else ("prompt",):
+            for loc in (locale, "hi"):
+                path = self.package / f"{stem}.{loc}.md"
+                if path.exists():
+                    parts.append(path.read_text(encoding="utf-8").strip())
+                    break
+        return "\n\n".join(parts)
 
 
 class ToolRegistry:

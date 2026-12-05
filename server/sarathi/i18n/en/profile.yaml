@@ -1,0 +1,23 @@
+# Spoken lines of the Profile Agent (voice onboarding, O-2/O-3/O-4). Areas are computed by code.
+consent: "I process what you say on Google servers, which may be in the US or Europe. Your voice is not saved. Do you agree?"
+consent_needed: "I need your permission first. Ask: do you agree?"
+consent_saved: "Thank you, your permission is recorded."
+saved: "Okay, saved."
+saved_area: "{crop}: {bigha} bigha, which is {acres} acres, saved."
+need_factor: "How many acres is one bigha in your district? Tell me and I will use that."
+no_farmer: "Your account was not found. Please try again in a moment."
+permission:
+  mic: "I need microphone permission to talk. Tap 'Allow' on the screen."
+  camera: "I need camera permission for crop photos. Tap 'Allow' on the screen."
+  notifications: "I need notification permission for the daily price update. Tap 'Allow' on the screen."
+profile_card: "{name}, your profile is ready."
+ask:
+  language: "Language: Hindi or English?"
+  name: "What is your name?"
+  location: "Which village and district?"
+  crops: "Which crops, and how many bigha or acres?"
+  plots: "Name your plots and their area, or skip."
+  mandis: "Which mandis do you want prices from?"
+  workers: "Who are your regular workers?"
+  dealer: "Who is your main input dealer?"
+  done: "Your profile is complete."

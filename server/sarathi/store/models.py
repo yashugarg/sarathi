@@ -12,6 +12,11 @@ from sarathi.domain.money import Paise
 DRAFT_TTL = timedelta(minutes=15)  # HLD §7.2: counted from the Draft's last change
 
 
+class Consent(BaseModel):
+    version: str
+    at: datetime
+
+
 class Farmer(BaseModel):
     id: str
     name: str
@@ -25,6 +30,8 @@ class Farmer(BaseModel):
     mandi_ids: list[str] = Field(default_factory=list)
     briefing_time: str = "06:00"
     current_season_id: str | None = None
+    consent: Consent | None = None  # O-4 basic
+    onboarding_done: list[str] = Field(default_factory=list)  # steps answered or skipped (O-2)
 
 
 class Plot(BaseModel):

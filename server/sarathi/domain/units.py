@@ -34,8 +34,9 @@ def _factor(district: str) -> float:
         raise UnknownDistrictError(district) from None
 
 
-def bigha_to_acres(bigha: float, district: str) -> float:
-    return round(bigha * _factor(district), 4)
+def bigha_to_acres(bigha: float, district: str, factor: float | None = None) -> float:
+    """`factor` is a farmer-stated acres-per-bigha; it wins over the district table (O-8)."""
+    return round(bigha * (factor if factor else _factor(district)), 4)
 
 
 def acres_to_bigha(acres: float, district: str) -> float:
