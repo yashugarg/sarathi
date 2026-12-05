@@ -52,13 +52,12 @@ void main() {
         await tester.pumpWidget(host(buildCard(card, fakeChannel([])), lang));
         expect(tester.takeException(), isNull);
         final l = await AppLocalizations.delegate.load(Locale(lang));
-        // Price and confirm cards carry their own buttons ("फिर सुनाओ"; the mic row for confirm).
-        final own = name.startsWith('price_today')
-            ? l.cardSpeakAgain
-            : name.startsWith('entry_confirm')
-                ? null
-                : l.cardSpeak;
-        if (own != null) expect(find.text(own), findsOneWidget);
+        // Price and confirm cards carry their own controls (a speaker icon; the voice hint for confirm).
+        if (name.startsWith('price_today')) {
+          expect(find.byTooltip(l.cardSpeakAgain), findsOneWidget);
+        } else if (!name.startsWith('entry_confirm')) {
+          expect(find.text(l.cardSpeak), findsOneWidget);
+        }
       });
     }
   }
@@ -106,13 +105,13 @@ void main() {
     final first = tester.widget<Container>(find.byKey(const ValueKey('price-row-0')));
     expect((first.decoration as BoxDecoration).color, AgentStyle.mandi.tint);
     expect(find.text('₹4,850'), findsOneWidget);
-    await tester.tap(find.text('फिर सुनाओ'));
+    await tester.tap(find.byTooltip('फिर सुनाओ'));
     expect(sent.single.toJson()['type'], 'ui.speak');
     await tester.tap(find.text('पूरा भाव देखें'));
     expect(opened, 'soybean');
   });
 
-  testWidgets('confirm card: tiles say who / what / when and edit calls back', (tester) async {
+  testWidgets('confirm card: amount and who / what / when line; edit calls back', (tester) async {
     final sent = <ClientMessage>[];
     String? edited;
     final actions = CardActions(send: sent.add, clock: () => _now, onEdit: (c) => edited = c);
@@ -120,9 +119,9 @@ void main() {
     await tester.pumpWidget(host(buildCard(card, actions), 'hi'));
     expect(find.text('पक्का करें'), findsOneWidget);
     expect(find.text('अभी सेव नहीं हुआ'), findsOneWidget);
-    for (final t in ['किसको', 'क्या', 'कब', 'आज']) {
-      expect(find.text(t), findsOneWidget, reason: t);
-    }
+    // Amount, then "who · what · when" on one line.
+    expect(find.text('₹500'), findsOneWidget);
+    expect(find.text('रामू · पेशगी · आज'), findsOneWidget);
     await tester.tap(find.text('बदलो'));
     expect(edited, card.cardId);
     // Yesterday and older dates.
@@ -130,12 +129,12 @@ void main() {
       buildCard(card, CardActions(send: (_) {}, clock: () => _now.add(const Duration(days: 1)))),
       'hi',
     ));
-    expect(find.text('कल'), findsOneWidget);
+    expect(find.text('रामू · पेशगी · कल'), findsOneWidget);
     await tester.pumpWidget(host(
       buildCard(card, CardActions(send: (_) {}, clock: () => _now.add(const Duration(days: 5)))),
       'hi',
     ));
-    expect(find.text('20 नवंबर 2026'), findsOneWidget);
+    expect(find.text('रामू · पेशगी · 20 नवंबर 2026'), findsOneWidget);
   });
 
   testWidgets('entry_confirm shows rupee amount with Indian grouping', (

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../app/router.dart';
 import '../../core/live/live_session.dart';
 import '../../core/protocol/card_agent.dart';
 import '../../core/protocol/messages.dart';
+import '../../core/ui/sarathi_ui.dart';
 import '../crop/photo_button.dart';
 import 'card_stack.dart';
 
@@ -25,6 +27,8 @@ class OrbScreen extends ConsumerStatefulWidget {
 
 class _OrbScreenState extends ConsumerState<OrbScreen> {
   StreamSubscription? _nav;
+  final _scroll = ScrollController();
+  int _shownCards = 0;
 
   @override
   void initState() {
@@ -51,6 +55,7 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
   @override
   void dispose() {
     _nav?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -63,15 +68,6 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
     return s.cards.isEmpty ? 'sarathi' : agentOfCard(s.cards.last.payload);
   }
 
-  void _close(LiveSession session, bool active) {
-    if (active) unawaited(session.end());
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(Routes.home);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -79,509 +75,476 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
     final session = ref.read(liveSessionProvider.notifier);
     final active =
         s.status != LiveStatus.idle && s.status != LiveStatus.degraded;
-    final label = switch (s.status) {
-      LiveStatus.idle => l10n.orbTapToTalk,
-      LiveStatus.connecting => l10n.orbConnecting,
-      LiveStatus.listening => l10n.orbListening,
-      LiveStatus.speaking => l10n.orbSpeaking,
-      LiveStatus.closing => l10n.orbConnecting,
-      LiveStatus.reconnecting => l10n.orbReconnecting,
-      LiveStatus.degraded =>
-        s.errorCode == 'mic_denied' ? l10n.orbMicDenied : l10n.orbDegraded,
-    };
     final locale = Localizations.localeOf(context).languageCode;
     final agent = _activeAgent(s);
-    final answered = s.sarathi != null || s.cards.isNotEmpty;
-    final confirming =
-        s.cards.isNotEmpty && s.cards.last.payload is EntryConfirm;
+    final replyText = s.sarathi?.text ?? '';
+    final farmerText = s.farmer?.text ?? '';
+    // Answer layout: Sarathi has replied (or a card is up) and the farmer is not mid-sentence.
+    final answered = replyText.isNotEmpty ||
+        (s.cards.isNotEmpty &&
+            (s.farmer == null || s.farmer!.isFinal || s.status == LiveStatus.speaking));
+    final glowing = s.status == LiveStatus.listening || s.status == LiveStatus.speaking;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
 
-    Widget orb(double size) => _OrbButton(
-      size: size,
-      status: s.status,
-      holdToTalk: s.holdToTalk && active,
-      onTap: () {
-        if (s.status == LiveStatus.idle || s.status == LiveStatus.degraded) {
-          unawaited(session.start(locale: locale));
-        }
-      },
-      onPress: session.pressTalk,
-      onRelease: session.releaseTalk,
-    );
+    if (s.cards.length != _shownCards) {
+      _shownCards = s.cards.length;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      });
+    }
+
+    final Widget content;
+    if (s.status == LiveStatus.idle || s.status == LiveStatus.degraded) {
+      content = _StartBody(
+        message: s.status == LiveStatus.degraded
+            ? (s.errorCode == 'mic_denied' ? l10n.orbMicDenied : l10n.orbDegraded)
+            : l10n.orbHint,
+        label: s.status == LiveStatus.degraded ? l10n.orbRetry : l10n.orbTapToTalk,
+        onStart: () => unawaited(session.start(locale: locale)),
+      );
+    } else if (!answered) {
+      content = _ListeningWords(words: s.farmer);
+    } else {
+      content = ListView(
+        controller: _scroll,
+        padding: const EdgeInsets.only(top: 28, bottom: 12),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (farmerText.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      farmerText,
+                      key: const ValueKey('talk-farmer'),
+                      style: const TextStyle(
+                          fontSize: 17, height: 1.4, color: SarathiColors.muted),
+                    ),
+                  ),
+                if (replyText.isNotEmpty)
+                  Text(
+                    replyText,
+                    key: const ValueKey('talk-reply'),
+                    style: const TextStyle(
+                        fontSize: 22, height: 1.4, fontWeight: FontWeight.w600),
+                  ),
+                if (s.sarathi?.cutOff ?? false)
+                  Text(
+                    l10n.orbCutOff,
+                    style: const TextStyle(fontSize: 15, color: SarathiColors.muted),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          CardStack(cards: s.cards),
+        ],
+      );
+    }
 
     return Scaffold(
       backgroundColor: SarathiColors.ground,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _RoundButton(
-                    tooltip: l10n.orbEnd,
-                    icon: Icons.close,
-                    onPressed: () => _close(session, active),
-                  ),
-                  _AgentChip(agent: agent, label: l10n.orbAgentChip(agent)),
-                  const CropPhotoButton(),
-                ],
-              ),
+      body: Stack(
+        children: [
+          Positioned(
+            left: -60,
+            right: -60,
+            bottom: answered ? -190 : -150,
+            height: 360,
+            child: _Glow(
+              opacity: answered ? 0.4 : 0.55,
+              breathing: glowing && !s.paused && !reduceMotion,
             ),
-            Expanded(
-              child: answered
-                  ? ListView(
-                      padding: const EdgeInsets.only(top: 20, bottom: 12),
-                      children: [
-                        if (s.farmer != null)
-                          _FarmerBubble(
-                            label: l10n.orbYouSaid,
-                            text: s.farmer!.text,
-                            dim: !s.farmer!.isFinal,
-                          ),
-                        if (s.sarathi != null)
-                          _SarathiCaption(
-                            label: l10n.agentSarathi,
-                            text: s.sarathi!.text,
-                          ),
-                        if (s.sarathi?.cutOff ?? false)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Text(
-                              l10n.orbCutOff,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                color: SarathiColors.muted,
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 4),
-                        CardStack(cards: s.cards),
-                      ],
-                    )
-                  : _ListeningBody(
-                      words: s.farmer,
-                      speakingLabel: l10n.orbYouAreSpeaking,
-                      hint: l10n.orbHint,
-                      orb: orb(110),
-                      label: _holdOr(s, active, l10n.orbHoldToTalk, label),
-                    ),
-            ),
-            // NF-8: after an answer the status label only shows when something is wrong.
-            if (answered &&
-                (s.status == LiveStatus.degraded ||
-                    s.status == LiveStatus.reconnecting ||
-                    s.status == LiveStatus.connecting))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                child: Text(label,
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w700, color: SarathiColors.danger)),
-              ),
-            if (answered)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                child: Row(
-                  children: [
-                    orb(confirming ? 64 : 72),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
                         children: [
+                          const SarathiMark(size: 28),
+                          const SizedBox(width: 8),
                           Text(
-                            confirming ? l10n.orbSayItToo : l10n.orbAskMore,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            confirming
-                                ? l10n.orbConfirmExamples
-                                : l10n.orbExampleFor(agent),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: SarathiColors.muted,
-                            ),
+                            l10n.agentSarathi,
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            SwitchListTile(
-              title: Text(
-                l10n.orbHoldToTalkMode,
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: SarathiColors.muted,
-                ),
-              ),
-              secondary: const Icon(
-                Icons.touch_app,
-                color: SarathiColors.muted,
-              ),
-              activeThumbColor: SarathiColors.marigold,
-              value: s.holdToTalk,
-              onChanged: session.setHoldToTalk,
-            ),
-            if (!answered)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: active ? () => unawaited(session.end()) : null,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(64, 52),
-                      backgroundColor: SarathiColors.surface,
-                      textStyle: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    icon: const Icon(Icons.stop, color: SarathiColors.danger),
-                    label: Text(l10n.orbEndTalk),
+                      const SizedBox(width: 8),
+                      Flexible(child: _statusPill(l10n, s, agent)),
+                    ],
                   ),
                 ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _holdOr(LiveState s, bool active, String hold, String label) =>
-      s.holdToTalk && active ? hold : label;
-}
-
-/// Round white 48 dp button of the Talk header (close, camera).
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
-    onPressed: onPressed,
-    style: IconButton.styleFrom(
-      fixedSize: const Size(48, 48),
-      backgroundColor: SarathiColors.surface,
-      foregroundColor: SarathiColors.ink,
-      side: const BorderSide(color: SarathiColors.border),
-    ),
-    icon: Icon(icon),
-  );
-}
-
-/// Nothing answered yet: the farmer's live words, then the big mic.
-class _ListeningBody extends StatelessWidget {
-  const _ListeningBody({
-    required this.words,
-    required this.speakingLabel,
-    required this.hint,
-    required this.orb,
-    required this.label,
-  });
-  final Utterance? words;
-  final String speakingLabel, hint, label;
-  final Widget orb;
-
-  @override
-  Widget build(BuildContext context) => CustomScrollView(
-    slivers: [
-      SliverFillRemaining(
-        hasScrollBody: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 40, 24, 0),
-              child: words == null
-                  ? null
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          words!.text,
-                          style: TextStyle(
-                            fontSize: 30,
-                            height: 1.3,
-                            fontWeight: FontWeight.w700,
-                            // The part still being heard is dim until the transcript is final.
-                            color: words!.isFinal
-                                ? SarathiColors.ink
-                                : SarathiColors.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          speakingLabel,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: SarathiColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-            const Spacer(),
-            orb,
-            const SizedBox(height: 14),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                hint,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: SarathiColors.muted,
+                Expanded(child: content),
+                _ControlBar(
+                  paused: s.paused,
+                  canPause: active,
+                  onPause: () => session.setPaused(!s.paused),
+                  onEnd: () {
+                    if (active) unawaited(session.end());
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go(Routes.home);
+                    }
+                  },
                 ),
-              ),
-            ),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
-/// What the farmer said, as a chat bubble on the right; dim while still a partial transcript.
-class _FarmerBubble extends StatelessWidget {
-  const _FarmerBubble({
-    required this.label,
-    required this.text,
-    required this.dim,
-  });
-  final String label, text;
-  final bool dim;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerRight,
-    child: Container(
-      constraints: const BoxConstraints(maxWidth: 320),
-      margin: const EdgeInsets.only(bottom: 12, left: 40, right: 20),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: const BoxDecoration(
-        color: SarathiColors.brandHalo,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(18),
-          topRight: Radius.circular(18),
-          bottomLeft: Radius.circular(18),
-          bottomRight: Radius.circular(4),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 16, color: SarathiColors.muted),
-          ),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: dim ? SarathiColors.muted : SarathiColors.ink,
+              ],
             ),
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
+
+  /// The header pill: listening, or the active agent's tint with "{agent} · बोल रहा है / पूछ रहा है".
+  Widget _statusPill(AppLocalizations l10n, LiveState s, String agent) {
+    final lastCard = s.cards.isEmpty ? null : s.cards.last.payload;
+    final asking = lastCard is EntryConfirm || lastCard is Clarify;
+    final name = l10n.orbAgentChip(agent);
+    final hasAgent = agent != 'sarathi';
+    if (s.paused && s.status != LiveStatus.idle && s.status != LiveStatus.degraded) {
+      return _Pill.dot(key: const ValueKey('pill-paused'), text: l10n.orbPaused);
+    }
+    switch (s.status) {
+      case LiveStatus.idle:
+        return _Pill.dot(key: const ValueKey('pill-idle'), text: l10n.orbTapToTalk, dot: SarathiColors.muted);
+      case LiveStatus.connecting || LiveStatus.closing:
+        return _Pill.dot(key: const ValueKey('pill-connecting'), text: l10n.orbConnecting);
+      case LiveStatus.reconnecting:
+        return _Pill.dot(key: const ValueKey('pill-reconnecting'), text: l10n.orbReconnecting, dot: SarathiColors.warn);
+      case LiveStatus.degraded:
+        return _Pill.dot(key: const ValueKey('pill-degraded'), text: l10n.orbOffline, dot: SarathiColors.danger);
+      case LiveStatus.speaking:
+        return hasAgent
+            ? _Pill.agent(agent, l10n.orbAgentSpeaking(name))
+            : _Pill.agent('sarathi', l10n.orbSpeaking);
+      case LiveStatus.listening:
+        if (hasAgent && s.agents.containsValue('working')) {
+          return _Pill.agent(agent, l10n.orbAgentWorking(name));
+        }
+        if (hasAgent && asking) return _Pill.agent(agent, l10n.orbAgentAsking(name));
+        return _Pill.dot(key: const ValueKey('pill-listening'), text: l10n.orbListening);
+    }
+  }
 }
 
-/// Sarathi's spoken reply, as large captions on the left.
-class _SarathiCaption extends StatelessWidget {
-  const _SarathiCaption({required this.label, required this.text});
-  final String label, text;
+/// Header status pill (15/700). `dot` = white pill with a coloured dot; `agent` = agent tint and ink.
+class _Pill extends StatelessWidget {
+  const _Pill._({super.key, required this.text, required this.fg, required this.bg, this.border, this.leading});
+  factory _Pill.dot({Key? key, required String text, Color dot = const Color(0xFF6E55B5)}) => _Pill._(
+        key: key,
+        text: text,
+        fg: SarathiColors.brand,
+        bg: SarathiColors.surface,
+        border: SarathiColors.border,
+        leading: Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+        ),
+      );
+  factory _Pill.agent(String agent, String text) {
+    final st = AgentStyle.of(agent);
+    return _Pill._(
+      key: ValueKey('agent-chip-$agent'),
+      text: text,
+      fg: st.ink,
+      bg: st.tint,
+      leading: Icon(st.icon, size: 16, color: st.ink),
+    );
+  }
+  final String text;
+  final Color fg, bg;
+  final Color? border;
+  final Widget? leading;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12, left: 20, right: 24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 16, color: SarathiColors.muted),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+          border: border == null ? null : Border.all(color: border!),
         ),
-        Text(
-          text,
-          style: const TextStyle(
-            fontSize: 22,
-            height: 1.3,
-            fontWeight: FontWeight.w700,
-            color: SarathiColors.ink,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 6)],
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: fg, height: 1.3),
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 }
 
-/// The active agent in its own tint and ink; plain "सारथी" in brand violet when none is active.
-class _AgentChip extends StatelessWidget {
-  const _AgentChip({required this.agent, required this.label});
-  final String agent, label;
+/// While the farmer speaks: their words large (26/600); the newest, not-yet-final chunk is grey.
+class _ListeningWords extends StatelessWidget {
+  const _ListeningWords({required this.words});
+  final Utterance? words;
 
   @override
   Widget build(BuildContext context) {
-    if (agent == 'sarathi') {
-      return Text(
-        label,
-        style: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-          color: SarathiColors.brand,
-        ),
-      );
-    }
-    final style = AgentStyle.of(agent);
-    return Container(
-      key: ValueKey('agent-chip-$agent'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: style.tint,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(style.icon, size: 18, color: style.ink),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: style.ink,
+    final w = words;
+    if (w == null || w.text.isEmpty) return const SizedBox.shrink(); // never an empty line
+    final cut = (w.text.length - w.pending.length).clamp(0, w.text.length);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 120),
+      child: Center(
+        child: SingleChildScrollView(
+          reverse: true,
+          child: Text.rich(
+            key: const ValueKey('talk-live-words'),
+            TextSpan(children: [
+              TextSpan(text: w.text.substring(0, cut)),
+              TextSpan(
+                text: w.text.substring(cut),
+                style: const TextStyle(color: Color(0xFF9A96B0)),
+              ),
+            ]),
+            style: const TextStyle(
+              fontSize: 26,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: SarathiColors.ink,
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// The mic orb: two soft rings pulse around it while listening/speaking. In hold-to-talk mode,
-/// press and hold sends activity.start / activity.end.
-class _OrbButton extends StatefulWidget {
-  const _OrbButton({
-    required this.size,
-    required this.status,
-    required this.holdToTalk,
-    required this.onTap,
-    required this.onPress,
-    required this.onRelease,
-  });
-  final double size;
-  final LiveStatus status;
-  final bool holdToTalk;
-  final VoidCallback onTap, onPress, onRelease;
+/// Before the session starts (or after it failed): one clear way to start.
+class _StartBody extends StatelessWidget {
+  const _StartBody({required this.message, required this.label, required this.onStart});
+  final String message, label;
+  final VoidCallback onStart;
 
   @override
-  State<_OrbButton> createState() => _OrbButtonState();
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(28, 0, 28, 120),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 22, height: 1.4, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: onStart,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(64, 54),
+                textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 19, fontWeight: FontWeight.w800),
+              ),
+              icon: const Icon(Icons.mic, size: 24),
+              label: Text(label),
+            ),
+          ],
+        ),
+      );
 }
 
-class _OrbButtonState extends State<_OrbButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-
-  bool get _pulsing =>
-      widget.status == LiveStatus.listening ||
-      widget.status == LiveStatus.speaking;
+/// The blurred blue-purple-rose glow at the bottom; breathes while listening or speaking.
+class _Glow extends StatefulWidget {
+  const _Glow({required this.opacity, required this.breathing});
+  final double opacity;
+  final bool breathing;
 
   @override
-  void didUpdateWidget(_OrbButton old) {
+  State<_Glow> createState() => _GlowState();
+}
+
+class _GlowState extends State<_Glow> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Glow old) {
     super.didUpdateWidget(old);
-    if (_pulsing && !_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
-    } else if (!_pulsing && _pulse.isAnimating) {
-      _pulse.stop();
+    _sync();
+  }
+
+  void _sync() {
+    if (widget.breathing && !_c.isAnimating) {
+      _c.repeat(reverse: true);
+    } else if (!widget.breathing && _c.isAnimating) {
+      _c.animateTo(0, duration: const Duration(milliseconds: 400));
     }
   }
 
   @override
   void dispose() {
-    _pulse.dispose();
+    _c.dispose();
     super.dispose();
   }
 
+  // The blurred shape is cached in its own layer; only opacity and scale change per frame.
+  static final _shape = RepaintBoundary(
+    child: ImageFiltered(
+      imageFilter: ImageFilter.blur(sigmaX: 60, sigmaY: 60, tileMode: TileMode.decal),
+      child: const DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.all(Radius.circular(999)),
+          gradient: LinearGradient(
+            colors: [Color(0xFF3A6FC4), Color(0xFF6E55B5), Color(0xFFA84D63)],
+          ),
+        ),
+        child: SizedBox.expand(),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: ExcludeSemantics(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, child) {
+              final t = Curves.easeInOut.transform(_c.value);
+              return Opacity(
+                key: const ValueKey('talk-glow'),
+                opacity: (widget.opacity + 0.1 * t).clamp(0.0, 1.0),
+                child: Transform.scale(scale: 1 + 0.06 * t, child: child),
+              );
+            },
+            child: _shape,
+          ),
+        ),
+      );
+}
+
+/// Fixed bottom bar: photo, pause/resume the mic, end. Three 64 dp circles with 15/700 labels.
+class _ControlBar extends StatelessWidget {
+  const _ControlBar({
+    required this.paused,
+    required this.canPause,
+    required this.onPause,
+    required this.onEnd,
+  });
+  final bool paused, canPause;
+  final VoidCallback onPause, onEnd;
+
   @override
   Widget build(BuildContext context) {
-    // The Home mic's gradient; connecting and degraded are quiet variants on the light ground.
-    final flat = switch (widget.status) {
-      LiveStatus.degraded => const Color(0xFFC25B5B),
-      LiveStatus.reconnecting ||
-      LiveStatus.connecting => const Color(0xFF7A6BC0),
-      _ => null,
-    };
-    final size = widget.size;
-    // Big orb (listening) has two rings; the small one (answer) has a single halo.
-    final big = size > 100;
-    final inner = big ? size * 1.45 : size;
-    final outer = big ? size * 1.9 : size + 16;
-    return GestureDetector(
-      onTap: widget.onTap,
-      onTapDown: widget.holdToTalk ? (_) => widget.onPress() : null,
-      onTapUp: widget.holdToTalk ? (_) => widget.onRelease() : null,
-      onTapCancel: widget.holdToTalk ? widget.onRelease : null,
-      child: AnimatedBuilder(
-        animation: _pulse,
-        builder: (context, _) => Container(
-          width: outer + 16 * _pulse.value,
-          height: outer + 16 * _pulse.value,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: SarathiColors.ringOuter,
-          ),
-          child: Container(
-            width: inner,
-            height: inner,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: big ? SarathiColors.ringInner : SarathiColors.ringOuter,
+    final l10n = AppLocalizations.of(context);
+    final inset = MediaQuery.of(context).padding.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(28, 0, 28, (34 - inset).clamp(12.0, 34.0) + inset),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CropPhotoButton(
+            builder: (context, checking, onTap) => _RoundControl(
+              key: const ValueKey('talk-photo'),
+              semantics: l10n.photoTake,
+              label: checking ? l10n.photoChecking : l10n.orbPhotoShort,
+              icon: Icons.photo_camera_outlined,
+              spinner: checking,
+              onTap: checking ? null : onTap,
             ),
-            child: Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: flat,
-                gradient: flat == null ? SarathiColors.brandGradient : null,
-              ),
-              child: Icon(
-                widget.holdToTalk ? Icons.touch_app : Icons.mic,
-                size: size * 0.4,
-                color: Colors.white,
+          ),
+          _RoundControl(
+            key: const ValueKey('talk-pause'),
+            semantics: paused ? l10n.orbResume : l10n.orbPause,
+            label: paused ? l10n.orbResume : l10n.orbPause,
+            icon: paused ? Icons.mic : Icons.pause,
+            onTap: canPause ? onPause : null,
+          ),
+          _RoundControl(
+            key: const ValueKey('talk-end'),
+            semantics: l10n.orbEndTalk,
+            label: l10n.orbEnd,
+            icon: Icons.close,
+            danger: true,
+            onTap: onEnd,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoundControl extends StatelessWidget {
+  const _RoundControl({
+    super.key,
+    required this.semantics,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.danger = false,
+    this.spinner = false,
+  });
+  final String semantics, label;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool danger, spinner;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = danger ? Colors.white : SarathiColors.ink;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          button: true,
+          enabled: onTap != null,
+          label: semantics,
+          excludeSemantics: true,
+          child: Material(
+            color: danger ? const Color(0xFFC0392B) : const Color(0xEBFFFFFF),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: 64,
+                height: 64,
+                child: Center(
+                  child: spinner
+                      ? SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2.4, color: fg),
+                        )
+                      : Icon(icon, size: 26, color: fg),
+                ),
               ),
             ),
           ),
         ),
-      ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: SarathiColors.ink),
+        ),
+      ],
     );
   }
 }

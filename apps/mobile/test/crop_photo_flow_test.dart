@@ -85,19 +85,19 @@ void main() {
   testWidgets('checking state clears after 90 s without a diagnosis', (tester) async {
     final hi = AppLocalizationsHi();
     await _pump(tester, Routes.orb);
-    await tester.tap(find.byIcon(Icons.photo_camera));
+    await tester.tap(find.byIcon(Icons.photo_camera_outlined));
     await _pumpFor(tester, 1500);
     expect(find.text(hi.photoChecking), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 91));
     expect(find.text(hi.photoChecking), findsNothing);
-    expect(find.byIcon(Icons.photo_camera), findsOneWidget);
+    expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
   });
 
   testWidgets('checking state clears when the live session ends', (tester) async {
     final hi = AppLocalizationsHi();
     await _pump(tester, Routes.orb);
-    await tester.tap(find.byIcon(Icons.photo_camera));
+    await tester.tap(find.byIcon(Icons.photo_camera_outlined));
     await _pumpFor(tester, 1500);
     expect(find.text(hi.photoChecking), findsOneWidget);
 
@@ -133,7 +133,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.photo_camera));
+    await tester.tap(find.byIcon(Icons.photo_camera_outlined));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 150));
     }

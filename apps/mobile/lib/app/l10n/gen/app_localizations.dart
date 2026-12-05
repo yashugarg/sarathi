@@ -1412,7 +1412,7 @@ abstract class AppLocalizations {
   /// No description provided for @cardPriceSubtitle.
   ///
   /// In hi, this message translates to:
-  /// **'{date} · ₹ प्रति क्विंटल'**
+  /// **'{date} · ₹/क्विंटल'**
   String cardPriceSubtitle(String date);
 
   /// No description provided for @cardTopMandi.
@@ -1432,6 +1432,48 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'पूरा भाव देखें'**
   String get cardFullPrices;
+
+  /// No description provided for @orbAgentSpeaking.
+  ///
+  /// In hi, this message translates to:
+  /// **'{agent} · बोल रहा है'**
+  String orbAgentSpeaking(String agent);
+
+  /// No description provided for @orbAgentAsking.
+  ///
+  /// In hi, this message translates to:
+  /// **'{agent} · पूछ रहा है'**
+  String orbAgentAsking(String agent);
+
+  /// No description provided for @orbPause.
+  ///
+  /// In hi, this message translates to:
+  /// **'रोकें'**
+  String get orbPause;
+
+  /// No description provided for @orbResume.
+  ///
+  /// In hi, this message translates to:
+  /// **'बोलें'**
+  String get orbResume;
+
+  /// No description provided for @orbPaused.
+  ///
+  /// In hi, this message translates to:
+  /// **'रुका हुआ है'**
+  String get orbPaused;
+
+  /// No description provided for @orbPhotoShort.
+  ///
+  /// In hi, this message translates to:
+  /// **'फ़ोटो'**
+  String get orbPhotoShort;
+
+  /// No description provided for @orbOffline.
+  ///
+  /// In hi, this message translates to:
+  /// **'नेटवर्क नहीं है'**
+  String get orbOffline;
 }
 
 class _AppLocalizationsDelegate

@@ -878,7 +878,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cardPriceSubtitle(String date) {
-    return '$date · ₹ per quintal';
+    return '$date · ₹/quintal';
   }
 
   @override
@@ -889,4 +889,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardFullPrices => 'See all prices';
+
+  @override
+  String orbAgentSpeaking(String agent) {
+    return '$agent · speaking';
+  }
+
+  @override
+  String orbAgentAsking(String agent) {
+    return '$agent · asking';
+  }
+
+  @override
+  String get orbPause => 'Pause';
+
+  @override
+  String get orbResume => 'Speak';
+
+  @override
+  String get orbPaused => 'Paused';
+
+  @override
+  String get orbPhotoShort => 'Photo';
+
+  @override
+  String get orbOffline => 'No network';
 }

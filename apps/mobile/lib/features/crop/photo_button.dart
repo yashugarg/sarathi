@@ -14,7 +14,11 @@ import '../../core/photo/photo_flow.dart';
 /// Camera button for the Orb app bar. While the server checks the photo it shows
 /// "जाँच रहे हैं…", then opens the Diagnosis screen when the `diagnosis` Card arrives.
 class CropPhotoButton extends ConsumerWidget {
-  const CropPhotoButton({super.key});
+  const CropPhotoButton({super.key, this.builder});
+
+  /// Lets a screen draw the button its own way (the Talk control bar); the flow stays here.
+  /// [checking] is true while the server looks at the photo.
+  final Widget Function(BuildContext context, bool checking, VoidCallback onTap)? builder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,6 +31,19 @@ class CropPhotoButton extends ConsumerWidget {
         context.go(Routes.diagnosis);
       }
     });
+    void take() => unawaited(ref
+        .read(photoFlowProvider.notifier)
+        .captureAndSend(locale: Localizations.localeOf(context).languageCode));
+    if (builder != null) {
+      if (status == PhotoStatus.failed) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) return;
+          ref.read(photoFlowProvider.notifier).finish();
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.photoFailed)));
+        });
+      }
+      return builder!(context, status == PhotoStatus.checking, take);
+    }
     if (status == PhotoStatus.checking) {
       const fg = SarathiColors.ink;
       return Padding(

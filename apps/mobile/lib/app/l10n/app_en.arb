@@ -249,9 +249,18 @@
   "cardNo": "No",
   "cardPriceTitle": "{crop} · today’s price",
   "@cardPriceTitle": {"placeholders": {"crop": {"type": "String"}}},
-  "cardPriceSubtitle": "{date} · ₹ per quintal",
+  "cardPriceSubtitle": "{date} · ₹/quintal",
   "@cardPriceSubtitle": {"placeholders": {"date": {"type": "String"}}},
   "cardTopMandi": "Highest",
   "cardSpeakAgain": "Read again",
-  "cardFullPrices": "See all prices"
+  "cardFullPrices": "See all prices",
+  "orbAgentSpeaking": "{agent} · speaking",
+  "@orbAgentSpeaking": {"placeholders": {"agent": {"type": "String"}}},
+  "orbAgentAsking": "{agent} · asking",
+  "@orbAgentAsking": {"placeholders": {"agent": {"type": "String"}}},
+  "orbPause": "Pause",
+  "orbResume": "Speak",
+  "orbPaused": "Paused",
+  "orbPhotoShort": "Photo",
+  "orbOffline": "No network"
 }

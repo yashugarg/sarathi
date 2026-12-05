@@ -32,7 +32,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text(AppLocalizationsHi().orbHint), findsOneWidget);
+    expect(find.text(AppLocalizationsHi().orbListening), findsOneWidget);
     expect(router.state.uri.path, Routes.orb);
   });
 

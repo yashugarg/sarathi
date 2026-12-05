@@ -1,5 +1,6 @@
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,19 @@ import 'package:sarathi/core/live/live_session.dart';
 import '../../integration_test/fake_live_server.dart';
 
 void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    // Real fonts, so line heights and wraps match the phone.
+    for (final (family, path) in [
+      ('NotoSans', 'assets/fonts/NotoSans-Variable.ttf'),
+      ('NotoSansDevanagari', 'assets/fonts/NotoSansDevanagari-Variable.ttf'),
+    ]) {
+      final loader = FontLoader(family)
+        ..addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())));
+      await loader.load();
+    }
+  });
+
   testWidgets('orb tap -> session.start -> audio plays -> captions shown', (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('hi');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
@@ -30,7 +44,7 @@ void main() {
       child: SarathiApp(router: buildRouter(initialLocation: Routes.orb)),
     ));
     await tester.pumpAndSettle();
-    expect(find.text(hi.orbTapToTalk), findsOneWidget);
+    expect(find.text(hi.orbTapToTalk), findsWidgets);
 
     await tester.tap(find.byIcon(Icons.mic));
     await tester.pump(const Duration(milliseconds: 50));
@@ -43,11 +57,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(player.queued, isNotEmpty);
     expect(find.text('आज सोयाबीन ४,२०० रुपये क्विंटल है'), findsOneWidget);
-    // Answer state: the farmer's mic drops to "और पूछिए" with an example.
-    expect(find.text(hi.orbAskMore), findsOneWidget);
+    // Sarathi is speaking: the header pill says so.
+    expect(find.text(hi.orbSpeaking), findsOneWidget);
 
-    // Leave the pulse animation and idle timer cleanly.
-    await tester.tap(find.byIcon(Icons.close));
+    // Leave the glow animation and idle timer cleanly.
+    await tester.tap(find.byKey(const ValueKey('talk-end')));
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
   });
@@ -103,7 +117,7 @@ void main() {
     expect(action['card_id'], 'card-draft-01');
     expect(action['card_version'], 3);
 
-    await tester.tap(find.byTooltip(hi.orbEnd));
+    await tester.tap(find.byKey(const ValueKey('talk-end')));
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
   });
@@ -129,7 +143,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(server.receivedTypes, expected, reason: loc);
       if (expected.isNotEmpty) {
-        await tester.tap(find.byTooltip(AppLocalizationsHi().orbEnd));
+        await tester.tap(find.byKey(const ValueKey('talk-end')));
         await tester.pump(const Duration(milliseconds: 100));
       }
     }
@@ -158,40 +172,125 @@ void main() {
   }
 
   Future<void> endTalk(WidgetTester tester) async {
-    await tester.tap(find.byTooltip(AppLocalizationsHi().orbEnd));
+    await tester.tap(find.byKey(const ValueKey('talk-end')));
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
   }
 
-  testWidgets('listening state: live words, hint and the end button', (tester) async {
+  double fontSizeOf(WidgetTester tester, Finder f) {
+    final w = tester.widget(f);
+    if (w is Text) return (w.style ?? DefaultTextStyle.of(tester.element(f)).style).fontSize!;
+    throw StateError('not text: $w');
+  }
+
+  testWidgets('listening: live words are big, the newest chunk grey, no labels or bubbles', (tester) async {
     final (server, hi) = await openTalk(tester);
-    server.caption('farmer', 'आज सोयाबीन का भाव');
+    server.caption('farmer', 'आज सोयाबीन का ');
+    server.caption('farmer', 'भाव क्या');
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('आज सोयाबीन का भाव'), findsOneWidget);
-    expect(find.text(hi.orbYouAreSpeaking), findsOneWidget);
-    expect(find.text(hi.orbListening), findsOneWidget);
-    expect(find.text(hi.orbHint), findsOneWidget);
-    expect(find.text(hi.orbAskMore), findsNothing);
-    await tester.tap(find.text(hi.orbEndTalk));
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.pump(const Duration(milliseconds: 50));
+    final words = find.byKey(const ValueKey('talk-live-words'));
+    expect(words, findsOneWidget);
+    // 26/600 per the design; the part not yet final is grey.
+    final rich = tester.widget<Text>(words);
+    expect(rich.style!.fontSize, 26);
+    expect(rich.style!.fontWeight, FontWeight.w600);
+    final spans = (rich.textSpan! as TextSpan).children!.cast<TextSpan>();
+    expect(spans[0].text, 'आज सोयाबीन का ');
+    expect(spans[1].text, 'भाव क्या');
+    expect(spans[1].style!.color, const Color(0xFF9A96B0));
+    // No chat labels, no orb copy.
+    expect(find.text(hi.orbYouSaid), findsNothing);
+    expect(find.text(hi.orbYouAreSpeaking), findsNothing);
+    expect(find.text(hi.agentSarathi), findsOneWidget); // the header wordmark only
+    expect(find.text(hi.orbListening), findsOneWidget); // the pill
+    // The control bar: three labelled buttons.
+    expect(find.text(hi.orbPhotoShort), findsOneWidget);
+    expect(find.text(hi.orbPause), findsOneWidget);
+    expect(find.text(hi.orbEnd), findsOneWidget);
+    expect(tester.getSize(find.byKey(const ValueKey('talk-end'))).width, 64);
+    // Hold-to-talk switch is gone from this screen.
+    expect(find.byType(Switch), findsNothing);
+    await endTalk(tester);
     expect(server.receivedTypes, contains('session.end'));
   });
 
-  testWidgets('answer state: bubble, caption and the card; chip follows the working agent', (tester) async {
+  testWidgets('empty farmer text renders nothing, and an empty final keeps the words', (tester) async {
+    final (server, _) = await openTalk(tester);
+    server.caption('farmer', '');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const ValueKey('talk-live-words')), findsNothing);
+    server.caption('farmer', 'आज सोयाबीन का भाव?');
+    // What the server really sends at the end of the turn: an empty final.
+    server.caption('farmer', '', isFinal: true);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('आज सोयाबीन का भाव?'), findsOneWidget);
+    // Answer arrives: the farmer line stays, small and grey.
+    server.caption('sarathi', 'सांवेर में ₹4,665 है।');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(fontSizeOf(tester, find.byKey(const ValueKey('talk-farmer'))), 17);
+    expect(fontSizeOf(tester, find.byKey(const ValueKey('talk-reply'))), 22);
+    await endTalk(tester);
+  });
+
+  testWidgets('pause toggles the label and stops mic frames; end ends the session', (tester) async {
     final (server, hi) = await openTalk(tester);
-    // No agent yet: plain "सारथी" in brand violet, no chip.
-    expect(find.byKey(const ValueKey('agent-chip-mandi')), findsNothing);
-    server.caption('farmer', 'आज सोयाबीन का भाव क्या है?', isFinal: true);
+    await tester.tap(find.byKey(const ValueKey('talk-pause')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(hi.orbResume), findsOneWidget);
+    expect(find.text(hi.orbPause), findsNothing);
+    expect(find.text(hi.orbPaused), findsOneWidget); // header pill
+    await tester.tap(find.byKey(const ValueKey('talk-pause')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(hi.orbPause), findsOneWidget);
+    await endTalk(tester);
+    expect(server.receivedTypes, contains('session.end'));
+  });
+
+  testWidgets('agent pill: speaking, asking (confirm) and working', (tester) async {
+    final (server, hi) = await openTalk(tester);
     server.agentStatus('mandi', 'working');
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const ValueKey('agent-chip-mandi')), findsOneWidget);
-    expect(find.text(hi.orbAgentChip('mandi')), findsOneWidget);
+    expect(find.text(hi.orbAgentWorking(hi.orbAgentChip('mandi'))), findsOneWidget);
     server.agentStatus('mandi', 'done');
-    server.agentStatus('hisaab', 'working');
+    server.audio(Uint8List(480));
+    server.caption('sarathi', 'सांवेर में सोयाबीन ₹4,665 है');
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const ValueKey('agent-chip-hisaab')), findsOneWidget);
-    server.agentStatus('hisaab', 'done');
+    expect(find.byKey(const ValueKey('agent-chip-sarathi')), findsOneWidget);
+    server.sendJson({
+      'type': 'card',
+      'card_id': 'card-draft-01',
+      'card_type': 'entry_confirm',
+      'payload': {
+        'speak': 'x',
+        'as_of': '2026-12-05T10:00:00+05:30',
+        'source': 'ledger',
+        'draft_id': 'draft-01',
+        'card_version': 1,
+        'kind': 'labour_advance',
+        'date': '2026-12-05',
+        'total_paise': 50000,
+        'missing': <String>[],
+        'lines': [
+          {'party_name': 'रामू', 'amount_paise': 50000},
+        ],
+      },
+    });
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(hi.orbAgentSpeaking(hi.orbAgentChip('hisaab'))), findsOneWidget);
+    server.turnComplete();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(hi.orbAgentAsking(hi.orbAgentChip('hisaab'))), findsOneWidget);
+    // Sizes from the design: 36 amount, 15 hint, buttons 54 / 48 high.
+    expect(fontSizeOf(tester, find.byKey(const ValueKey('confirm-amount'))), 36);
+    expect(fontSizeOf(tester, find.text(hi.orbConfirmExamples)), 15);
+    expect(tester.getSize(find.widgetWithText(FilledButton, hi.cardConfirmYes)).height, 54);
+    expect(tester.getSize(find.widgetWithText(OutlinedButton, hi.cardEdit)).height, 48);
+    await endTalk(tester);
+  });
+
+  testWidgets('answer: small farmer line, 22 px reply, compact price card (design sizes)', (tester) async {
+    final (server, hi) = await openTalk(tester);
+    server.caption('farmer', 'आज सोयाबीन का भाव क्या है?', isFinal: true);
     server.caption('sarathi', 'सांवेर में सोयाबीन ₹4,665 है');
     server.sendJson({
       'type': 'card',
@@ -216,13 +315,15 @@ void main() {
       },
     });
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text(hi.orbYouSaid), findsOneWidget);
     expect(find.text('आज सोयाबीन का भाव क्या है?'), findsOneWidget);
-    expect(find.text('सांवेर में सोयाबीन ₹4,665 है'), findsOneWidget);
-    expect(find.text('₹4,665'), findsOneWidget);
-    expect(find.text(hi.orbEndTalk), findsNothing);
-    // Idle agents: the chip falls back to the latest card's agent (Mandi).
-    expect(find.byKey(const ValueKey('agent-chip-mandi')), findsOneWidget);
+    expect(fontSizeOf(tester, find.byKey(const ValueKey('talk-farmer'))), 17);
+    expect(fontSizeOf(tester, find.byKey(const ValueKey('talk-reply'))), 22);
+    expect(find.text(hi.orbYouSaid), findsNothing);
+    expect(fontSizeOf(tester, find.text(hi.cardPriceTitle('सोयाबीन'))), 17);
+    expect(fontSizeOf(tester, find.text('₹4,665')), 18); // best row
+    expect(fontSizeOf(tester, find.text('₹4,566')), 17);
+    expect(find.text(hi.cardTopMandi), findsOneWidget);
+    expect(tester.getSize(find.byKey(const ValueKey('price-row-0'))).height, 44); // 40 + 4 gap above
     await endTalk(tester);
   });
 }
