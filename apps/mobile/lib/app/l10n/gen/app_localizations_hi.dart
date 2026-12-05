@@ -344,4 +344,65 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get agentSarathi => 'सारथी';
+
+  @override
+  String get authPrompt => 'अपना मोबाइल नंबर बताइए';
+
+  @override
+  String get authPhoneLabel => 'मोबाइल नंबर';
+
+  @override
+  String get authSendCode => 'कोड भेजें';
+
+  @override
+  String authCodeSent(String phone) {
+    return '$phone पर कोड भेजा गया';
+  }
+
+  @override
+  String get authCodeLabel => '6 अंकों का कोड';
+
+  @override
+  String get authVerify => 'पक्का करें';
+
+  @override
+  String get authResend => 'कोड दोबारा भेजें';
+
+  @override
+  String authResendIn(int seconds) {
+    return '$seconds सेकंड में दोबारा भेजें';
+  }
+
+  @override
+  String get authChangeNumber => 'नंबर बदलें';
+
+  @override
+  String get authTrySample => 'नमूना खेत देखें';
+
+  @override
+  String get authSetupOwn => 'अपना खेत शुरू करें';
+
+  @override
+  String get authWelcome => 'स्वागत है! कैसे शुरू करें?';
+
+  @override
+  String get authErrorInvalidCode => 'कोड गलत है। दोबारा देखिए।';
+
+  @override
+  String get authErrorExpiredCode =>
+      'कोड की समय सीमा खत्म हो गई। नया कोड मँगाइए।';
+
+  @override
+  String get authErrorNetwork =>
+      'इंटरनेट नहीं चल रहा। थोड़ी देर बाद कोशिश करें।';
+
+  @override
+  String get authErrorTooMany =>
+      'बहुत ज़्यादा कोशिशें हुईं। थोड़ी देर बाद करें।';
+
+  @override
+  String get authErrorInvalidPhone => 'यह नंबर सही नहीं है।';
+
+  @override
+  String get authErrorOther => 'कुछ गड़बड़ हुई। फिर से कोशिश करें।';
 }

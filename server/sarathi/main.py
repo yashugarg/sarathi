@@ -1,10 +1,13 @@
 from fastapi import FastAPI
 from google.cloud import firestore
 
+from sarathi.admin.routes import get_claims_setter
 from sarathi.admin.routes import router as admin_router
+from sarathi.admin.seed import firestore_wipe
 from sarathi.agents.hisaab.routes import build_router as hisaab_routes
 from sarathi.coordinator.coordinator import Coordinator
 from sarathi.gateway.live import LiveDeps, build_live_router
+from sarathi.gateway.me import build_me_router
 from sarathi.integrations.fcm import FcmPush
 from sarathi.integrations.firebase_auth import FirebaseTokenVerifier
 from sarathi.integrations.storage import CloudAudioStore
@@ -46,6 +49,19 @@ def create_app(live: LiveDeps | None = None, briefing: BriefingDeps | None = Non
     app.include_router(build_live_router(live))
     if (store := getattr(live.tools, "store", None)) is not None:
         app.include_router(hisaab_routes(live.verifier, store, live.now))  # REST taps (ticket 13)
+
+    async def wipe(root: str) -> None:  # client built lazily so startup needs no credentials
+        await firestore_wipe(firestore.AsyncClient(project=settings.gcp_project))(root)
+
+    app.include_router(
+        build_me_router(
+            verifier.verify_identity,
+            lambda uid, claims: get_claims_setter()(uid, claims),
+            coordinator.store.backend,
+            live.now,
+            None if settings.store_backend == "memory" else wipe,
+        )
+    )
 
     briefing = briefing or BriefingDeps(
         store=coordinator.store,

@@ -344,4 +344,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agentSarathi => 'Sarathi';
+
+  @override
+  String get authPrompt => 'Tell me your mobile number';
+
+  @override
+  String get authPhoneLabel => 'Mobile number';
+
+  @override
+  String get authSendCode => 'Send code';
+
+  @override
+  String authCodeSent(String phone) {
+    return 'Code sent to $phone';
+  }
+
+  @override
+  String get authCodeLabel => '6-digit code';
+
+  @override
+  String get authVerify => 'Verify';
+
+  @override
+  String get authResend => 'Resend code';
+
+  @override
+  String authResendIn(int seconds) {
+    return 'Resend in $seconds s';
+  }
+
+  @override
+  String get authChangeNumber => 'Change number';
+
+  @override
+  String get authTrySample => 'Try the sample farm';
+
+  @override
+  String get authSetupOwn => 'Set up my farm';
+
+  @override
+  String get authWelcome => 'Welcome! How would you like to start?';
+
+  @override
+  String get authErrorInvalidCode => 'That code is wrong. Please check it.';
+
+  @override
+  String get authErrorExpiredCode => 'The code has expired. Request a new one.';
+
+  @override
+  String get authErrorNetwork => 'No internet. Please try again shortly.';
+
+  @override
+  String get authErrorTooMany => 'Too many attempts. Please wait a while.';
+
+  @override
+  String get authErrorInvalidPhone => 'That number doesn\'t look right.';
+
+  @override
+  String get authErrorOther => 'Something went wrong. Please try again.';
 }

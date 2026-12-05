@@ -613,6 +613,114 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'सारथी'**
   String get agentSarathi;
+
+  /// No description provided for @authPrompt.
+  ///
+  /// In hi, this message translates to:
+  /// **'अपना मोबाइल नंबर बताइए'**
+  String get authPrompt;
+
+  /// No description provided for @authPhoneLabel.
+  ///
+  /// In hi, this message translates to:
+  /// **'मोबाइल नंबर'**
+  String get authPhoneLabel;
+
+  /// No description provided for @authSendCode.
+  ///
+  /// In hi, this message translates to:
+  /// **'कोड भेजें'**
+  String get authSendCode;
+
+  /// No description provided for @authCodeSent.
+  ///
+  /// In hi, this message translates to:
+  /// **'{phone} पर कोड भेजा गया'**
+  String authCodeSent(String phone);
+
+  /// No description provided for @authCodeLabel.
+  ///
+  /// In hi, this message translates to:
+  /// **'6 अंकों का कोड'**
+  String get authCodeLabel;
+
+  /// No description provided for @authVerify.
+  ///
+  /// In hi, this message translates to:
+  /// **'पक्का करें'**
+  String get authVerify;
+
+  /// No description provided for @authResend.
+  ///
+  /// In hi, this message translates to:
+  /// **'कोड दोबारा भेजें'**
+  String get authResend;
+
+  /// No description provided for @authResendIn.
+  ///
+  /// In hi, this message translates to:
+  /// **'{seconds} सेकंड में दोबारा भेजें'**
+  String authResendIn(int seconds);
+
+  /// No description provided for @authChangeNumber.
+  ///
+  /// In hi, this message translates to:
+  /// **'नंबर बदलें'**
+  String get authChangeNumber;
+
+  /// No description provided for @authTrySample.
+  ///
+  /// In hi, this message translates to:
+  /// **'नमूना खेत देखें'**
+  String get authTrySample;
+
+  /// No description provided for @authSetupOwn.
+  ///
+  /// In hi, this message translates to:
+  /// **'अपना खेत शुरू करें'**
+  String get authSetupOwn;
+
+  /// No description provided for @authWelcome.
+  ///
+  /// In hi, this message translates to:
+  /// **'स्वागत है! कैसे शुरू करें?'**
+  String get authWelcome;
+
+  /// No description provided for @authErrorInvalidCode.
+  ///
+  /// In hi, this message translates to:
+  /// **'कोड गलत है। दोबारा देखिए।'**
+  String get authErrorInvalidCode;
+
+  /// No description provided for @authErrorExpiredCode.
+  ///
+  /// In hi, this message translates to:
+  /// **'कोड की समय सीमा खत्म हो गई। नया कोड मँगाइए।'**
+  String get authErrorExpiredCode;
+
+  /// No description provided for @authErrorNetwork.
+  ///
+  /// In hi, this message translates to:
+  /// **'इंटरनेट नहीं चल रहा। थोड़ी देर बाद कोशिश करें।'**
+  String get authErrorNetwork;
+
+  /// No description provided for @authErrorTooMany.
+  ///
+  /// In hi, this message translates to:
+  /// **'बहुत ज़्यादा कोशिशें हुईं। थोड़ी देर बाद करें।'**
+  String get authErrorTooMany;
+
+  /// No description provided for @authErrorInvalidPhone.
+  ///
+  /// In hi, this message translates to:
+  /// **'यह नंबर सही नहीं है।'**
+  String get authErrorInvalidPhone;
+
+  /// No description provided for @authErrorOther.
+  ///
+  /// In hi, this message translates to:
+  /// **'कुछ गड़बड़ हुई। फिर से कोशिश करें।'**
+  String get authErrorOther;
 }
 
 class _AppLocalizationsDelegate

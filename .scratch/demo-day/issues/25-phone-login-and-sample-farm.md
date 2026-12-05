@@ -19,7 +19,7 @@
 
 **Blocked by:** 07b, 20
 
-**Status:** ready-for-agent (the console steps in Part A4 come first: Phone provider, SHA fingerprints, test numbers, SMS region policy)
+**Status:** in-review (four criteria need a device or real Firebase, see Comments)
 
 **Owns:** `apps/mobile/lib/features/auth/`, the `/v1/me/*` routes in `server/sarathi/gateway/`, `server/sarathi/admin/sample_farm.py` (seed copy), router redirect for unauthenticated users
 
@@ -28,11 +28,13 @@
 - [ ] Fresh install on a real phone with a real SIM: number → OTP auto-read → sample farm → Home shows the sample's numbers within 10 s of OTP entry
 - [ ] The same flow with a Firebase test number passes in `integration_test` (CI)
 - [ ] Two accounts using sample farms are isolated: an Entry in one never appears in the other (emulator test with rules)
-- [ ] Bootstrap is idempotent: calling it twice keeps one farmer doc and the same claim
+- [x] Bootstrap is idempotent: calling it twice keeps one farmer doc and the same claim
 - [ ] The anonymous→phone link keeps the uid (test); sign out → sign in with the same number → same data
-- [ ] Wrong OTP, expired OTP and no-network states show localised messages; resend works after 30 s
+- [x] Wrong OTP, expired OTP and no-network states show localised messages; resend works after 30 s
 - [ ] Signing with the **release** key works, i.e. the release SHA-1 and SHA-256 are registered (not only debug)
 
 ## Comments
 
 - 30 Nov (ticket 08): the Firebase Android app is `1:330634260595:android:0ef4b16af8873d09703a06` and has **no SHA fingerprints yet**. Phone Auth needs them: add the debug keystore's and the demo release key's SHA-1 and SHA-256 with `firebase apps:android:sha:create <app-id> <sha>`.
+- 5 Dec (ticket 25): server `/v1/me/bootstrap` + `/v1/me/sample-farm` (per-uid copy, rate-limited; also the reset action), app `features/auth` (login, welcome choice, router redirect, `currentFarmerIdProvider`, `idTokenGetterProvider`). Isolation is tested on the in-memory backend only.
+- Left unticked: real SIM/OTP run, `integration_test` with a Firebase test number, emulator-with-rules isolation, anon-to-phone uid test (needs real Firebase), release SHA registration. No settings UI yet for sign-out/reset (controller has `signOut()` / `resetSampleFarm()`); login does not speak its prompt yet.
