@@ -76,11 +76,11 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
     final locale = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
-      backgroundColor: SarathiColors.talkGround,
+      backgroundColor: SarathiColors.ground,
       appBar: AppBar(
-        backgroundColor: SarathiColors.talkGround,
-        foregroundColor: Colors.white,
-        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white),
+        backgroundColor: SarathiColors.ground,
+        foregroundColor: SarathiColors.ink,
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(color: SarathiColors.ink),
         title: Text(l10n.orbTitle),
         actions: [
           const CropPhotoButton(),
@@ -119,7 +119,7 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
                     _SarathiCaption(label: l10n.agentSarathi, text: s.sarathi!.text),
                   if (s.sarathi?.cutOff ?? false)
                     Text(l10n.orbCutOff,
-                        style: const TextStyle(fontSize: 16, color: SarathiColors.talkMuted)),
+                        style: const TextStyle(fontSize: 16, color: SarathiColors.muted)),
                   const SizedBox(height: 8),
                   CardStack(cards: s.cards),
                 ],
@@ -140,8 +140,8 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
             ),
             SwitchListTile(
               title: Text(l10n.orbHoldToTalkMode,
-                  style: const TextStyle(fontSize: 16, color: SarathiColors.talkMuted)),
-              secondary: const Icon(Icons.touch_app, color: SarathiColors.talkMuted),
+                  style: const TextStyle(fontSize: 16, color: SarathiColors.muted)),
+              secondary: const Icon(Icons.touch_app, color: SarathiColors.muted),
               activeThumbColor: SarathiColors.marigold,
               value: s.holdToTalk,
               onChanged: session.setHoldToTalk,
@@ -167,7 +167,7 @@ class _FarmerBubble extends StatelessWidget {
           margin: const EdgeInsets.only(top: 8, bottom: 12, left: 40),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: const BoxDecoration(
-            color: SarathiColors.talkSurface,
+            color: SarathiColors.brandHalo,
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(18),
               topRight: Radius.circular(18),
@@ -178,13 +178,13 @@ class _FarmerBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(fontSize: 16, color: SarathiColors.talkMuted)),
+              Text(label, style: const TextStyle(fontSize: 16, color: SarathiColors.muted)),
               Text(
                 text,
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
-                  color: dim ? SarathiColors.talkMuted : Colors.white,
+                  color: dim ? SarathiColors.muted : SarathiColors.ink,
                 ),
               ),
             ],
@@ -204,14 +204,14 @@ class _SarathiCaption extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 16, color: SarathiColors.talkMuted)),
+            Text(label, style: const TextStyle(fontSize: 16, color: SarathiColors.muted)),
             Text(
               text,
               style: const TextStyle(
                 fontSize: 22,
                 height: 1.3,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: SarathiColors.ink,
               ),
             ),
           ],
@@ -294,11 +294,11 @@ class _OrbButtonState extends State<_OrbButton> with SingleTickerProviderStateMi
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (widget.status) {
-      LiveStatus.speaking => const Color(0xFF8FD3A8),
-      LiveStatus.degraded => const Color(0xFFE57B6E),
-      LiveStatus.reconnecting || LiveStatus.connecting => const Color(0xFFF7D28B),
-      _ => SarathiColors.marigold,
+    // The Home mic's gradient; connecting and degraded are quiet variants on the light ground.
+    final flat = switch (widget.status) {
+      LiveStatus.degraded => const Color(0xFFC25B5B),
+      LiveStatus.reconnecting || LiveStatus.connecting => const Color(0xFF9C8FD0),
+      _ => null,
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -317,21 +317,25 @@ class _OrbButtonState extends State<_OrbButton> with SingleTickerProviderStateMi
                 height: 150 + 16 * _pulse.value,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                    shape: BoxShape.circle, color: SarathiColors.talkSurface),
+                    shape: BoxShape.circle, color: SarathiColors.ringOuter),
                 child: Container(
                   width: 112,
                   height: 112,
                   alignment: Alignment.center,
                   decoration:
-                      const BoxDecoration(shape: BoxShape.circle, color: SarathiColors.talkRing),
+                      const BoxDecoration(shape: BoxShape.circle, color: SarathiColors.ringInner),
                   child: Container(
                     width: 84,
                     height: 84,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: flat,
+                      gradient: flat == null ? SarathiColors.brandGradient : null,
+                    ),
                     child: Icon(
                       widget.holdToTalk ? Icons.touch_app : Icons.mic,
                       size: 38,
-                      color: SarathiColors.ink,
+                      color: Colors.white,
                     ),
                   ),
                 ),
@@ -341,7 +345,7 @@ class _OrbButtonState extends State<_OrbButton> with SingleTickerProviderStateMi
           const SizedBox(height: 8),
           Text(widget.holdToTalk ? widget.holdLabel : widget.label,
               style: const TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
+                  fontSize: 18, fontWeight: FontWeight.w700, color: SarathiColors.ink),
               textAlign: TextAlign.center),
         ],
       ),
