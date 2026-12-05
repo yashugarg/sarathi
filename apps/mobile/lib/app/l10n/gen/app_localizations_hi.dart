@@ -578,4 +578,48 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get briefingDaily => 'रोज़ सुबह 6 बजे नई बात आती है';
+
+  @override
+  String get homeAccounts => 'हिसाब-किताब';
+
+  @override
+  String get homeCropDoctor => 'फ़सल डॉक्टर';
+
+  @override
+  String homeMandiBig(String crop, String price) {
+    return '$crop $price';
+  }
+
+  @override
+  String homeMandiSmall(String mandi, String date) {
+    return '$mandi सबसे ऊपर · $date';
+  }
+
+  @override
+  String homeProfitBig(String amount) {
+    return 'मुनाफ़ा $amount';
+  }
+
+  @override
+  String homeDuesSmall(String amount) {
+    return 'देना बाक़ी $amount';
+  }
+
+  @override
+  String get homeCropBig => 'फ़ोटो से जाँच';
+
+  @override
+  String get homeCropSmall => 'बीमार पत्ते की फ़ोटो खींचिए';
+
+  @override
+  String get homeTalkLabel => 'बोलिए';
+
+  @override
+  String homeTalkExample(String crop, String worker) {
+    return 'जैसे: “आज $crop का भाव?” · “$worker को 500 दिए”';
+  }
+
+  @override
+  String get homeTalkExampleGeneric =>
+      'जैसे: “आज का भाव?” · “500 का डीज़ल डलवाया”';
 }

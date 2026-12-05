@@ -8,7 +8,7 @@ import '../../app/l10n/gen/app_localizations.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/live/live_session.dart';
-import 'briefing_source.dart';
+import '../../core/briefing/briefing_source.dart';
 
 /// Screen id `briefing_player`: plays today's Briefing and offers "और बताओ" to continue by voice.
 class BriefingScreen extends ConsumerStatefulWidget {

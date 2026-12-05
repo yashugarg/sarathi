@@ -1000,6 +1000,72 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'रोज़ सुबह 6 बजे नई बात आती है'**
   String get briefingDaily;
+
+  /// No description provided for @homeAccounts.
+  ///
+  /// In hi, this message translates to:
+  /// **'हिसाब-किताब'**
+  String get homeAccounts;
+
+  /// No description provided for @homeCropDoctor.
+  ///
+  /// In hi, this message translates to:
+  /// **'फ़सल डॉक्टर'**
+  String get homeCropDoctor;
+
+  /// No description provided for @homeMandiBig.
+  ///
+  /// In hi, this message translates to:
+  /// **'{crop} {price}'**
+  String homeMandiBig(String crop, String price);
+
+  /// No description provided for @homeMandiSmall.
+  ///
+  /// In hi, this message translates to:
+  /// **'{mandi} सबसे ऊपर · {date}'**
+  String homeMandiSmall(String mandi, String date);
+
+  /// No description provided for @homeProfitBig.
+  ///
+  /// In hi, this message translates to:
+  /// **'मुनाफ़ा {amount}'**
+  String homeProfitBig(String amount);
+
+  /// No description provided for @homeDuesSmall.
+  ///
+  /// In hi, this message translates to:
+  /// **'देना बाक़ी {amount}'**
+  String homeDuesSmall(String amount);
+
+  /// No description provided for @homeCropBig.
+  ///
+  /// In hi, this message translates to:
+  /// **'फ़ोटो से जाँच'**
+  String get homeCropBig;
+
+  /// No description provided for @homeCropSmall.
+  ///
+  /// In hi, this message translates to:
+  /// **'बीमार पत्ते की फ़ोटो खींचिए'**
+  String get homeCropSmall;
+
+  /// No description provided for @homeTalkLabel.
+  ///
+  /// In hi, this message translates to:
+  /// **'बोलिए'**
+  String get homeTalkLabel;
+
+  /// No description provided for @homeTalkExample.
+  ///
+  /// In hi, this message translates to:
+  /// **'जैसे: “आज {crop} का भाव?” · “{worker} को 500 दिए”'**
+  String homeTalkExample(String crop, String worker);
+
+  /// No description provided for @homeTalkExampleGeneric.
+  ///
+  /// In hi, this message translates to:
+  /// **'जैसे: “आज का भाव?” · “500 का डीज़ल डलवाया”'**
+  String get homeTalkExampleGeneric;
 }
 
 class _AppLocalizationsDelegate
