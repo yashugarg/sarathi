@@ -282,7 +282,7 @@ def tally(results: list[Result]) -> dict[str, Totals]:
 
 
 def passes(totals: Totals, intent_min: float, amount_min: float) -> bool:
-    return totals.intent_pct >= intent_min and totals.amount_pct >= amount_min
+    return totals.cases > 0 and totals.intent_pct >= intent_min and totals.amount_pct >= amount_min
 
 
 def report(
@@ -296,7 +296,7 @@ def report(
         "# Text eval report",
         "",
         f"Model: `{model}`. Cases scored: {allt.cases}, skipped: {allt.skipped}. "
-        f"Result: **{'PASS' if ok else 'FAIL'}** "
+        f"Result: **{'PASS' if ok else 'NO CASES SCORED' if not allt.cases else 'FAIL'}** "
         f"(thresholds: intent >= {intent_min:g}%, amount >= {amount_min:g}%).",
         "",
         "| dataset | cases | intent | slots | amount | skipped |",

@@ -165,6 +165,9 @@ def main(argv: list[str] | None = None, provider: Any = None) -> int:
         f"amount {totals.amount_pct:.0f}%  ({totals.cases} scored, {totals.skipped} skipped)  "
         f"report: {out}"
     )
+    if not totals.cases:
+        print("No cases scored (all skipped or none selected); nothing was measured.")
+        return 1 if args.require else 0
     return 0 if scoring.passes(totals, args.intent_min, args.amount_min) else 1
 
 

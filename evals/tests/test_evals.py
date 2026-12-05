@@ -131,6 +131,23 @@ def test_unspoken_date_defaults_to_today():
     )
 
 
+def test_zero_scored_cases_is_not_a_pass(tmp_path, capsys):
+    from sarathi.voice.fake import FakeVoiceProvider
+
+    only_skipped = [
+        "--only",
+        "hisaab_utterances",
+        "--limit",
+        "0",
+        "--report",
+        str(tmp_path / "r.md"),
+    ]
+    assert text_runner.main(only_skipped, provider=FakeVoiceProvider()) == 0
+    assert "No cases scored" in capsys.readouterr().out
+    assert text_runner.main([*only_skipped, "--require"], provider=FakeVoiceProvider()) == 1
+    assert "PASS" not in (tmp_path / "r.md").read_text(encoding="utf-8")
+
+
 def test_text_run_skips_without_live_and_fails_when_required(capsys):
     assert text_runner.main([]) == 0
     assert "SKIPPED" in capsys.readouterr().out
