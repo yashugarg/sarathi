@@ -30,6 +30,7 @@ FRAME_BYTES = 1280  # 40 ms of PCM16 16 kHz mono, what the app sends
 FRAME_S = 0.04
 TURN_TIMEOUT_S = 45.0
 TAIL_SILENCE_S = 1.5  # lets automatic VAD close the farmer turn
+QUIET_S = 4.0  # silence after turn.complete that ends a turn
 
 
 @dataclass
@@ -167,9 +168,17 @@ async def run_script(
 
 
 async def _until_turn_complete(ws: Any, seen: Observed, turn: int) -> None:
+    # turn.complete arrives after the model's preamble, before slow Tool cards and the read-back;
+    # the farmer only answers once Sarathi goes quiet, so wait for QUIET_S of silence too.
+    done = False
     async with asyncio.timeout(TURN_TIMEOUT_S):
         while True:
-            raw = await ws.recv()
+            try:
+                raw = await asyncio.wait_for(ws.recv(), QUIET_S)
+            except TimeoutError:
+                if done:
+                    return
+                continue
             if isinstance(raw, bytes):
                 continue  # model audio is discarded
             msg = json.loads(raw)
@@ -181,7 +190,7 @@ async def _until_turn_complete(ws: Any, seen: Observed, turn: int) -> None:
                 case "error":
                     seen.errors.append(msg.get("code", "?"))
                 case "turn.complete":
-                    return
+                    done = True
                 case "session.closed":
                     raise TimeoutError("session closed early")
 

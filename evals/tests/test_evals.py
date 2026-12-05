@@ -291,3 +291,29 @@ def test_missing_clips_are_reported_not_run(tmp_path):
         audio.run_all("https://x", "t", tmp_path, manifest[:1], project=None, pace=0, only=None)
     )
     assert results == [] and missing == ["S01_A_1.wav", "S01_B_1.wav"]
+
+
+def test_audio_turn_waits_for_cards_after_turn_complete(tmp_path, monkeypatch):
+    # Live server: turn.complete follows the model's preamble; the Tool card comes after it.
+    monkeypatch.setattr(audio, "QUIET_S", 0.05)
+    for i in (1, 2):
+        _wav(tmp_path / f"S07_A_{i}.wav")
+    script = {"id": "S07", "voices": ["A"], "gate": "saved", "saved_paise": 50000,
+              "turns": [{"tools": ["hisaab_draft"], "card": "entry_confirm"},
+                        {"tools": ["hisaab_confirm"], "card": "entry_saved"}]}  # fmt: skip
+    ws = FakeWS([
+        [{"type": "turn.complete"}, {"type": "card", "card_type": "entry_confirm", "payload": {}}],
+        [{"type": "turn.complete"},
+         {"type": "card", "card_type": "entry_saved", "payload": {"amount_paise": 50000}}],
+    ])  # fmt: skip
+    logs = [
+        {"message": "tool done", "tool": "hisaab_draft"},
+        {"message": "tool done", "tool": "hisaab_confirm"},
+    ]
+    results, _ = asyncio.run(
+        audio.run_all(
+            "https://svc.example", "tok", tmp_path, [script], project=None, pace=0, only=None,
+            get_logs=lambda sid, project: logs, connect=lambda url, headers: ws,
+        )
+    )  # fmt: skip
+    assert results[0].ok, results[0].failures
