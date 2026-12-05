@@ -167,6 +167,17 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
                       label: _holdOr(s, active, l10n.orbHoldToTalk, label),
                     ),
             ),
+            // NF-8: after an answer the status label only shows when something is wrong.
+            if (answered &&
+                (s.status == LiveStatus.degraded ||
+                    s.status == LiveStatus.reconnecting ||
+                    s.status == LiveStatus.connecting))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                child: Text(label,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w700, color: SarathiColors.danger)),
+              ),
             if (answered)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
