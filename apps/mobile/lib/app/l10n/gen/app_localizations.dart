@@ -1228,6 +1228,78 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'विशेषज्ञ से पूछें · {phone}'**
   String cropExpertLine(String phone);
+
+  /// No description provided for @mandiBack.
+  ///
+  /// In hi, this message translates to:
+  /// **'वापस'**
+  String get mandiBack;
+
+  /// No description provided for @mandiCropsLabel.
+  ///
+  /// In hi, this message translates to:
+  /// **'फ़सल'**
+  String get mandiCropsLabel;
+
+  /// No description provided for @mandiPeriodLabel.
+  ///
+  /// In hi, this message translates to:
+  /// **'अवधि'**
+  String get mandiPeriodLabel;
+
+  /// No description provided for @mandiBestLabel.
+  ///
+  /// In hi, this message translates to:
+  /// **'आज सबसे अच्छा · {mandi}'**
+  String mandiBestLabel(String mandi);
+
+  /// No description provided for @mandiPerQuintal.
+  ///
+  /// In hi, this message translates to:
+  /// **'प्रति क्विंटल'**
+  String get mandiPerQuintal;
+
+  /// No description provided for @mandiHeroNote.
+  ///
+  /// In hi, this message translates to:
+  /// **'{date} का भाव · सिर्फ़ जानकारी, बेचने की सलाह नहीं'**
+  String mandiHeroNote(String date);
+
+  /// No description provided for @mandiChartTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'{mandi} · पिछले दिन'**
+  String mandiChartTitle(String mandi);
+
+  /// No description provided for @mandiHighest.
+  ///
+  /// In hi, this message translates to:
+  /// **'सबसे ऊँचा {price}'**
+  String mandiHighest(String price);
+
+  /// No description provided for @mandiLowest.
+  ///
+  /// In hi, this message translates to:
+  /// **'सबसे कम {price}'**
+  String mandiLowest(String price);
+
+  /// No description provided for @mandiYours.
+  ///
+  /// In hi, this message translates to:
+  /// **'आपकी मंडियाँ आज'**
+  String get mandiYours;
+
+  /// No description provided for @mandiRankRow.
+  ///
+  /// In hi, this message translates to:
+  /// **'{n}. {mandi}'**
+  String mandiRankRow(String n, String mandi);
+
+  /// No description provided for @mandiAsk.
+  ///
+  /// In hi, this message translates to:
+  /// **'भाव के बारे में पूछिए'**
+  String get mandiAsk;
 }
 
 class _AppLocalizationsDelegate

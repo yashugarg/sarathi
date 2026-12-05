@@ -1,14 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/gen/app_localizations.dart';
+import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/data/data_providers.dart';
 import '../../core/data/models.dart';
 import '../../core/data/offline_banner.dart';
 import '../../core/format/format.dart';
 
-/// R-3: today's prices, a 30/90-day chart with high and low, and the Mandi ranking.
+/// R-3: today's prices, a 30/90-day chart with high and low, and the Mandi ranking
+/// (design "Mandi prices").
 class PriceAnalysisScreen extends ConsumerStatefulWidget {
   const PriceAnalysisScreen({super.key, this.crop});
 
@@ -19,8 +22,12 @@ class PriceAnalysisScreen extends ConsumerStatefulWidget {
   ConsumerState<PriceAnalysisScreen> createState() => _State();
 }
 
+/// The crops the app has prices for (same set as the `cropName` message).
+const _knownCrops = ['soybean', 'wheat', 'chana'];
+
 class _State extends ConsumerState<PriceAnalysisScreen> {
   int _days = 30;
+  String? _crop;
   String? _mandi;
 
   @override
@@ -28,23 +35,24 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
     final l10n = AppLocalizations.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final farmer = ref.watch(farmerProvider).value?.value;
-    final crop = widget.crop ?? farmer?.mainCrop;
+    final crop = _crop ?? widget.crop ?? farmer?.mainCrop;
     final names = ref.watch(mandiNamesProvider).value?.value ?? const {};
     String mandiName(String id) => names[id]?[lang] ?? id;
 
     if (crop == null) {
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.priceAnalysisTitle)),
-        body: Center(child: Text(l10n.dataConnecting)),
-      );
+      return Scaffold(body: SafeArea(child: Center(child: Text(l10n.dataConnecting))));
     }
+    // The farmer's main crop first, then the other crops with prices.
+    final main = widget.crop ?? farmer?.mainCrop;
+    final crops = [
+      ?main,
+      for (final c in _knownCrops)
+        if (c != main) c,
+    ];
     final todayAsync = ref.watch(pricesTodayProvider(crop));
     final today = todayAsync.value?.value;
     final ranking = today?.ranked ?? const <MandiPrice>[];
-    final mandi = _mandi ??
-        (farmer?.mandiIds.isNotEmpty == true
-            ? farmer!.mandiIds.first
-            : (ranking.isNotEmpty ? ranking.first.mandiId : null));
+    final mandi = _mandi ?? (ranking.isNotEmpty ? ranking.first.mandiId : null);
     final series = mandi == null
         ? null
         : ref.watch(priceSeriesProvider((crop: crop, mandi: mandi))).value?.value;
@@ -55,106 +63,322 @@ class _State extends ConsumerState<PriceAnalysisScreen> {
             : series.points);
     final hi = pts.isEmpty ? null : pts.map((p) => p.maxPaise).reduce((a, b) => a > b ? a : b);
     final lo = pts.isEmpty ? null : pts.map((p) => p.minPaise).reduce((a, b) => a < b ? a : b);
+    final best = ranking.isEmpty ? null : ranking.first;
     final theme = Theme.of(context);
+    TextStyle t(double size, FontWeight w, [Color color = SarathiColors.ink, double? height]) =>
+        theme.textTheme.bodyMedium!
+            .copyWith(fontSize: size, fontWeight: w, color: color, height: height);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.priceAnalysisTitle)),
-      body: ListView(
-        children: [
-          OfflineBanner(fromCache: snapFromCache(todayAsync), asOf: today?.asOf),
-          if (ranking.isNotEmpty)
-            // Today's best, as the Mandi agent's hero (design "Agent 1 · Mandi prices").
-            Container(
-              key: const ValueKey('insight'),
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AgentStyle.mandi.tint,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(children: [
-                Icon(AgentStyle.mandi.icon, color: AgentStyle.mandi.ink, size: 30),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    l10n.pricesBestToday(
-                        mandiName(ranking.first.mandiId), formatPaise(ranking.first.modalPaise)),
-                    style: theme.textTheme.titleMedium,
+      body: SafeArea(
+        child: Column(children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                  child: Row(children: [
+                    Semantics(
+                      button: true,
+                      label: l10n.mandiBack,
+                      excludeSemantics: true,
+                      child: InkWell(
+                        key: const ValueKey('back'),
+                        customBorder: const CircleBorder(),
+                        onTap: () => context.canPop() ? context.pop() : context.go(Routes.home),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: SarathiColors.surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: SarathiColors.border),
+                          ),
+                          child: const Icon(Icons.chevron_left,
+                              size: 22, color: SarathiColors.ink),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AgentStyle.mandi.tint,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(AgentStyle.mandi.icon, size: 22, color: AgentStyle.mandi.ink),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(l10n.priceAnalysisTitle, style: t(26, FontWeight.w800)),
+                  ]),
+                ),
+                OfflineBanner(fromCache: snapFromCache(todayAsync), asOf: today?.asOf),
+                // Crop chips
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  child: Semantics(
+                    container: true,
+                    label: l10n.mandiCropsLabel,
+                    child: Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final c in crops)
+                        _CropChip(
+                          key: ValueKey('crop-$c'),
+                          label: l10n.cropName(c),
+                          selected: c == crop,
+                          style: t(17, c == crop ? FontWeight.w700 : FontWeight.w600,
+                              c == crop ? Colors.white : SarathiColors.ink),
+                          onTap: () => setState(() {
+                            _crop = c;
+                            _mandi = null;
+                          }),
+                        ),
+                    ]),
                   ),
                 ),
+                // Hero
+                if (best != null)
+                  Container(
+                    key: const ValueKey('insight'),
+                    margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AgentStyle.mandi.tint,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(l10n.mandiBestLabel(mandiName(best.mandiId)),
+                          style: t(16, FontWeight.w700, AgentStyle.mandi.ink)),
+                      const SizedBox(height: 2),
+                      Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(formatPaise(best.modalPaise),
+                                key: const ValueKey('hero-price'),
+                                style: t(42, FontWeight.w800, SarathiColors.ink, 1.1)),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(l10n.mandiPerQuintal,
+                                  style: t(16, FontWeight.w400, SarathiColors.muted)),
+                            ),
+                          ]),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.mandiHeroNote(formatDayMonth(
+                            best.date.length >= 10 ? best.date : (today?.asOf ?? best.date), lang)),
+                        style: t(15, FontWeight.w400, SarathiColors.muted),
+                      ),
+                    ]),
+                  ),
+                // Chart card
+                if (mandi != null)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: SarathiColors.surface,
+                      border: Border.all(color: SarathiColors.border),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                        Flexible(
+                          child: Text(l10n.mandiChartTitle(mandiName(mandi)),
+                              style: t(18, FontWeight.w800)),
+                        ),
+                        Semantics(
+                          container: true,
+                          label: l10n.mandiPeriodLabel,
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: SarathiColors.ground,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              for (final d in const [30, 90])
+                                _PeriodButton(
+                                  key: ValueKey('period-$d'),
+                                  label: d == 30 ? l10n.prices30d : l10n.prices90d,
+                                  selected: _days == d,
+                                  style: t(15, _days == d ? FontWeight.w700 : FontWeight.w600,
+                                      _days == d ? Colors.white : SarathiColors.ink),
+                                  onTap: () => setState(() => _days = d),
+                                ),
+                            ]),
+                          ),
+                        ),
+                      ]),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 110,
+                        child: CustomPaint(
+                          key: const ValueKey('chart'),
+                          size: Size.infinite,
+                          painter: _LinePainter(
+                            [for (final p in pts) p.modalPaise.toDouble()],
+                            AgentStyle.mandi.ink,
+                          ),
+                        ),
+                      ),
+                      if (hi != null && lo != null) ...[
+                        const SizedBox(height: 8),
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          Text(l10n.mandiHighest(formatPaise(hi)),
+                              key: const ValueKey('high'),
+                              style: t(14, FontWeight.w400, SarathiColors.muted)),
+                          Text(l10n.mandiLowest(formatPaise(lo)),
+                              key: const ValueKey('low'),
+                              style: t(14, FontWeight.w400, SarathiColors.muted)),
+                        ]),
+                      ],
+                    ]),
+                  ),
+                // Ranking card
+                if (ranking.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: SarathiColors.surface,
+                      border: Border.all(color: SarathiColors.border),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(l10n.mandiYours, style: t(18, FontWeight.w800)),
+                      ),
+                      for (final (i, r) in ranking.indexed)
+                        InkWell(
+                          key: ValueKey('rank-${r.mandiId}'),
+                          onTap: () => setState(() => _mandi = r.mandiId),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            child: Row(children: [
+                              Expanded(
+                                child: Text(l10n.mandiRankRow('${i + 1}', mandiName(r.mandiId)),
+                                    style: t(17, i == 0 ? FontWeight.w700 : FontWeight.w400)),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(formatPaise(r.modalPaise),
+                                  style: t(18, i == 0 ? FontWeight.w800 : FontWeight.w700)),
+                            ]),
+                          ),
+                        ),
+                    ]),
+                  ),
+                if (today == null && pts.isEmpty)
+                  Padding(padding: const EdgeInsets.all(24), child: Text(l10n.dataNoData)),
               ]),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-            child: Text(l10n.pricesRanking, style: theme.textTheme.titleMedium),
           ),
-          if (ranking.isNotEmpty)
-            Card(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              clipBehavior: Clip.antiAlias,
-              child: Column(children: [
-          for (final r in ranking)
-            ListTile(
-              key: ValueKey('rank-${r.mandiId}'),
-              selected: r.mandiId == mandi,
-              leading: const Icon(Icons.store, size: 28),
-              title: Text(mandiName(r.mandiId)),
-              subtitle: Text(l10n.cardPriceRange(
-                  formatPaise(r.minPaise), formatPaise(r.maxPaise))),
-              trailing: Text(formatPaise(r.modalPaise),
-                  style: theme.textTheme.titleMedium),
-              onTap: () => setState(() => _mandi = r.mandiId),
-            ),
-              ]),
-            ),
+          // Ask pill
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: SegmentedButton<int>(
-              segments: [
-                ButtonSegment(value: 30, label: Text(l10n.prices30d)),
-                ButtonSegment(value: 90, label: Text(l10n.prices90d)),
-              ],
-              selected: {_days},
-              onSelectionChanged: (s) => setState(() => _days = s.first),
-            ),
-          ),
-          if (pts.length > 1)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SizedBox(
-                height: 180,
-                child: CustomPaint(
-                  key: const ValueKey('chart'),
-                  size: Size.infinite,
-                  painter: _LinePainter(
-                    [for (final p in pts) p.modalPaise.toDouble()],
-                    AgentStyle.mandi.ink,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: const ValueKey('ask'),
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => context.push('${Routes.orb}?autostart=1'),
+                child: Ink(
+                  decoration: BoxDecoration(
+                    gradient: SarathiColors.brandGradient,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 60),
+                    alignment: Alignment.center,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.mic_none, size: 24, color: Colors.white),
+                      const SizedBox(width: 10),
+                      Flexible(
+                          child: Text(l10n.mandiAsk, style: t(18, FontWeight.w800, Colors.white))),
+                    ]),
                   ),
                 ),
               ),
             ),
-          if (hi != null && lo != null) ...[
-            ListTile(
-              key: const ValueKey('high'),
-              leading: const Icon(Icons.arrow_upward, size: 28),
-              title: Text(l10n.cardHigh),
-              trailing: Text(formatPaise(hi)),
-            ),
-            ListTile(
-              key: const ValueKey('low'),
-              leading: const Icon(Icons.arrow_downward, size: 28),
-              title: Text(l10n.cardLow),
-              trailing: Text(formatPaise(lo)),
-            ),
-          ],
-          if (today == null && pts.isEmpty)
-            Padding(padding: const EdgeInsets.all(24), child: Text(l10n.dataNoData)),
-        ],
+          ),
+        ]),
       ),
     );
   }
 }
 
+class _CropChip extends StatelessWidget {
+  const _CropChip(
+      {super.key,
+      required this.label,
+      required this.selected,
+      required this.style,
+      required this.onTap});
+  final String label;
+  final bool selected;
+  final TextStyle style;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        excludeSemantics: true,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            decoration: BoxDecoration(
+              color: selected ? SarathiColors.brand : SarathiColors.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: selected ? null : Border.all(color: SarathiColors.outline),
+            ),
+            child: Center(widthFactor: 1, heightFactor: 1, child: Text(label, style: style)),
+          ),
+        ),
+      );
+}
+
+class _PeriodButton extends StatelessWidget {
+  const _PeriodButton(
+      {super.key,
+      required this.label,
+      required this.selected,
+      required this.style,
+      required this.onTap});
+  final String label;
+  final bool selected;
+  final TextStyle style;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        excludeSemantics: true,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 34),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: selected ? SarathiColors.ink : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Center(widthFactor: 1, heightFactor: 1, child: Text(label, style: style)),
+          ),
+        ),
+      );
+}
+
+/// Three grid lines (15, 55, 95 of 110), the modal line (3 px, round) and an end dot.
 class _LinePainter extends CustomPainter {
   _LinePainter(this.values, this.color);
   final List<double> values;
@@ -162,25 +386,38 @@ class _LinePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final grid = Paint()
+      ..color = const Color(0xFFEFEDF5)
+      ..strokeWidth = 1;
+    for (final y in const [15.0, 55.0, 95.0]) {
+      final yy = size.height * y / 110;
+      canvas.drawLine(Offset(0, yy), Offset(size.width, yy), grid);
+    }
+    if (values.length < 2) return;
     var lo = values.reduce((a, b) => a < b ? a : b);
     var hi = values.reduce((a, b) => a > b ? a : b);
     if (hi == lo) {
       hi += 1;
       lo -= 1;
     }
-    final path = Path();
-    for (var i = 0; i < values.length; i++) {
-      final x = size.width * i / (values.length - 1);
-      final y = size.height * (1 - (values[i] - lo) / (hi - lo));
-      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    // The design draws the line between its first and last grid line (y 15..95 of 110).
+    final top = size.height * 15 / 110, bottom = size.height * 95 / 110;
+    Offset at(int i) => Offset(size.width * i / (values.length - 1),
+        bottom - (bottom - top) * (values[i] - lo) / (hi - lo));
+    final path = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i < values.length; i++) {
+      path.lineTo(at(i).dx, at(i).dy);
     }
     canvas.drawPath(
       path,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
+        ..strokeWidth = 3
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
     );
+    canvas.drawCircle(at(values.length - 1), 5, Paint()..color = color);
   }
 
   @override

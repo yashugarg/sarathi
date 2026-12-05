@@ -50,3 +50,10 @@ String formatMonth(String yyyyMm, String lang) {
   final month = (lang == 'hi' ? _monthsHi : _monthsEn)[int.parse(p[1]) - 1];
   return '$month ${p[0]}';
 }
+
+/// "2026-12-03" -> "3 दिसंबर" / "3 Dec" (no year, for lines that say "today's price").
+String formatDayMonth(String iso, String lang) {
+  final p = iso.substring(0, 10).split('-');
+  final month = (lang == 'hi' ? _monthsHi : _monthsEn)[int.parse(p[1]) - 1];
+  return '${int.parse(p[2])} $month';
+}

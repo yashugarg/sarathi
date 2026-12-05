@@ -754,4 +754,52 @@ class AppLocalizationsHi extends AppLocalizations {
   String cropExpertLine(String phone) {
     return 'विशेषज्ञ से पूछें · $phone';
   }
+
+  @override
+  String get mandiBack => 'वापस';
+
+  @override
+  String get mandiCropsLabel => 'फ़सल';
+
+  @override
+  String get mandiPeriodLabel => 'अवधि';
+
+  @override
+  String mandiBestLabel(String mandi) {
+    return 'आज सबसे अच्छा · $mandi';
+  }
+
+  @override
+  String get mandiPerQuintal => 'प्रति क्विंटल';
+
+  @override
+  String mandiHeroNote(String date) {
+    return '$date का भाव · सिर्फ़ जानकारी, बेचने की सलाह नहीं';
+  }
+
+  @override
+  String mandiChartTitle(String mandi) {
+    return '$mandi · पिछले दिन';
+  }
+
+  @override
+  String mandiHighest(String price) {
+    return 'सबसे ऊँचा $price';
+  }
+
+  @override
+  String mandiLowest(String price) {
+    return 'सबसे कम $price';
+  }
+
+  @override
+  String get mandiYours => 'आपकी मंडियाँ आज';
+
+  @override
+  String mandiRankRow(String n, String mandi) {
+    return '$n. $mandi';
+  }
+
+  @override
+  String get mandiAsk => 'भाव के बारे में पूछिए';
 }
