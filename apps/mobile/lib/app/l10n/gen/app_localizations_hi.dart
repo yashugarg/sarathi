@@ -919,4 +919,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get mandiOnChart => 'ग्राफ़ में';
+
+  @override
+  String get orbSpeakPlaceholder => 'बोलिए…';
 }

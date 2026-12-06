@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/flavor.dart';
 import '../audio/audio_capture.dart';
 import '../audio/audio_player.dart';
 import '../audio/audio_providers.dart';
+import '../audio/level_meter.dart';
 import '../protocol/messages.dart';
 import 'live_channel.dart';
 
@@ -130,10 +132,17 @@ class LiveSession extends Notifier<LiveState> {
   String _mode = 'talk';
   bool _turnHasReply = false; // Sarathi has begun answering the farmer's current turn
   final _navigations = StreamController<Navigate>.broadcast();
+  final _meter = LevelMeter();
+  final _inputLevel = LevelNotifier();
+  double _levelAudioMs = 0; // audio time since the last published level
 
   late final LiveConfig _cfg = ref.read(liveConfigProvider);
   late final AudioCapture _capture = ref.read(audioCaptureProvider);
   late final AudioPlayer _player = ref.read(audioPlayerProvider);
+
+  /// Smoothed 0..1 level of the farmer's voice from the phone mic, ~20 fps; 0 while paused,
+  /// while Sarathi is audible (half-duplex) or when no session is running. Purely local.
+  ValueListenable<double> get inputLevel => _inputLevel;
 
   /// `navigate` messages (voice navigation, R-7); the orb screen routes them.
   Stream<Navigate> get navigations => _navigations.stream;
@@ -146,6 +155,7 @@ class LiveSession extends Notifier<LiveState> {
     ref.onDispose(() {
       _teardown();
       _navigations.close();
+      _inputLevel.dispose();
     });
     return const LiveState();
   }
@@ -176,6 +186,7 @@ class LiveSession extends Notifier<LiveState> {
   /// रोकें / बोलें: stop (or resume) sending mic audio without ending the session.
   void setPaused(bool on) {
     if (state.paused == on) return;
+    if (on) _resetLevel();
     state = state.copyWith(paused: on, talking: false);
   }
 
@@ -433,13 +444,36 @@ class LiveSession extends Notifier<LiveState> {
     final s = state;
     if (s.status != LiveStatus.listening && s.status != LiveStatus.speaking) return;
     // Half-duplex: no mic while Sarathi is audible (HLD 6.2 echo mitigation 2).
-    if (_cfg.halfDuplex && (s.status == LiveStatus.speaking || _player.isPlaying)) return;
-    if (s.paused) return;
+    if (_cfg.halfDuplex && (s.status == LiveStatus.speaking || _player.isPlaying)) {
+      _resetLevel();
+      return;
+    }
+    if (s.paused) {
+      _resetLevel();
+      return;
+    }
+    _updateLevel(frame);
     if (s.holdToTalk && !s.talking) return;
     _channel?.sendBinary(frame);
   }
 
+  void _updateLevel(Uint8List frame) {
+    final level = _meter.add(frame);
+    // Cap UI updates at ~20 fps of audio time; the meter itself still sees every frame.
+    _levelAudioMs += frame.lengthInBytes / 32.0;
+    if (_levelAudioMs < 50 && _inputLevel.value != 0) return;
+    _levelAudioMs = 0;
+    _inputLevel.publish(level);
+  }
+
+  void _resetLevel() {
+    _meter.reset();
+    _levelAudioMs = 0;
+    if (_inputLevel.value != 0) _inputLevel.publish(0);
+  }
+
   Future<void> _stopAudio() async {
+    _resetLevel();
     await _mic?.cancel();
     _mic = null;
     await _capture.stop();
