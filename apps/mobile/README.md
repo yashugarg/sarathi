@@ -20,6 +20,23 @@ flutter build apk --debug --flavor demo   # or --flavor dev
 
 The APK lands in `build/app/outputs/flutter-apk/app-<flavor>-debug.apk`. CI on `main` uploads `app-dev-debug.apk` as the `sarathi-dev-debug-apk` artefact.
 
+### Release build
+
+```
+flutter build apk --release --flavor demo
+```
+
+The APK lands in `build/app/outputs/flutter-apk/app-demo-release.apk`. Release signing reads `android/key.properties`, which is gitignored:
+
+```
+storeFile=/absolute/path/to/release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Without `key.properties`, the release build is signed with the debug key, so CI and fresh clones still build. Never commit the keystore or its passwords. The release key's fingerprints are in [`infra/README.md`](../../infra/README.md), runbook step 6.
+
 Phone OTP login needs your debug key's SHA fingerprints in Firebase ([`infra/README.md`](../../infra/README.md), runbook step 6). "Try sample farm" works without them.
 
 ## Run
