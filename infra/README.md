@@ -75,7 +75,7 @@ These steps need a person with console or account access. Claude can't do them f
    firebase apps:android:sha:create 1:330634260595:android:0ef4b16af8873d09703a06 <sha256>
    ```
 
-   The release keystore lives outside git, next to its password file. Its owner must keep a backup: a lost key means a new app signature and new fingerprints. The build reads it through `apps/mobile/android/key.properties` ([`apps/mobile/README.md`](../apps/mobile/README.md)).
+   The release keystore lives outside git, next to its password file. Its owner must keep a backup: a lost key means a new app signature and new fingerprints. The build reads it through `apps/mobile/android/key.properties` ([`apps/mobile/README.md`](../apps/mobile/README.md)). CI signs tagged releases with the same key from repo secrets: see the "Release" section of [`apps/mobile/README.md`](../apps/mobile/README.md#release).
 
 7. **data.gov.in key** (done). Stored in the `datagov-api-key` secret and wired as `DATAGOV_API_KEY`. The data.gov.in API itself is unreliable, so the demo runs on the snapshot.
 8. **Vertex Live quota.** Check the concurrent Live sessions quota and request an increase if it is below ~20 (HLD §21).

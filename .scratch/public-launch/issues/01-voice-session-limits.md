@@ -27,7 +27,7 @@ Pick this up after Demo Day (6 Dec 2026).
 - [ ] Restrict the Firebase Android API key to package `in.sarathi.app` plus the registered SHA fingerprints.
 - [ ] Firebase Auth SMS region policy: India only (check it is still set).
 - [ ] GitHub settings after going public: secret scanning, push protection, Dependabot, a ruleset on `main`, approval for fork PR workflows.
-- [ ] A CI job on tag push that builds the signed release APK and attaches it to the GitHub Release (needs the keystore and passwords as repo secrets).
+- [x] A CI job on tag push that builds the signed release APK and attaches it to the GitHub Release (needs the keystore and passwords as repo secrets). Done: `.github/workflows/release.yml` (PR ci/release-on-tag).
 - [ ] `min_instances` back to 0 after the demo (`infra/terraform/terraform.tfvars`, plan + apply).
 
 ## Comments
