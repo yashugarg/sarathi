@@ -36,7 +36,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - if: github.event_name == 'push'
         run: flutter build apk --debug --flavor dev
       - if: github.event_name == 'push'

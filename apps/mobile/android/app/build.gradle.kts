@@ -60,6 +60,12 @@ android {
         }
     }
 
+    // Release lint crashes inside AGP's lint on CI (firebase_core lintVitalAnalyzeRelease,
+    // NoSuchMethodError in JavaDocParser); analyze + tests already gate merges.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
