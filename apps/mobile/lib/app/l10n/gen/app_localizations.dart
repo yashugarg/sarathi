@@ -1486,6 +1486,12 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'ग्राफ़ में'**
   String get mandiOnChart;
+
+  /// No description provided for @orbSpeakPlaceholder.
+  ///
+  /// In hi, this message translates to:
+  /// **'बोलिए…'**
+  String get orbSpeakPlaceholder;
 }
 
 class _AppLocalizationsDelegate

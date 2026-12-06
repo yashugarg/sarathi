@@ -920,4 +920,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mandiOnChart => 'On chart';
+
+  @override
+  String get orbSpeakPlaceholder => 'Speak…';
 }

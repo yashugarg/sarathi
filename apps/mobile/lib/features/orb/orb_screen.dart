@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -103,7 +104,10 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
         onStart: () => unawaited(session.start(locale: locale)),
       );
     } else if (!answered) {
-      content = _ListeningWords(words: s.farmer);
+      content = _ListeningWords(
+        words: s.farmer,
+        placeholder: s.status == LiveStatus.listening && !s.paused ? l10n.orbSpeakPlaceholder : null,
+      );
     } else {
       content = ListView(
         controller: _scroll,
@@ -157,6 +161,8 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
             child: _Glow(
               opacity: answered ? 0.4 : 0.55,
               breathing: glowing && !s.paused && !reduceMotion,
+              level: session.inputLevel,
+              reduceMotion: reduceMotion,
             ),
           ),
           SafeArea(
@@ -184,6 +190,15 @@ class _OrbScreenState extends ConsumerState<OrbScreen> {
                   ),
                 ),
                 Expanded(child: content),
+                if (active)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _VoiceBars(
+                      level: session.inputLevel,
+                      paused: s.paused,
+                      reduceMotion: reduceMotion,
+                    ),
+                  ),
                 _ControlBar(
                   paused: s.paused,
                   canPause: active,
@@ -294,13 +309,34 @@ class _Pill extends StatelessWidget {
 
 /// While the farmer speaks: their words large (26/600); the newest, not-yet-final chunk is grey.
 class _ListeningWords extends StatelessWidget {
-  const _ListeningWords({required this.words});
+  const _ListeningWords({required this.words, this.placeholder});
   final Utterance? words;
+
+  /// Muted hint shown until the first word arrives, so the middle is never blank.
+  final String? placeholder;
 
   @override
   Widget build(BuildContext context) {
     final w = words;
-    if (w == null || w.text.isEmpty) return const SizedBox.shrink(); // never an empty line
+    if (w == null || w.text.isEmpty) {
+      if (placeholder == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(28, 0, 28, 120),
+        child: Center(
+          child: Text(
+            placeholder!,
+            key: const ValueKey('talk-placeholder'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 26,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF9A96B0),
+            ),
+          ),
+        ),
+      );
+    }
     final cut = (w.text.length - w.pending.length).clamp(0, w.text.length);
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 0, 28, 120),
@@ -364,9 +400,18 @@ class _StartBody extends StatelessWidget {
 
 /// The blurred blue-purple-rose glow at the bottom; breathes while listening or speaking.
 class _Glow extends StatefulWidget {
-  const _Glow({required this.opacity, required this.breathing});
+  const _Glow({
+    required this.opacity,
+    required this.breathing,
+    required this.level,
+    required this.reduceMotion,
+  });
   final double opacity;
   final bool breathing;
+
+  /// Farmer's voice level 0..1: brightens (and, with motion allowed, swells) the glow.
+  final ValueListenable<double> level;
+  final bool reduceMotion;
 
   @override
   State<_Glow> createState() => _GlowState();
@@ -424,19 +469,106 @@ class _GlowState extends State<_Glow> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => IgnorePointer(
         child: ExcludeSemantics(
           child: AnimatedBuilder(
-            animation: _c,
+            animation: Listenable.merge([_c, widget.level]),
             builder: (context, child) {
               final t = Curves.easeInOut.transform(_c.value);
+              final v = widget.level.value;
               return Opacity(
                 key: const ValueKey('talk-glow'),
-                opacity: (widget.opacity + 0.1 * t).clamp(0.0, 1.0),
-                child: Transform.scale(scale: 1 + 0.06 * t, child: child),
+                opacity: (widget.opacity + 0.1 * t + 0.3 * v).clamp(0.0, 1.0),
+                child: Transform.scale(
+                  scale: 1 + 0.06 * t + (widget.reduceMotion ? 0 : 0.14 * v),
+                  child: child,
+                ),
               );
             },
             child: _shape,
           ),
         ),
       );
+}
+
+/// Seven bars in the brand gradient that follow the farmer's voice level (a short rolling
+/// history, newest in the middle-out order). Flat at a low resting height when paused or silent.
+class _VoiceBars extends StatefulWidget {
+  const _VoiceBars({required this.level, required this.paused, required this.reduceMotion});
+  final ValueListenable<double> level;
+  final bool paused, reduceMotion;
+
+  @override
+  State<_VoiceBars> createState() => _VoiceBarsState();
+}
+
+class _VoiceBarsState extends State<_VoiceBars> {
+  static const _n = 7;
+  static const _colors = [
+    Color(0xFF3A6FC4),
+    Color(0xFF4F62BB),
+    Color(0xFF6E55B5),
+    Color(0xFF8A52A0),
+    Color(0xFF9E4F82),
+    Color(0xFFA84D63),
+    Color(0xFFA84D63),
+  ];
+  final _history = List<double>.filled(_n, 0, growable: true);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.level.addListener(_onLevel);
+  }
+
+  @override
+  void didUpdateWidget(_VoiceBars old) {
+    super.didUpdateWidget(old);
+    if (old.level != widget.level) {
+      old.level.removeListener(_onLevel);
+      widget.level.addListener(_onLevel);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.level.removeListener(_onLevel);
+    super.dispose();
+  }
+
+  void _onLevel() {
+    setState(() {
+      _history.removeAt(0);
+      _history.add(widget.paused ? 0 : widget.level.value);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dur = widget.reduceMotion ? Duration.zero : const Duration(milliseconds: 90);
+    return ExcludeSemantics(
+      child: SizedBox(
+        key: const ValueKey('talk-voice-bars'),
+        height: 32,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (var i = 0; i < _n; i++) ...[
+              if (i > 0) const SizedBox(width: 5),
+              AnimatedContainer(
+                key: ValueKey('voice-bar-$i'),
+                duration: dur,
+                width: 6,
+                height: widget.paused ? 6 : 6 + 26 * _history[i],
+                decoration: BoxDecoration(
+                  color: _colors[i].withValues(alpha: widget.paused ? 0.35 : 1),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Fixed bottom bar: photo, pause/resume the mic, end. Three 64 dp circles with 15/700 labels.
