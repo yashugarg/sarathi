@@ -49,7 +49,7 @@ git tag v0.1.1 && git push origin v0.1.1
 
 - The build name is the tag without the `v` and without any `-suffix` (`v0.1.1-demo` builds `0.1.1`); the build number is the workflow run number.
 - The asset is `sarathi-<tag>.apk`. The notes carry install steps, the APK SHA-256 and the signing-certificate SHA-256.
-- Tags containing `-rc` or `-beta` are pre-releases. Every other release is marked latest, which is what `/releases/latest` points to.
+- Tags containing `-rc` or `-beta` are pre-releases. Every other release is marked latest, which is what `/releases/latest` points to. Each release also carries the same APK as `sarathi.apk`, so `/releases/latest/download/sarathi.apk` is a stable direct-download link.
 - The job fails, without publishing, if a signing secret is missing or the APK's signer is not the release key. It never ships a debug-signed APK, whose SHA isn't registered in Firebase and would break phone OTP.
 - To rebuild an existing tag, run the workflow by hand (Actions → release → Run workflow) with that tag. It replaces the asset.
 
