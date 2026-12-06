@@ -302,8 +302,6 @@ any ──ws drop──▶ reconnecting (3 tries, backoff) ──fail──▶ d
 
 ### 6.3 Screens (P0)
 
-| Screen            | Data source                                                                 | PRD     |
-| ----------------- | --------------------------------------------------------------------------- | ------- |
 | Screen (route)                | Data source                                                                 | PRD     |
 | ----------------------------- | --------------------------------------------------------------------------- | ------- |
 | Splash, Login, Welcome (`/splash`, `/login`, `/welcome`) | Firebase Auth; `POST /v1/me/bootstrap`, `/v1/me/sample-farm` | O-1 |
@@ -951,7 +949,7 @@ How to run each runner, the latest numbers and the skipped cases are in [`evals/
 
 ## 19. Demo Day hardening
 
-- **Deterministic demo state.** `POST /admin/demo/reset` (with the `X-Admin-Token` header) wipes `farmers/demo_ramesh` and reloads `seed/demo_farmer.yaml`. `make reset-demo` is still a stub that only prints "not implemented yet"; call the endpoint directly. The seed has:
+- **Deterministic demo state.** `POST /admin/demo/reset` (with the `X-Admin-Token` header) wipes `farmers/demo_ramesh` and reloads `seed/demo_farmer.yaml`. `make reset-demo` is still a stub: it prints "not implemented yet" and exits 1. Call the endpoint directly. The seed has:
   - plots (owned plus leased);
   - workers: Ramu (daily), Shyam (yearly ₹60,000) and Geeta (per-kg);
   - a dealer with udhaar;
