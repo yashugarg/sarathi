@@ -5,6 +5,7 @@ Only this module talks to Gemini for diagnosis. `diag_location` is `global`: gem
 returns 404 in us-central1.
 """
 
+import asyncio
 import json
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
@@ -103,13 +104,17 @@ class FakeDiagModel:
         candidates: list[RawCandidate] | None = None,
         model: str = "fake-diag",
         by_crop: dict[str, list[RawCandidate]] | None = None,
+        delays: dict[str, float] | None = None,
     ):
         self.candidates = candidates or []
         self.by_crop = by_crop  # when set, the candidates for each crop asked about
+        self.delays = delays or {}  # crop -> seconds the call takes
         self.model = model
         self.requests: list[DiagRequest] = []
 
     async def diagnose(self, req: DiagRequest) -> DiagResult:
         self.requests.append(req)
+        if req.crop in self.delays:
+            await asyncio.sleep(self.delays[req.crop])
         found = self.by_crop.get(req.crop, []) if self.by_crop is not None else self.candidates
         return DiagResult(list(found), self.model)

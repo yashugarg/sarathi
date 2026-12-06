@@ -1,5 +1,6 @@
 """Crop KB access: the only source of Problems and Remedies (invariant 6, PRD C-4)."""
 
+import re
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -50,7 +51,13 @@ CROP_ALIASES: dict[str, tuple[str, ...]] = {
 def crop_from_text(text: str | None) -> str | None:
     """The one crop id named in `text`, or None when it names none or several."""
     folded = (text or "").casefold()
-    found = {c for c, names in CROP_ALIASES.items() if any(n in folded for n in names)}
+
+    def named(alias: str) -> bool:
+        if alias.isascii():  # whole words only: not "buckwheat" or "wheatgrass"
+            return re.search(rf"(?<![a-z]){re.escape(alias)}(?![a-z])", folded) is not None
+        return alias in folded
+
+    found = {c for c, names in CROP_ALIASES.items() if any(named(n) for n in names)}
     return found.pop() if len(found) == 1 else None
 
 

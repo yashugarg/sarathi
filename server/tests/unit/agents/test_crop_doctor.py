@@ -4,6 +4,7 @@ Expected remedy text is copied by hand from the Crop KB (soybean_girdle_beetle.y
 """
 
 import asyncio
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -11,7 +12,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from sarathi.agents.crop_doctor import make_agent
-from sarathi.agents.crop_doctor.kb import load_kb
+from sarathi.agents.crop_doctor.kb import crop_from_text, load_kb
 from sarathi.coordinator.coordinator import Coordinator
 from sarathi.coordinator.registry import ToolContext, ToolRegistry
 from sarathi.coordinator.roundup import agent as roundup_agent
@@ -46,8 +47,8 @@ def cand(pid, confidence="high", symptoms=(1, 2)):
     return RawCandidate(problem_id=pid, confidence=confidence, matched_symptoms=list(symptoms))
 
 
-async def call(store, candidates, args=None, locale="hi", photos=True, by_crop=None):
-    diag = FakeDiagModel(candidates, by_crop=by_crop)
+async def call(store, candidates, args=None, locale="hi", photos=True, by_crop=None, delays=None):
+    diag = FakeDiagModel(candidates, by_crop=by_crop, delays=delays)
     reg = ToolRegistry([make_agent(diag, FakePhotoStore({PHOTO: b"jpeg"}))])
     ctx = ToolContext("f1", "s1", locale, NOW, store, None, {"ph-01": PHOTO} if photos else {})  # type: ignore[arg-type]
 
@@ -331,7 +332,7 @@ async def test_every_crop_empty_escalates_after_one_call_per_crop():
 
 async def test_parallel_calls_for_one_photo_share_one_model_call():
     store = await make_store()
-    diag = FakeDiagModel([cand(GIRDLE)])
+    diag = FakeDiagModel([cand(GIRDLE)], delays={"soybean": 0.05})
     reg = ToolRegistry([make_agent(diag, FakePhotoStore({PHOTO: b"jpeg"}))])
     shared: dict = {}
 
@@ -348,6 +349,7 @@ async def test_parallel_calls_for_one_photo_share_one_model_call():
 
     assert len(diag.requests) == 1
     assert a.for_model == b.for_model
+    assert a.card is not None and (b.card, b.extra_cards) == (None, ())  # cards delivered once
     assert len(await store.list_diagnoses("f1")) == 1
     assert shared == {}
 
@@ -361,3 +363,37 @@ def test_prompt_asks_which_crop_first_and_never_assumes_the_main_crop(locale, qu
     )
     assert question in text
     assert text.index(question) < text.index("एक-एक" if locale == "hi" else "one at a time")
+
+
+async def test_farmer_named_crop_is_overruled_only_by_a_high_confidence_match():
+    words = {"farmer_words": "सोयाबीन है"}
+    r, _ = await call(
+        await make_store(), None, words, by_crop={"wheat": [cand(YELLOW_RUST, "medium")]}
+    )
+    assert r.for_model["escalate"] is True
+
+    r, _ = await call(await make_store(), None, words, by_crop={"wheat": [cand(YELLOW_RUST)]})
+    assert r.card.payload["crop"]["id"] == "wheat"
+
+
+@pytest.mark.parametrize("words", ["buckwheat", "wheatgrass", "सोयाबीन और गेहूँ"])
+def test_alias_matching_is_by_whole_word_and_ignores_ambiguity(words):
+    assert crop_from_text(words) is None
+
+
+def test_whole_word_aliases_still_match():
+    assert crop_from_text("this is wheat.") == "wheat"
+    assert crop_from_text("meri Soyabean ki") == "soybean"
+
+
+async def test_slow_fallback_stays_inside_the_deadline_and_saves_once(monkeypatch):
+    monkeypatch.setattr("sarathi.agents.crop_doctor.tools.DIAG_BUDGET_S", 0.2)
+    store = await make_store()
+    started = time.monotonic()
+    r, _ = await call(
+        store, None, by_crop={"wheat": [cand(YELLOW_RUST)]}, delays={"soybean": 0.05, "wheat": 5}
+    )
+
+    assert time.monotonic() - started < 1
+    assert r.for_model["escalate"] is True
+    assert len(await store.list_diagnoses("f1")) == 1

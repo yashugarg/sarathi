@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 import uuid
 from collections.abc import Callable
 from datetime import timedelta
@@ -21,6 +22,7 @@ from sarathi.store.models import Diagnosis, FeedItem, FollowUp, Plot
 
 log = logging.getLogger(__name__)
 
+DIAG_BUDGET_S = 12.0  # all model calls of one diagnosis; the Tool deadline is 15 s (HLD §7.4)
 FOLLOW_UP_DAYS = 3  # PRD §8 journey 5
 _RANK = {"high": 0, "medium": 1, "low": 2}
 
@@ -86,45 +88,66 @@ def _escalation(ctx: ToolContext, reason: str, key: str, extra: dict[str, Any]) 
 
 def build_tools(diag: Callable[[], DiagModel], photos: Callable[[], PhotoStore]):
     async def diagnose_crop(ctx: ToolContext, args: DiagnoseArgs) -> ToolResult:
-        """One diagnosis per photo: a call during a running one awaits it."""
+        """One diagnosis per photo: a call during a running one waits for it and adds no cards."""
         running = ctx.inflight.get(args.photo_id)
         if running is not None:
-            return await asyncio.shield(running)
-        task = asyncio.ensure_future(_diagnose(ctx, args))
-        ctx.inflight[args.photo_id] = task
-        task.add_done_callback(lambda _: ctx.inflight.pop(args.photo_id, None))
-        return await asyncio.shield(task)
+            shared = await asyncio.shield(running)
+            return ToolResult(shared.for_model)  # the first caller delivers the cards
+        done: asyncio.Future[ToolResult] = asyncio.get_running_loop().create_future()
+        done.add_done_callback(lambda f: f.cancelled() or f.exception())  # joiners may be gone
+        ctx.inflight[args.photo_id] = done
+        try:
+            result = await _diagnose(ctx, args)
+        except BaseException:
+            done.set_exception(RuntimeError("diagnosis did not finish"))
+            raise
+        else:
+            done.set_result(result)
+            return result
+        finally:
+            ctx.inflight.pop(args.photo_id, None)
 
     async def _diagnose(ctx: ToolContext, args: DiagnoseArgs) -> ToolResult:
-        # The farmer's own words beat the model's guess (it tends to default to the main crop).
-        first = crop_from_text(args.farmer_words) or crop_from_text(args.crop) or args.crop
+        named = crop_from_text(args.farmer_words)  # the farmer's words beat the model's guess
+        first = named or crop_from_text(args.crop) or args.crop
         if not load_kb(first):
             return _escalation(ctx, "unsupported_crop", "escalate_unsupported", {})
         path = ctx.photos.get(args.photo_id)
         if path is None:
             return ToolResult({"error": "no_photo", "speak": _t(ctx)["no_photo"]})
         image = await photos().get(path)
+        deadline = time.monotonic() + DIAG_BUDGET_S
 
         async def run(crop: str):
-            result = await diag().diagnose(
-                DiagRequest(
-                    image=image,
-                    mime=_photo_mime(path),
-                    crop=crop,
-                    problems_text=problems_text(crop),
-                    farmer_words=args.farmer_words,
-                    answers=_answers(args),
-                )
+            result = await asyncio.wait_for(
+                diag().diagnose(
+                    DiagRequest(
+                        image=image,
+                        mime=_photo_mime(path),
+                        crop=crop,
+                        problems_text=problems_text(crop),
+                        farmer_words=args.farmer_words,
+                        answers=_answers(args),
+                    )
+                ),
+                max(deadline - time.monotonic(), 0.01),
             )
             return result, validate(result.candidates, load_kb(crop))
 
         crop_id = first
         result, ranked = await run(first)
-        if not ranked:  # nothing fits this crop: try each other crop once (also fixes a wrong name)
-            for other in (c for c in kb_crops() if c != first):
-                other_result, other_ranked = await run(other)
-                if other_ranked and other_ranked[0][0].confidence != "low":
-                    crop_id, result, ranked = other, other_result, other_ranked
+        if not ranked:
+            # Nothing fits this crop: try the other crops once each, in parallel, inside the
+            # budget. A crop the farmer named needs a high-confidence match to be overruled.
+            others = [c for c in kb_crops() if c != first]
+            tries = await asyncio.gather(*(run(c) for c in others), return_exceptions=True)
+            floor = {"high"} if named else {"high", "medium"}
+            for other, tried in zip(others, tries, strict=True):
+                if isinstance(tried, BaseException):
+                    log.warning("fallback crop failed", extra={"tool": "diagnose_crop"})
+                    continue
+                if tried[1] and tried[1][0][0].confidence in floor:
+                    crop_id, (result, ranked) = other, tried
                     break
         args = args.model_copy(update={"crop": crop_id})
         escalate = not ranked or ranked[0][0].confidence == "low"
