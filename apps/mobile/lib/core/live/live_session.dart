@@ -403,7 +403,13 @@ class LiveSession extends Notifier<LiveState> {
 
   void _onCard(CardMessage card) {
     final cards = [...state.cards];
-    final at = card.replaces == null ? -1 : cards.indexWhere((c) => c.cardId == card.replaces);
+    var at = card.replaces == null ? -1 : cards.indexWhere((c) => c.cardId == card.replaces);
+    // The same Card can arrive twice (tap confirm, then the model's own confirm): update it in place.
+    final same = cards.indexWhere((c) => c.cardId == card.cardId);
+    if (same >= 0) {
+      if (at >= 0 && at != same) cards.removeAt(at);
+      at = cards.indexWhere((c) => c.cardId == card.cardId);
+    }
     if (at >= 0) {
       cards[at] = card;
     } else {
