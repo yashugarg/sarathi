@@ -157,7 +157,7 @@ A visual answer shown alongside a spoken reply, built only from **Tool** results
 _Avoid_: widget (reserved for home-screen widgets), tile, message
 
 **Orb**:
-The always-visible mic control that starts a **Session**.
+The mic control (on Home and on the Bolo widget) that starts a **Session**. The Session itself runs on the Talk screen (`/orb`), which shows captions and **Cards**.
 
 **Session**:
 One continuous voice conversation between the **Farmer** and **Sarathi**.
@@ -175,5 +175,5 @@ A copy of the demo **Farmer**'s data placed in a new account, so someone can try
 _Avoid_: demo account, test data
 
 **Feed**:
-The chronological list on Home of what **Agents** did and what needs attention.
+The chronological record of what **Agents** did and what needs attention, stored as structured items. The app preloads it; no screen shows it today.
 _Avoid_: timeline, activity log

@@ -22,6 +22,10 @@ Binary WebSocket frames carry audio only, never JSON.
 
 Audio is streamed and never stored (NF-9).
 
+## Hold-to-talk
+
+`activity.start` and `activity.end` mark the farmer's turn when the server runs with `LIVE_HOLD_TO_TALK=true` (automatic VAD off). The app has no switch for it today, so both messages are defined, tested and supported by both sides, but unused (HLD §6.2).
+
 ## Versioning
 
 There is one protocol version, carried by `session.start.client_version` (the app build). During Demo Day we change the contract only additively: new optional fields and new message or card types. The schemas use `additionalProperties: false`, so both sides ship together. A breaking change needs a new `/v2` socket path and a note in the PR.

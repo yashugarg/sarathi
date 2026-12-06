@@ -1,4 +1,4 @@
-min_instances = 0
+min_instances = 1
 jobs_paused   = true
 
 app_env = {
