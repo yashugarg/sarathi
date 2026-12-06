@@ -22,6 +22,7 @@ import 'package:sarathi/features/home/home_screen.dart' show LanguageSwitch;
 import 'package:sarathi/core/protocol/messages.dart';
 import 'package:sarathi/app/router.dart';
 import 'package:sarathi/core/data/data_providers.dart';
+import 'package:sarathi/core/data/offline_banner.dart';
 import 'package:sarathi/features/auth/auth_controller.dart';
 import 'package:sarathi/core/data/models.dart';
 import 'package:sarathi/platform/widgets/fake_home_widgets.dart';
@@ -491,6 +492,7 @@ void main() {
           const Snap(SummaryDoc(profitPaise: 7300000, updatedAt: '2026-12-03T10:00:00+05:30'),
               fromCache: true))),
     ]);
+    await tester.pump(OfflineBanner.grace);
     expect(find.text('Offline. Showing data from 3 Dec 2026'), findsOneWidget);
     expect(find.text('₹73,000'), findsOneWidget);
   });
