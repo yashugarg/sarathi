@@ -37,7 +37,7 @@ class PhotoSendingOverlay extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(16),
                       child: Image.memory(thumb,
                           width: 160, height: 160, fit: BoxFit.cover, gaplessPlayback: true,
-                          errorBuilder: (_, __, ___) => const SizedBox(width: 160, height: 160)),
+                          errorBuilder: (_, _, _) => const SizedBox(width: 160, height: 160)),
                     ),
                   const SizedBox(height: 24),
                   const SizedBox(
