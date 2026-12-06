@@ -17,6 +17,7 @@ from sarathi.coordinator.coordinator import Coordinator
 from sarathi.coordinator.registry import ToolContext, ToolRegistry
 from sarathi.coordinator.roundup import agent as roundup_agent
 from sarathi.coordinator.summary import SummaryContext
+from sarathi.gateway.protocol import ImageAttached
 from sarathi.gateway.results import IST
 from sarathi.integrations.diag_model import FakeDiagModel, RawCandidate
 from sarathi.integrations.photos import FakePhotoStore
@@ -397,3 +398,39 @@ async def test_slow_fallback_stays_inside_the_deadline_and_saves_once(monkeypatc
     assert time.monotonic() - started < 1
     assert r.for_model["escalate"] is True
     assert len(await store.list_diagnoses("f1")) == 1
+
+
+class _Sink:
+    def __init__(self):
+        self.cards = []
+
+    async def card(self, card):
+        self.cards.append(card)
+
+    async def navigate(self, screen, params): ...
+
+    async def agent_status(self, agent, state): ...
+
+    async def model_text(self, text): ...
+
+
+async def test_two_parallel_model_calls_for_one_photo_send_the_cards_once():
+    store = await make_store("demo_ramesh")
+    diag = FakeDiagModel([cand(GIRDLE)], delays={"soybean": 0.1})
+    agent = make_agent(diag, FakePhotoStore({"uploads/demo_ramesh/ph-01.jpg": b"jpeg"}))
+    session = await Coordinator(store, [agent], now=Clock()).open_session(
+        farmer_id="demo_ramesh", session_id="s1", locale="hi", mode="talk"
+    )
+    sink = _Sink()
+    await session.start(sink)
+    await session.on_image_attached(ImageAttached.model_validate(IMAGE))
+
+    call_args = {"photo_id": "ph-01", "crop": "soybean"}
+    first, second = await asyncio.gather(
+        session.run("diagnose_crop", call_args), session.run("diagnose_crop", call_args)
+    )
+
+    assert [c.card_type for c in sink.cards] == ["diagnosis", "remedy", "notice"]
+    assert first == second
+    assert len(diag.requests) == 1
+    assert len(await store.list_diagnoses("demo_ramesh")) == 1
