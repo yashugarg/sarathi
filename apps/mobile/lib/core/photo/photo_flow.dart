@@ -103,6 +103,7 @@ class PhotoFlow extends Notifier<PhotoStatus> {
   Future<void> captureAndSend({String locale = 'hi'}) async {
     final farmer = ref.read(currentFarmerIdProvider);
     if (farmer == null || state == PhotoStatus.checking || state == PhotoStatus.sending) return;
+    int? gen; // null until a photo is in flight
     try {
       // Android's camera intent crashes with SecurityException if CAMERA is declared but not granted.
       if (!await ref.read(permissionsProvider).request('camera')) {
@@ -111,19 +112,20 @@ class PhotoFlow extends Notifier<PhotoStatus> {
       }
       final raw = await ref.read(photoCameraProvider).capture();
       if (raw == null) return;
-      final gen = ++_gen;
+      final g = gen = ++_gen;
       ref.read(sendingPhotoProvider.notifier).set(raw);
       state = PhotoStatus.sending;
       try {
-        await _send(raw, farmer, locale, gen).timeout(sendTimeout);
+        await _send(raw, farmer, locale, g).timeout(sendTimeout);
       } on TimeoutException {
-        if (gen != _gen) return;
+        if (g != _gen) return;
         _fail();
       }
     } on _SendCancelled {
       // The farmer backed out, or a timeout already failed this send; state is settled.
     } catch (_) {
-      _fail();
+      // A send that was cancelled (or superseded by a newer photo) must not fail the current state.
+      if (gen == null || gen == _gen) _fail();
     }
   }
 

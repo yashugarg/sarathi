@@ -37,6 +37,17 @@ class _SlowStore implements PhotoStore {
   }
 }
 
+/// Each upload waits on its own gate, so a test can finish photo 1 and photo 2 separately.
+class _QueueStore implements PhotoStore {
+  final gates = <Completer<bool>>[]; // complete with true to throw
+  @override
+  Future<void> upload(String path, Uint8List jpeg) async {
+    final g = Completer<bool>();
+    gates.add(g);
+    if (await g.future) throw StateError('upload failed');
+  }
+}
+
 class _FakeStore implements PhotoStore {
   final uploads = <String, Uint8List>{};
   @override
@@ -150,6 +161,49 @@ void main() {
     await _pumpFor(tester, 1500);
     expect(c.read(photoFlowProvider), PhotoStatus.idle);
     expect(server.received.any((m) => m['type'] == 'image.attached'), isFalse);
+  });
+
+  testWidgets('an upload that throws after a cancel stays idle with no snackbar', (tester) async {
+    final hi = AppLocalizationsHi();
+    final slow = _SlowStore()..fail = true;
+    await _pump(tester, Routes.diagnosis, slow: slow);
+
+    await tester.tap(find.text(hi.homeCropPhoto));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    slow.gate.complete(); // abandoned upload now throws
+    await _pumpFor(tester, 1000);
+    final c = ProviderScope.containerOf(tester.element(find.byType(SarathiApp)));
+    expect(c.read(photoFlowProvider), PhotoStatus.idle);
+    expect(find.text(hi.photoFailed), findsNothing);
+  });
+
+  testWidgets('a cancelled photo 1 throwing late does not kill photo 2', (tester) async {
+    final hi = AppLocalizationsHi();
+    final q = _QueueStore();
+    final (server, _) = await _pump(tester, Routes.diagnosis, slow: q);
+
+    await tester.tap(find.text(hi.homeCropPhoto));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.binding.handlePopRoute(); // cancel photo 1
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text(hi.homeCropPhoto)); // photo 2
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(q.gates, hasLength(2));
+    expect(find.text(hi.photoSending), findsOneWidget);
+
+    q.gates[0].complete(true); // stale photo 1 throws
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(hi.photoFailed), findsNothing);
+    expect(find.text(hi.photoSending), findsOneWidget);
+
+    q.gates[1].complete(false);
+    await _pumpFor(tester, 1500);
+    expect(server.received.where((m) => m['type'] == 'image.attached'), hasLength(1));
+    expect(find.text(hi.photoFailed), findsNothing);
+    expect(find.text(hi.photoChecking), findsOneWidget);
   });
 
   testWidgets('back during sending cancels quietly', (tester) async {
