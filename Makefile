@@ -43,7 +43,9 @@ evals: ## Eval scorer tests, then text + audio evals (each says what it skipped 
 evals-live: ## Release gate: real-model text evals + audio smoke; fails when anything is skipped
 	$(MAKE) evals EVALS_ARGS="--require --live"
 
-reset-demo: ## Reset demo farmer data (stub)
-	@echo "not implemented yet"; exit 1
+reset-demo: ## Reset the demo farmer on the deployed service (needs SERVICE_URL, ADMIN_TOKEN)
+	@test -n "$$SERVICE_URL" || { echo "SERVICE_URL is not set (terraform -chdir=infra/terraform output -raw service_url)"; exit 1; }
+	@test -n "$$ADMIN_TOKEN" || { echo "ADMIN_TOKEN is not set (gcloud secrets versions access latest --secret admin-token)"; exit 1; }
+	curl -fsS -X POST -H "X-Admin-Token: $$ADMIN_TOKEN" "$$SERVICE_URL/admin/demo/reset"; echo
 
 .PHONY: mandi-snapshot-load mandi-backfill mandi-snapshot-refresh test-rules help dev test test-int lint emulators deploy evals evals-live reset-demo

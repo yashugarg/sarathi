@@ -26,7 +26,8 @@ Everything that runs Sarathi in Google Cloud: one project, `sarathi-516213`, wit
 | `build.tf`     | Service account `cloud-build` and bucket `sarathi-516213-build` (14-day expiry) used by `make deploy`                              |
 | `run.tf`       | Cloud Run v2 `sarathi-api`: timeout 3600 s, session affinity, concurrency 20, `min_instances`, max instances 3, 1 vCPU / 1 GiB, CPU always on. Env from `app_env` plus `GCP_PROJECT`, `GCP_LOCATION`, `GOOGLE_GENAI_USE_VERTEXAI=TRUE`, `SERVICE_URL`; secrets from `secret_env`. Public invoker (the app uses Firebase tokens; `/internal` and `/admin` check their own credentials). Deploys own the image |
 | `scheduler.tf` | `mandi-ingest-morning` (05:15), `mandi-ingest-evening` (20:30), `briefing` (05:55), Asia/Kolkata, OIDC as `scheduler-invoker`, paused while `jobs_paused = true` |
-| `variables.tf`, `terraform.tfvars` | `min_instances`, `jobs_paused`, `app_env`, `secret_env`, `developers`                                       |
+| `variables.tf`, `terraform.tfvars` | `min_instances`, `jobs_paused`, `app_env`, `secret_env`                                                     |
+| `developers.auto.tfvars` | `developers`: principals that may impersonate `sarathi-api`. Untracked; copy `developers.auto.tfvars.example` |
 | `outputs.tf`   | Service URL, service accounts, media bucket, image repo, build bucket                                                             |
 
 ## What is deployed
@@ -47,7 +48,7 @@ Everything that runs Sarathi in Google Cloud: one project, `sarathi-516213`, wit
   - a new plain env var: add it to `app_env` (and to `server/sarathi/settings.py`).
 - **Add a secret value:** `printf '%s' "<value>" | gcloud secrets versions add <secret-name> --data-file=-`. Add the secret to `secret_env` only once it has a version, or the new revision fails to start.
 - **Rules and indexes:** `firebase deploy --only firestore:rules,firestore:indexes,storage`. Test first with `make test-rules`.
-- **Reset the demo farmer:** `curl -X POST -H "X-Admin-Token: <admin-token value>" "$SERVICE_URL/admin/demo/reset"`. Read the token with `gcloud secrets versions access latest --secret admin-token`. (`make reset-demo` is still a stub.)
+- **Reset the demo farmer:** `make reset-demo` with `SERVICE_URL` and `ADMIN_TOKEN` set. It posts to `/admin/demo/reset` with the `X-Admin-Token` header and fails on a non-2xx reply. Read the token with `gcloud secrets versions access latest --secret admin-token`.
 - **Bind a stage phone to the demo farmer:** `POST /admin/demo/bind` with `{"uid": "<firebase uid>"}` and the same header; the app picks up the claim after a token refresh.
 - **Real mandi prices:** put `DATAGOV_API_KEY` in `server/.env.local`, then `make mandi-backfill && make mandi-snapshot-refresh`. Locally the CLI may need `GRPC_DNS_RESOLVER=native`.
 - **Check the runtime identity:** `infra/smoke.sh`.
@@ -57,17 +58,24 @@ Everything that runs Sarathi in Google Cloud: one project, `sarathi-516213`, wit
 These steps need a person with console or account access. Claude can't do them from the CLI.
 
 1. **Billing.** The project is on a paid billing account. Gemini on Vertex needs paid billing; free-trial credit doesn't cover it.
-2. **Budget alert (open).** As the billing account owner: Billing → Budgets & alerts → Create, $100 for `sarathi-516213`, alerts at 50% and 100%. The CLI accounts have no billing-account access.
-3. **CLI access.** `gcloud auth login`, `gcloud auth application-default login`, `firebase login`, with an owner-level account. To call Vertex locally as `sarathi-api`, add your principal to `developers` in `terraform.tfvars` and apply.
+2. **Budgets (done).** Three budgets on the billing account: a Vertex AI spend cap of ₹8,400 a month, a Cloud Run spend cap of about ₹6,000 a month, and an alert-only budget of ₹25,000 for all services, cumulative to March 2027. The CLI accounts have no billing-account access.
+3. **CLI access.** `gcloud auth login`, `gcloud auth application-default login`, `firebase login`, with an owner-level account. To call Vertex locally as `sarathi-api`, copy `terraform/developers.auto.tfvars.example` to `terraform/developers.auto.tfvars`, put your principal in it and apply. That file is gitignored.
 4. **First-time bootstrap** (already done): `infra/setup.sh`, then `terraform init && terraform plan -out=tfplan && terraform apply tfplan`, then the first `make deploy`.
 5. **Firebase Auth.** Anonymous and Phone sign-in enabled, SMS region policy India only, test phone numbers added for rehearsals.
-6. **Phone OTP fingerprints (open).** Phone Auth on Android needs the signing keys' SHA-1 and SHA-256 on the Firebase Android app. "Try sample farm" works without them; OTP login does not. For each debug keystore (every developer machine) and the release key:
+6. **Phone OTP fingerprints (done).** Phone Auth on Android needs the signing keys' SHA-1 and SHA-256 on the Firebase Android app. "Try sample farm" works without them; OTP login does not. Registered: the debug key of the build Mac and the release key `sarathi-release.jks`. The release key's public fingerprints are:
+
+   - SHA-1 `B6:8C:54:23:7C:07:C8:DB:2A:1C:F0:BF:01:55:E2:61:09:0E:97:2F`
+   - SHA-256 `6D:0E:DD:92:98:05:E3:19:9F:88:EF:58:EA:73:A0:39:FC:04:BE:07:E0:18:8D:43:58:EF:BF:DA:92:2E:30:36`
+
+   To add another developer's debug key:
 
    ```
    cd apps/mobile/android && ./gradlew signingReport
    firebase apps:android:sha:create 1:330634260595:android:0ef4b16af8873d09703a06 <sha1>
    firebase apps:android:sha:create 1:330634260595:android:0ef4b16af8873d09703a06 <sha256>
    ```
+
+   The release keystore lives outside git, next to its password file. Its owner must keep a backup: a lost key means a new app signature and new fingerprints. The build reads it through `apps/mobile/android/key.properties` ([`apps/mobile/README.md`](../apps/mobile/README.md)).
 
 7. **data.gov.in key** (done). Stored in the `datagov-api-key` secret and wired as `DATAGOV_API_KEY`. The data.gov.in API itself is unreliable, so the demo runs on the snapshot.
 8. **Vertex Live quota.** Check the concurrent Live sessions quota and request an increase if it is below ~20 (HLD §21).
@@ -80,7 +88,5 @@ Rough cost for a demo week: Gemini Live on Vertex about $10–25 (10–15 h of t
 ## Open items
 
 - Set `min_instances` back to 0 after the demo (plan + apply).
-- Budget alert (runbook step 2).
-- Release and per-developer SHA fingerprints (step 6).
+- Voice session limits, App Check and other hardening before a public launch: [`.scratch/public-launch/issues/01-voice-session-limits.md`](../.scratch/public-launch/issues/01-voice-session-limits.md).
 - A real 90-day mandi backfill when data.gov.in is reachable, then refresh the snapshot.
-- `make reset-demo` should call `/admin/demo/reset` and check the result.

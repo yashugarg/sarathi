@@ -1,0 +1,4 @@
+# Copy to developers.auto.tfvars (gitignored). Terraform loads it automatically.
+# These principals may impersonate sarathi-api for local dev against real Vertex
+# and for infra/smoke.sh (HLD §17 Local dev).
+developers = ["user:you@example.com"]

@@ -86,7 +86,7 @@ Aim for a pyramid by **test count**: **80% unit, 15% integration/e2e, 5% accepta
 - Change only the paths the ticket owns (its `Owns:` line). If you need something outside them, add a note under the ticket's `## Comments` and stop at that point.
 - Shared registries (tool registry, router, card registry, `Makefile` targets) take one-line additions.
 - Conflicts: for lock files take `main`'s version, then `uv lock` or `flutter pub get`. ARB keys go at the end with a feature prefix; keep both sides and run `flutter gen-l10n`.
-- **`infra/`:** Yashu only, except the rules and index files. **`protocol/`:** a change updates the schema, the fixtures and both sides in one PR, and needs both Yashu and Rishi.
+- **`infra/`:** changes go through the infra owner, except the rules and index files. **`protocol/`:** a change updates the schema, the fixtures and both sides in one PR, and needs review from both the app and server owners.
 - A new setting in `settings.py` needs a default that works for the demo; if Cloud Run needs another value, say so in the PR.
 - PR CI does not build the APK; reviewers run `flutter build apk --debug --flavor dev` locally.
 - Commits: `NN: imperative summary (PRD-IDs)`, e.g. `13: confirm gate for money drafts (H-2, H-3)`.
@@ -98,7 +98,7 @@ Aim for a pyramid by **test count**: **80% unit, 15% integration/e2e, 5% accepta
 
 ## Commands
 
-`make help` lists everything. The usual ones are `make test`, `make lint`, `make test-int`, `make dev`, `make evals` and `make deploy`. `make reset-demo` is still a stub; reset the demo farmer with `POST /admin/demo/reset` and the `X-Admin-Token` header (HLD §19).
+`make help` lists everything. The usual ones are `make test`, `make lint`, `make test-int`, `make dev`, `make evals`, `make deploy` and `make reset-demo` (needs `SERVICE_URL` and `ADMIN_TOKEN`, HLD §19).
 
 ## Agent skills
 
