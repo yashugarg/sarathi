@@ -5,6 +5,7 @@ Expected remedy text is copied by hand from the Crop KB (soybean_girdle_beetle.y
 
 import asyncio
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
@@ -349,3 +350,14 @@ async def test_parallel_calls_for_one_photo_share_one_model_call():
     assert a.for_model == b.for_model
     assert len(await store.list_diagnoses("f1")) == 1
     assert shared == {}
+
+
+@pytest.mark.parametrize(
+    ("locale", "question"), [("hi", "यह कौन सी फ़सल है?"), ("en", "Which crop is this?")]
+)
+def test_prompt_asks_which_crop_first_and_never_assumes_the_main_crop(locale, question):
+    text = (Path(__file__).parents[3] / f"sarathi/agents/crop_doctor/prompt.{locale}.md").read_text(
+        encoding="utf-8"
+    )
+    assert question in text
+    assert text.index(question) < text.index("एक-एक" if locale == "hi" else "one at a time")
