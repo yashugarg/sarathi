@@ -14,9 +14,10 @@ The demo server was sized for Demo Day (6 Dec 2026). It may be scaled down after
 ## Screenshots
 
 <p>
-  <img src="docs/images/talk-listening.png" width="240" alt="Talk screen, listening">
-  <img src="docs/images/talk-price.png" width="240" alt="Mandi price answer with a price card">
-  <img src="docs/images/talk-confirm.png" width="240" alt="Hisaab entry waiting for the farmer to confirm">
+  <img src="docs/images/home.png" width="200" alt="Home screen">
+  <img src="docs/images/talk.png" width="200" alt="Talk screen, ready to listen">
+  <img src="docs/images/mandi.png" width="200" alt="Mandi prices">
+  <img src="docs/images/hisab.png" width="200" alt="Hisaab: season profit, spending and dues">
 </p>
 
 ## Architecture
