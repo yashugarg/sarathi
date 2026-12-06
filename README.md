@@ -84,6 +84,7 @@ The APK is at `apps/mobile/build/app/outputs/flutter-apk/app-<flavor>-<debug|rel
 - [`evals/README.md`](evals/README.md): how to run the evals and the latest results.
 - [`CLAUDE.md`](CLAUDE.md): working rules for this repo.
 - [`SECURITY.md`](SECURITY.md): how to report a security issue.
+- [Prototype deck](docs/Sarathi_Prototype_Deck.pdf): the slides submitted for Build with Gemini.
 
 ## Team
 
