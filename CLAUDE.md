@@ -8,7 +8,7 @@ Sarathi is a voice-first Hindi farm assistant for Indian smallholder farmers. It
 - **How:** `docs/HLD.md` covers components, the app↔server protocol (§8), the data model and ledger rules (§9), and the tool catalog (§7.4).
 - **Words:** `GLOSSARY.md`. Name code, tests and tickets with its terms.
 - **Decisions:** `docs/adr/`. When your change contradicts one, say so explicitly in the PR rather than working around it.
-- **Work:** one ticket from `.scratch/demo-day/issues/` per session. Waves and the dependency graph are in `docs/IMPLEMENTATION_PLAN.md`.
+- **Work:** one ticket from `.scratch/<feature>/issues/` per session (`docs/agents/issue-tracker.md`). Known gaps are in `docs/HLD.md` §22.
 
 ## Repo map
 
@@ -16,10 +16,10 @@ Sarathi is a voice-first Hindi farm assistant for Indian smallholder farmers. It
 apps/mobile/   Flutter app (see apps/mobile/CLAUDE.md)
 server/        Python service sarathi-api: gateway, voice, coordinator, agents, domain, store, jobs (see server/CLAUDE.md)
 protocol/      JSON Schemas + fixtures for every app↔server message and card — the contract
-infra/         Terraform, Firebase rules, deploy scripts (see infra/CLAUDE.md)
+infra/         Terraform, Firebase rules, deploy scripts (see infra/CLAUDE.md, infra/README.md)
 seed/          Demo farmer data, frozen mandi snapshot
-evals/         Hindi utterance sets, crop photos, eval runners
-docs/          PRD, HLD, plan, ADRs, agent config
+evals/         Hindi utterance sets, crop photo labels, eval runners (see evals/README.md)
+docs/          PRD, HLD, ADRs, agent config
 ```
 
 ## Product invariants
@@ -51,9 +51,9 @@ Aim for a pyramid by **test count**: **80% unit, 15% integration/e2e, 5% accepta
 
 | Layer                        | What it covers                                                                                                                                                                                                                                                                 | Runs                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| **Unit (80%)**               | Server: `domain/` functions, tool handlers with in-memory fakes, prompt builder, protocol (de)serialisation. App: widget tests for cards and screens fed from `protocol/fixtures`, LiveSession state machine with a fake channel, formatters.                                    | Every commit, < 30 s       |
-| **Integration / e2e (15%)**  | Server: store and transactions against the Firestore emulator; WebSocket gateway → coordinator → tools with `FakeVoiceProvider` scripting tool calls; job endpoints. App: `integration_test` against `FakeLiveServer`. Contract tests: both sides validate every fixture.        | CI, `make test-int`       |
-| **Acceptance (5%)**          | PRD §8 journeys: scripted live-audio smoke runs against the deployed service (`evals/audio`), text-mode intent evals with a pass threshold, and the manual demo script checklist.                                                                                              | Daily + before each demo build, `make evals` |
+| **Unit (80%)**               | Server: `domain/` functions, tool handlers with in-memory fakes, prompt builder, protocol (de)serialisation. App: widget tests for cards and screens fed from `protocol/fixtures`, LiveSession state machine with a fake channel, formatters.                                    | Every commit and CI, < 30 s |
+| **Integration / e2e (15%)**  | Server: store and transactions against the Firestore emulator; WebSocket gateway → coordinator → tools with `FakeVoiceProvider` scripting tool calls; job endpoints. Firestore and Storage rules. App: `integration_test` against `FakeLiveServer`. Contract tests: both sides validate every fixture.        | By hand: `make test-int` (needs `make emulators`), `make test-rules`. Not in CI |
+| **Acceptance (5%)**          | PRD §8 journeys: scripted live-audio smoke runs against the deployed service (`evals/audio`), text-mode intent evals with a pass threshold, and the manual demo script checklist.                                                                                              | Before each demo build, `make evals-live` (evals/README.md) |
 
 **Agreed seams.** These are pre-agreed for `/tdd`; test at them without asking again:
 
@@ -74,7 +74,7 @@ Aim for a pyramid by **test count**: **80% unit, 15% integration/e2e, 5% accepta
 
 ## Workflow (skills from github.com/mattpocock/skills)
 
-- **Starting a ticket:** `/implement .scratch/demo-day/issues/NN-*.md`. It drives `tdd` at the seams above and ends with `code-review`.
+- **Starting a ticket:** `/implement .scratch/<feature>/issues/NN-*.md`. It drives `tdd` at the seams above and ends with `code-review`.
 - **Ticket unclear or a design question:** `/grill-with-docs` before code. Resolved terms go to `GLOSSARY.md`, real trade-offs to `docs/adr/`.
 - **Hard bug or a regression:** the `diagnosing-bugs` skill: get a red reproduction first.
 - **Before opening a PR:** `/code-review main`. "Standards" means this file and the nested `CLAUDE.md`s. Write the PR body with the `pr` skill.
@@ -83,8 +83,11 @@ Aim for a pyramid by **test count**: **80% unit, 15% integration/e2e, 5% accepta
 ## Working in parallel
 
 - One ticket, one git worktree, one branch `t/NN-slug`, one PR.
-- Change only the paths the ticket owns (Ticket index in the plan). If you need something outside them, add a note under the ticket's `## Comments` and stop at that point.
+- Change only the paths the ticket owns (its `Owns:` line). If you need something outside them, add a note under the ticket's `## Comments` and stop at that point.
 - Shared registries (tool registry, router, card registry, `Makefile` targets) take one-line additions.
+- Conflicts: for lock files take `main`'s version, then `uv lock` or `flutter pub get`. ARB keys go at the end with a feature prefix; keep both sides and run `flutter gen-l10n`.
+- A new setting in `settings.py` needs a default that works for the demo; if Cloud Run needs another value, say so in the PR.
+- PR CI does not build the APK; reviewers run `flutter build apk --debug --flavor dev` locally.
 - Commits: `NN: imperative summary (PRD-IDs)`, e.g. `13: confirm gate for money drafts (H-2, H-3)`.
 - **Done** means:
   - every acceptance criterion is checked;
@@ -94,7 +97,7 @@ Aim for a pyramid by **test count**: **80% unit, 15% integration/e2e, 5% accepta
 
 ## Commands
 
-`make help` lists everything. The usual ones are `make test`, `make test-int`, `make dev`, `make evals`, `make deploy` and `make reset-demo`.
+`make help` lists everything. The usual ones are `make test`, `make lint`, `make test-int`, `make dev`, `make evals` and `make deploy`. `make reset-demo` is still a stub; reset the demo farmer with `POST /admin/demo/reset` and the `X-Admin-Token` header (HLD §19).
 
 ## Agent skills
 

@@ -1,17 +1,40 @@
-# sarathi
+# Sarathi Android app
 
-A new Flutter project.
+The Flutter app for Sarathi: Home, the Talk screen, cards, reports, the Briefing player, crop photos and two home-screen widgets. It talks only to sarathi-api (WebSocket `/v1/live` plus a little REST) and reads Firestore through read-only listeners. Rules for working here are in [`CLAUDE.md`](CLAUDE.md); the design is in [`docs/HLD.md`](../../docs/HLD.md) §6.
 
-## Getting Started
+## Flavours
 
-This project is a starting point for a Flutter application.
+| Flavour | Server                                              | Use                                  |
+| ------- | --------------------------------------------------- | ------------------------------------ |
+| `demo`  | Cloud Run (`demoApiBaseUrl` in `lib/app/flavor.dart`) | Phones, rehearsals, judges           |
+| `dev`   | `http://localhost:8080` through `adb reverse tcp:8080 tcp:8080` | Against `make dev` on your laptop |
 
-A few resources to get you started if this is your first Flutter project:
+Both use the application id `in.sarathi.app`, which is the one Firebase Android app.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Build
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```
+flutter pub get
+flutter build apk --debug --flavor demo   # or --flavor dev
+```
+
+The APK lands in `build/app/outputs/flutter-apk/app-<flavor>-debug.apk`. CI on `main` uploads `app-dev-debug.apk` as the `sarathi-dev-debug-apk` artefact.
+
+Phone OTP login needs your debug key's SHA fingerprints in Firebase ([`infra/README.md`](../../infra/README.md), runbook step 6). "Try sample farm" works without them.
+
+## Run
+
+```
+flutter run --flavor demo                 # a phone or emulator
+adb reverse tcp:8080 tcp:8080 && flutter run --flavor dev   # with `make dev` running
+```
+
+## Test
+
+```
+flutter analyze
+flutter test                              # widget, golden, contract and unit tests
+flutter gen-l10n                          # after editing lib/app/l10n/app_*.arb
+```
+
+CI runs `flutter analyze` and `flutter test` on every PR that touches `apps/mobile/`.
