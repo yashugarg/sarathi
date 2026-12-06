@@ -923,4 +923,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orbSpeakPlaceholder => 'Speak…';
+
+  @override
+  String get photoSending => 'Sending photo…';
 }

@@ -35,16 +35,9 @@ class CropPhotoButton extends ConsumerWidget {
         .read(photoFlowProvider.notifier)
         .captureAndSend(locale: Localizations.localeOf(context).languageCode));
     if (builder != null) {
-      if (status == PhotoStatus.failed) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!context.mounted) return;
-          ref.read(photoFlowProvider.notifier).finish();
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.photoFailed)));
-        });
-      }
-      return builder!(context, status == PhotoStatus.checking, take);
+      return builder!(context, status == PhotoStatus.checking || status == PhotoStatus.sending, take);
     }
-    if (status == PhotoStatus.checking) {
+    if (status == PhotoStatus.checking || status == PhotoStatus.sending) {
       const fg = SarathiColors.ink;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -55,13 +48,6 @@ class CropPhotoButton extends ConsumerWidget {
           Text(l10n.photoChecking, style: TextStyle(fontSize: 16, color: fg)),
         ]),
       );
-    }
-    if (status == PhotoStatus.failed) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!context.mounted) return;
-        ref.read(photoFlowProvider.notifier).finish();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.photoFailed)));
-      });
     }
     return IconButton(
       tooltip: l10n.photoTake,

@@ -60,7 +60,21 @@ class LastPhoto extends Notifier<Uint8List?> {
   void set(Uint8List? jpeg) => state = jpeg;
 }
 
-enum PhotoStatus { idle, checking, failed }
+/// [sending] runs from the moment the camera returns a photo until it is handed to the live
+/// session; [checking] is the wait for Sarathi's diagnosis after that.
+class _SendCancelled implements Exception {}
+
+enum PhotoStatus { idle, sending, checking, failed }
+
+/// The photo being sent, for the thumbnail on the sending overlay. Null outside [PhotoStatus.sending].
+final sendingPhotoProvider = NotifierProvider<SendingPhoto, Uint8List?>(SendingPhoto.new);
+
+class SendingPhoto extends Notifier<Uint8List?> {
+  @override
+  Uint8List? build() => null;
+
+  void set(Uint8List? bytes) => state = bytes;
+}
 
 final photoFlowProvider = NotifierProvider<PhotoFlow, PhotoStatus>(PhotoFlow.new);
 
@@ -69,7 +83,11 @@ class PhotoFlow extends Notifier<PhotoStatus> {
   /// Sarathi asks questions by voice before any diagnosis (HLD 12); don't spin forever.
   static const checkingTimeout = Duration(seconds: 90);
 
+  /// Compress + upload + session hand-off; poor coverage must not trap the farmer on the overlay.
+  static const sendTimeout = Duration(seconds: 25);
+
   Timer? _timeout;
+  int _gen = 0;
 
   @override
   PhotoStatus build() {
@@ -84,7 +102,8 @@ class PhotoFlow extends Notifier<PhotoStatus> {
   /// Camera -> compress -> upload -> `image.attached`. Stays `checking` until [finish].
   Future<void> captureAndSend({String locale = 'hi'}) async {
     final farmer = ref.read(currentFarmerIdProvider);
-    if (farmer == null || state == PhotoStatus.checking) return;
+    if (farmer == null || state == PhotoStatus.checking || state == PhotoStatus.sending) return;
+    int? gen; // null until a photo is in flight
     try {
       // Android's camera intent crashes with SecurityException if CAMERA is declared but not granted.
       if (!await ref.read(permissionsProvider).request('camera')) {
@@ -93,21 +112,60 @@ class PhotoFlow extends Notifier<PhotoStatus> {
       }
       final raw = await ref.read(photoCameraProvider).capture();
       if (raw == null) return;
-      state = PhotoStatus.checking;
-      final jpeg = await ref.read(photoCompressorProvider)(raw);
-      final photoId = 'ph-${DateTime.now().millisecondsSinceEpoch}';
-      final path = 'uploads/$farmer/$photoId.jpg';
-      await ref.read(photoStoreProvider).upload(path, jpeg);
-      final session = ref.read(liveSessionProvider.notifier);
-      if (!await _ensureSession(session, locale)) throw StateError('no session');
-      // After the session is up: starting a session clears the previous photo.
-      ref.read(lastPhotoProvider.notifier).set(jpeg);
-      session.attachImage(photoId: photoId, storagePath: path);
-      _timeout?.cancel();
-      _timeout = Timer(checkingTimeout, finish);
+      final g = gen = ++_gen;
+      ref.read(sendingPhotoProvider.notifier).set(raw);
+      state = PhotoStatus.sending;
+      try {
+        await _send(raw, farmer, locale, g).timeout(sendTimeout);
+      } on TimeoutException {
+        if (g != _gen) return;
+        _fail();
+      }
+    } on _SendCancelled {
+      // The farmer backed out, or a timeout already failed this send; state is settled.
     } catch (_) {
-      state = PhotoStatus.failed;
+      // A send that was cancelled (or superseded by a newer photo) must not fail the current state.
+      if (gen == null || gen == _gen) _fail();
     }
+  }
+
+  /// Compress -> upload -> session -> `image.attached`. Every await re-checks [gen] so a late
+  /// completion after a cancel or timeout can neither flip the state nor send the photo.
+  Future<void> _send(Uint8List raw, String farmer, String locale, int gen) async {
+    void alive() {
+      if (gen != _gen) throw _SendCancelled();
+    }
+
+    final jpeg = await ref.read(photoCompressorProvider)(raw);
+    alive();
+    final photoId = 'ph-${DateTime.now().millisecondsSinceEpoch}';
+    final path = 'uploads/$farmer/$photoId.jpg';
+    await ref.read(photoStoreProvider).upload(path, jpeg);
+    alive();
+    final session = ref.read(liveSessionProvider.notifier);
+    if (!await _ensureSession(session, locale)) throw StateError('no session');
+    alive();
+    // After the session is up: starting a session clears the previous photo.
+    ref.read(lastPhotoProvider.notifier).set(jpeg);
+    session.attachImage(photoId: photoId, storagePath: path);
+    ref.read(sendingPhotoProvider.notifier).set(null);
+    state = PhotoStatus.checking;
+    _timeout?.cancel();
+    _timeout = Timer(checkingTimeout, finish);
+  }
+
+  void _fail() {
+    _gen++;
+    ref.read(sendingPhotoProvider.notifier).set(null);
+    state = PhotoStatus.failed;
+  }
+
+  /// Farmer pressed back while the photo was sending: drop it quietly.
+  void cancelSending() {
+    if (state != PhotoStatus.sending) return;
+    _gen++;
+    ref.read(sendingPhotoProvider.notifier).set(null);
+    state = PhotoStatus.idle;
   }
 
   Future<bool> _ensureSession(LiveSession session, String locale) async {

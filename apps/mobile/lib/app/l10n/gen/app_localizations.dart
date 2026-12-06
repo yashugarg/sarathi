@@ -1492,6 +1492,12 @@ abstract class AppLocalizations {
   /// In hi, this message translates to:
   /// **'बोलिए…'**
   String get orbSpeakPlaceholder;
+
+  /// No description provided for @photoSending.
+  ///
+  /// In hi, this message translates to:
+  /// **'फ़ोटो भेज रहे हैं…'**
+  String get photoSending;
 }
 
 class _AppLocalizationsDelegate
