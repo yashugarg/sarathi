@@ -1,0 +1,149 @@
+name: release
+
+# Builds the release-signed demo APK and attaches it to the GitHub Release for the tag.
+# Cut a release with `git tag v0.1.1 && git push origin v0.1.1` (apps/mobile/README.md, "Release").
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to rebuild and re-publish, e.g. v0.1.1
+        required: true
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      # Release key sarathi-release.jks; its fingerprints are registered in Firebase (infra/README.md, step 6).
+      RELEASE_CERT_SHA256: 6d0edd929805e3199f88ef58ea73a039fc04be07e0188d4358efbfda922e3036
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+
+      - name: Check tag and derive build name
+        id: version
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$TAG' is not vX.Y.Z or vX.Y.Z-suffix."
+            exit 1
+          fi
+          name="${TAG#v}"
+          echo "build_name=${name%%-*}" >> "$GITHUB_OUTPUT"
+
+      # A debug-signed APK would install but break phone OTP (its SHA isn't in Firebase),
+      # so a missing secret stops the job before anything is built.
+      - name: Write release signing config
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          missing=()
+          [ -n "$KEYSTORE_BASE64" ] || missing+=(ANDROID_KEYSTORE_BASE64)
+          [ -n "$KEYSTORE_PASSWORD" ] || missing+=(ANDROID_KEYSTORE_PASSWORD)
+          [ -n "$KEY_ALIAS" ] || missing+=(ANDROID_KEY_ALIAS)
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repo secrets: ${missing[*]}. Refusing to build a debug-signed release. See apps/mobile/README.md, 'Release'."
+            exit 1
+          fi
+          keystore="$RUNNER_TEMP/sarathi-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          # key.properties is a Java properties file: a backslash in the password must be escaped.
+          password="${KEYSTORE_PASSWORD//\\/\\\\}"
+          {
+            printf 'storeFile=%s\n' "$keystore"
+            printf 'storePassword=%s\n' "$password"
+            printf 'keyPassword=%s\n' "$password"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+          } > android/key.properties
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: flutter pub get
+
+      - name: Build release APK
+        env:
+          BUILD_NAME: ${{ steps.version.outputs.build_name }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: flutter build apk --release --flavor demo --build-name "$BUILD_NAME" --build-number "$BUILD_NUMBER"
+
+      - name: Verify release signature
+        run: |
+          apk=build/app/outputs/flutter-apk/app-demo-release.apk
+          apksigner="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)/apksigner"
+          certs="$("$apksigner" verify --print-certs "$apk")"
+          echo "$certs"
+          actual="$(echo "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          if [ "$actual" != "$RELEASE_CERT_SHA256" ]; then
+            echo "::error::APK signer SHA-256 is '${actual:-none}', expected $RELEASE_CERT_SHA256. Not publishing."
+            exit 1
+          fi
+
+      - name: Rename and checksum
+        id: apk
+        run: |
+          out="$RUNNER_TEMP/sarathi-$TAG.apk"
+          mv build/app/outputs/flutter-apk/app-demo-release.apk "$out"
+          echo "path=$out" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum "$out" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APK: ${{ steps.apk.outputs.path }}
+          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
+        run: |
+          # The README links /releases/latest, so every normal release is marked latest.
+          if [[ "$TAG" == *-rc* || "$TAG" == *-beta* ]]; then
+            channel=(--prerelease)
+          else
+            channel=(--latest)
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --verify-tag --title "$TAG" --generate-notes "${channel[@]}"
+          fi
+
+          # Append the install section once; a re-run replaces it (the APK SHA changes per build).
+          marker='<!-- sarathi-release-install -->'
+          body="$(gh release view "$TAG" --json body --jq .body)"
+          body="${body%%"$marker"*}"
+          notes="$RUNNER_TEMP/notes.md"
+          {
+            printf '%s\n\n%s\n' "$body" "$marker"
+            printf '## Install\n\n'
+            printf "1. On the Android phone, download \`%s\` from the assets below.\n" "$(basename "$APK")"
+            printf '2. Open it and allow installs from this source when Android asks.\n'
+            printf '3. If an older Sarathi build signed with a different key is installed, uninstall it first.\n\n'
+            printf '## Checksums\n\n'
+            printf -- "- APK SHA-256: \`%s\`\n" "$APK_SHA256"
+            printf -- "- Signing certificate SHA-256: \`%s\`\n" "$RELEASE_CERT_SHA256"
+          } > "$notes"
+          gh release edit "$TAG" --notes-file "$notes" "${channel[@]}"
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/sarathi-release.jks"
