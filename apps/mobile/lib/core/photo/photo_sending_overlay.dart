@@ -7,13 +7,40 @@ import 'photo_flow.dart';
 
 /// Covers the whole app while a photo is being compressed, uploaded and handed to the live
 /// session, so the farmer never stares at a frozen screen. Also reports a failed send.
-class PhotoSendingOverlay extends ConsumerWidget {
+class PhotoSendingOverlay extends ConsumerStatefulWidget {
   const PhotoSendingOverlay({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PhotoSendingOverlay> createState() => _PhotoSendingOverlayState();
+}
+
+/// Sits above the Router, so Android back is caught as a binding observer. It registers before
+/// the Router's own dispatcher does, so it sees back first and only claims it while sending.
+class _PhotoSendingOverlayState extends ConsumerState<PhotoSendingOverlay> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Future<bool> didPopRoute() async {
+    if (ref.read(photoFlowProvider) != PhotoStatus.sending) return false;
+    ref.read(photoFlowProvider.notifier).cancelSending();
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final child = widget.child;
     final l10n = AppLocalizations.of(context);
     ref.listen(photoFlowProvider, (prev, next) {
       if (next != PhotoStatus.failed) return;
@@ -26,8 +53,7 @@ class PhotoSendingOverlay extends ConsumerWidget {
       Positioned.fill(child: child),
       if (sending)
         Positioned.fill(
-          child: PopScope(
-            canPop: false,
+          child: AbsorbPointer(
             child: ColoredBox(
               color: SarathiColors.ground.withValues(alpha: 0.94),
               child: Center(

@@ -126,6 +126,53 @@ void main() {
     expect(find.text(hi.photoFailed), findsOneWidget);
     expect(find.text(hi.cropStartTitle), findsOneWidget);
     expect(find.text(hi.homeCropPhoto), findsOneWidget);
+    final c = ProviderScope.containerOf(tester.element(find.byType(SarathiApp)));
+    expect(c.read(sendingPhotoProvider), isNull);
+  });
+
+  testWidgets('a stalled upload times out into the failed path and a late finish sends nothing', (tester) async {
+    final hi = AppLocalizationsHi();
+    final slow = _SlowStore();
+    final (server, _) = await _pump(tester, Routes.diagnosis, slow: slow);
+
+    await tester.tap(find.text(hi.homeCropPhoto));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(hi.photoSending), findsOneWidget);
+
+    await tester.pump(PhotoFlow.sendTimeout + const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(hi.photoSending), findsNothing);
+    expect(find.text(hi.photoFailed), findsOneWidget);
+    final c = ProviderScope.containerOf(tester.element(find.byType(SarathiApp)));
+    expect(c.read(sendingPhotoProvider), isNull);
+
+    slow.gate.complete(); // late completion
+    await _pumpFor(tester, 1500);
+    expect(c.read(photoFlowProvider), PhotoStatus.idle);
+    expect(server.received.any((m) => m['type'] == 'image.attached'), isFalse);
+  });
+
+  testWidgets('back during sending cancels quietly', (tester) async {
+    final hi = AppLocalizationsHi();
+    final slow = _SlowStore();
+    final (server, _) = await _pump(tester, Routes.diagnosis, slow: slow);
+
+    await tester.tap(find.text(hi.homeCropPhoto));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(hi.photoSending), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(hi.photoSending), findsNothing);
+    expect(find.text(hi.photoFailed), findsNothing);
+    final c = ProviderScope.containerOf(tester.element(find.byType(SarathiApp)));
+    expect(c.read(sendingPhotoProvider), isNull);
+    expect(c.read(photoFlowProvider), PhotoStatus.idle);
+
+    slow.gate.complete();
+    await _pumpFor(tester, 1500);
+    expect(server.received.any((m) => m['type'] == 'image.attached'), isFalse);
+    expect(find.text(hi.cropStartTitle), findsOneWidget);
   });
 
   testWidgets('checking state clears after 90 s without a diagnosis', (tester) async {
