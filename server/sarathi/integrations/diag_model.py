@@ -98,11 +98,18 @@ class GeminiDiagModel:
 class FakeDiagModel:
     """Returns a scripted result and records requests."""
 
-    def __init__(self, candidates: list[RawCandidate] | None = None, model: str = "fake-diag"):
+    def __init__(
+        self,
+        candidates: list[RawCandidate] | None = None,
+        model: str = "fake-diag",
+        by_crop: dict[str, list[RawCandidate]] | None = None,
+    ):
         self.candidates = candidates or []
+        self.by_crop = by_crop  # when set, the candidates for each crop asked about
         self.model = model
         self.requests: list[DiagRequest] = []
 
     async def diagnose(self, req: DiagRequest) -> DiagResult:
         self.requests.append(req)
-        return DiagResult(list(self.candidates), self.model)
+        found = self.by_crop.get(req.crop, []) if self.by_crop is not None else self.candidates
+        return DiagResult(list(found), self.model)

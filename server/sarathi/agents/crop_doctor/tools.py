@@ -1,5 +1,6 @@
 """Crop doctor Tools (HLD §12). The model picks Problem ids; the Crop KB supplies every Remedy."""
 
+import asyncio
 import logging
 import uuid
 from collections.abc import Callable
@@ -9,7 +10,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from sarathi.agents.crop_doctor import cards
-from sarathi.agents.crop_doctor.kb import Problem, load_kb, problems_text
+from sarathi.agents.crop_doctor.kb import Problem, crop_from_text, kb_crops, load_kb, problems_text
 from sarathi.coordinator.registry import ToolContext, ToolDef
 from sarathi.coordinator.summary import AgentSummary, SummaryContext
 from sarathi.domain.briefing import FollowUp as BriefingFollowUp
@@ -85,23 +86,47 @@ def _escalation(ctx: ToolContext, reason: str, key: str, extra: dict[str, Any]) 
 
 def build_tools(diag: Callable[[], DiagModel], photos: Callable[[], PhotoStore]):
     async def diagnose_crop(ctx: ToolContext, args: DiagnoseArgs) -> ToolResult:
-        kb = load_kb(args.crop)
-        if not kb:
+        """One diagnosis per photo: a call during a running one awaits it."""
+        running = ctx.inflight.get(args.photo_id)
+        if running is not None:
+            return await asyncio.shield(running)
+        task = asyncio.ensure_future(_diagnose(ctx, args))
+        ctx.inflight[args.photo_id] = task
+        task.add_done_callback(lambda _: ctx.inflight.pop(args.photo_id, None))
+        return await asyncio.shield(task)
+
+    async def _diagnose(ctx: ToolContext, args: DiagnoseArgs) -> ToolResult:
+        # The farmer's own words beat the model's guess (it tends to default to the main crop).
+        first = crop_from_text(args.farmer_words) or crop_from_text(args.crop) or args.crop
+        if not load_kb(first):
             return _escalation(ctx, "unsupported_crop", "escalate_unsupported", {})
         path = ctx.photos.get(args.photo_id)
         if path is None:
             return ToolResult({"error": "no_photo", "speak": _t(ctx)["no_photo"]})
-        result = await diag().diagnose(
-            DiagRequest(
-                image=await photos().get(path),
-                mime=_photo_mime(path),
-                crop=args.crop,
-                problems_text=problems_text(args.crop),
-                farmer_words=args.farmer_words,
-                answers=_answers(args),
+        image = await photos().get(path)
+
+        async def run(crop: str):
+            result = await diag().diagnose(
+                DiagRequest(
+                    image=image,
+                    mime=_photo_mime(path),
+                    crop=crop,
+                    problems_text=problems_text(crop),
+                    farmer_words=args.farmer_words,
+                    answers=_answers(args),
+                )
             )
-        )
-        ranked = validate(result.candidates, kb)
+            return result, validate(result.candidates, load_kb(crop))
+
+        crop_id = first
+        result, ranked = await run(first)
+        if not ranked:  # nothing fits this crop: try each other crop once (also fixes a wrong name)
+            for other in (c for c in kb_crops() if c != first):
+                other_result, other_ranked = await run(other)
+                if other_ranked and other_ranked[0][0].confidence != "low":
+                    crop_id, result, ranked = other, other_result, other_ranked
+                    break
+        args = args.model_copy(update={"crop": crop_id})
         escalate = not ranked or ranked[0][0].confidence == "low"
 
         diag_id = uuid.uuid4().hex[:12]

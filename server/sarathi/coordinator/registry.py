@@ -50,6 +50,8 @@ class ToolContext:
     store: Store
     gate: "ConfirmGate"
     photos: dict[str, str] = field(default_factory=dict)  # photo_id -> Storage path (crop doctor)
+    # photo_id -> running diagnosis, shared by a session's contexts so a duplicate call awaits it
+    inflight: dict[str, asyncio.Future[Any]] = field(default_factory=dict)
 
     @property
     def today(self) -> date:
