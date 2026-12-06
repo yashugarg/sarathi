@@ -156,6 +156,33 @@ void main() {
     expect(action['card_version'], 2);
   });
 
+  test('a card that arrives again with the same card_id is updated in place, not duplicated', () async {
+    final r = Rig();
+    await r.open();
+    Map<String, dynamic> saved(String id, {String? replaces}) => {
+      'type': 'card',
+      'card_id': id,
+      'card_type': 'entry_saved',
+      'replaces': ?replaces,
+      'payload': {
+        'speak': 'रामू को ₹500 पेशगी लिख दी।',
+        'as_of': '2026-12-05T10:00:00+05:30',
+        'source': 'ledger',
+        'entry_id': 'e1',
+        'kind': 'labour_advance',
+        'amount_paise': 50000,
+        'date': '2026-12-05',
+        'undo_until': '2026-12-05T10:10:00+05:30',
+        'party_name': 'रामू',
+      },
+    };
+    r.server.sendJson(saved('saved-e1', replaces: 'c1'));
+    await settle();
+    r.server.sendJson(saved('saved-e1', replaces: 'c1'));
+    await settle();
+    expect(r.state.cards.map((c) => c.cardId), ['saved-e1']);
+  });
+
   test('hold-to-talk sends activity.start/end and gates mic frames', () async {
     final r = Rig(halfDuplex: false);
     await r.open();
