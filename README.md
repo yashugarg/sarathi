@@ -4,7 +4,7 @@ Sarathi is a voice-first Hindi farm assistant for Indian smallholder farmers. Th
 
 ## Try it
 
-1. Download the APK from [the latest release](https://github.com/yashugarg/sarathi/releases/latest). It needs Android 7 or newer.
+1. Download [`sarathi.apk`](https://github.com/yashugarg/sarathi/releases/latest/download/sarathi.apk) (always the newest build; release notes are on [the latest release](https://github.com/yashugarg/sarathi/releases/latest)). It needs Android 7 or newer.
 2. Open it and allow installs from unknown sources when Android asks.
 3. Tap **Try sample farm** to explore a seeded demo farm. Phone OTP login works too.
 4. Tap the mic and ask in Hindi, for example "आज सोयाबीन का भाव क्या है?"
