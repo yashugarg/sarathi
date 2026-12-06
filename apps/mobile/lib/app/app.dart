@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/data/data_providers.dart';
+import '../core/photo/photo_sending_overlay.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'locale_provider.dart';
 import '../platform/notifications/notification_host.dart';
@@ -27,7 +28,9 @@ class SarathiApp extends ConsumerWidget {
         AppLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      builder: (context, child) => NotificationHost(router: router ?? ref.read(routerProvider), child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => PhotoSendingOverlay(
+        child: NotificationHost(router: router ?? ref.read(routerProvider), child: child ?? const SizedBox.shrink()),
+      ),
       routerConfig: router ?? ref.watch(routerProvider),
     );
   }

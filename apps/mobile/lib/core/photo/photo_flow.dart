@@ -60,7 +60,19 @@ class LastPhoto extends Notifier<Uint8List?> {
   void set(Uint8List? jpeg) => state = jpeg;
 }
 
-enum PhotoStatus { idle, checking, failed }
+/// [sending] runs from the moment the camera returns a photo until it is handed to the live
+/// session; [checking] is the wait for Sarathi's diagnosis after that.
+enum PhotoStatus { idle, sending, checking, failed }
+
+/// The photo being sent, for the thumbnail on the sending overlay. Null outside [PhotoStatus.sending].
+final sendingPhotoProvider = NotifierProvider<SendingPhoto, Uint8List?>(SendingPhoto.new);
+
+class SendingPhoto extends Notifier<Uint8List?> {
+  @override
+  Uint8List? build() => null;
+
+  void set(Uint8List? bytes) => state = bytes;
+}
 
 final photoFlowProvider = NotifierProvider<PhotoFlow, PhotoStatus>(PhotoFlow.new);
 
@@ -84,7 +96,7 @@ class PhotoFlow extends Notifier<PhotoStatus> {
   /// Camera -> compress -> upload -> `image.attached`. Stays `checking` until [finish].
   Future<void> captureAndSend({String locale = 'hi'}) async {
     final farmer = ref.read(currentFarmerIdProvider);
-    if (farmer == null || state == PhotoStatus.checking) return;
+    if (farmer == null || state == PhotoStatus.checking || state == PhotoStatus.sending) return;
     try {
       // Android's camera intent crashes with SecurityException if CAMERA is declared but not granted.
       if (!await ref.read(permissionsProvider).request('camera')) {
@@ -93,7 +105,8 @@ class PhotoFlow extends Notifier<PhotoStatus> {
       }
       final raw = await ref.read(photoCameraProvider).capture();
       if (raw == null) return;
-      state = PhotoStatus.checking;
+      ref.read(sendingPhotoProvider.notifier).set(raw);
+      state = PhotoStatus.sending;
       final jpeg = await ref.read(photoCompressorProvider)(raw);
       final photoId = 'ph-${DateTime.now().millisecondsSinceEpoch}';
       final path = 'uploads/$farmer/$photoId.jpg';
@@ -103,9 +116,12 @@ class PhotoFlow extends Notifier<PhotoStatus> {
       // After the session is up: starting a session clears the previous photo.
       ref.read(lastPhotoProvider.notifier).set(jpeg);
       session.attachImage(photoId: photoId, storagePath: path);
+      ref.read(sendingPhotoProvider.notifier).set(null);
+      state = PhotoStatus.checking;
       _timeout?.cancel();
       _timeout = Timer(checkingTimeout, finish);
     } catch (_) {
+      ref.read(sendingPhotoProvider.notifier).set(null);
       state = PhotoStatus.failed;
     }
   }

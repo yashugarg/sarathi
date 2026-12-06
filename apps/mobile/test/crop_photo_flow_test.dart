@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -26,6 +27,16 @@ class _FakeCamera implements PhotoCamera {
   Future<Uint8List?> capture() async => Uint8List.fromList([1, 2, 3]);
 }
 
+class _SlowStore implements PhotoStore {
+  final gate = Completer<void>();
+  bool fail = false;
+  @override
+  Future<void> upload(String path, Uint8List jpeg) async {
+    await gate.future;
+    if (fail) throw StateError('upload failed');
+  }
+}
+
 class _FakeStore implements PhotoStore {
   final uploads = <String, Uint8List>{};
   @override
@@ -35,7 +46,7 @@ class _FakeStore implements PhotoStore {
 Map<String, dynamic> _card(String name) =>
     jsonDecode(File('../../protocol/fixtures/cards/$name').readAsStringSync()) as Map<String, dynamic>;
 
-Future<(FakeLiveServer, _FakeStore)> _pump(WidgetTester tester, String initial) async {
+Future<(FakeLiveServer, _FakeStore)> _pump(WidgetTester tester, String initial, {PhotoStore? slow}) async {
   tester.platformDispatcher.localeTestValue = const Locale('hi');
   addTearDown(tester.platformDispatcher.clearLocaleTestValue);
   final server = FakeLiveServer();
@@ -49,7 +60,7 @@ Future<(FakeLiveServer, _FakeStore)> _pump(WidgetTester tester, String initial) 
       audioPlayerProvider.overrideWithValue(FakeAudioPlayer()),
       currentFarmerIdProvider.overrideWithValue('f1'),
       photoCameraProvider.overrideWithValue(_FakeCamera()),
-      photoStoreProvider.overrideWithValue(store),
+      photoStoreProvider.overrideWithValue(slow ?? store),
       photoCompressorProvider.overrideWithValue((b) async => b),
       permissionsProvider.overrideWithValue(FakePermissions()),
       notificationsProvider.overrideWithValue(FakeNotifications()),
@@ -80,6 +91,41 @@ void main() {
     expect(server.received.any((m) => m['type'] == 'image.attached'), isTrue);
     expect(find.text(hi.photoChecking), findsOneWidget); // now on the orb screen
     expect(find.text(hi.cropStartTitle), findsNothing);
+  });
+
+  testWidgets('shows a sending overlay right after the photo is taken and clears it on hand-off', (tester) async {
+    final hi = AppLocalizationsHi();
+    final slow = _SlowStore();
+    await _pump(tester, Routes.diagnosis, slow: slow);
+
+    await tester.tap(find.text(hi.homeCropPhoto));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(hi.photoSending), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsWidgets);
+
+    slow.gate.complete();
+    await _pumpFor(tester, 1500);
+    expect(find.text(hi.photoSending), findsNothing);
+    expect(find.text(hi.photoChecking), findsOneWidget); // handed off, now on the orb screen
+  });
+
+  testWidgets('a failed upload clears the overlay, shows the error and returns to normal', (tester) async {
+    final hi = AppLocalizationsHi();
+    final slow = _SlowStore()..fail = true;
+    await _pump(tester, Routes.diagnosis, slow: slow);
+
+    await tester.tap(find.text(hi.homeCropPhoto));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(hi.photoSending), findsOneWidget);
+
+    slow.gate.complete();
+    await _pumpFor(tester, 600);
+    expect(find.text(hi.photoSending), findsNothing);
+    expect(find.text(hi.photoFailed), findsOneWidget);
+    expect(find.text(hi.cropStartTitle), findsOneWidget);
+    expect(find.text(hi.homeCropPhoto), findsOneWidget);
   });
 
   testWidgets('checking state clears after 90 s without a diagnosis', (tester) async {

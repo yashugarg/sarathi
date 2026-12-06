@@ -265,5 +265,6 @@
   "orbOffline": "No network",
   "mandiTapHint": "Tap a mandi to see its chart",
   "mandiOnChart": "On chart",
-  "orbSpeakPlaceholder": "Speak…"
+  "orbSpeakPlaceholder": "Speak…",
+  "photoSending": "Sending photo…"
 }
