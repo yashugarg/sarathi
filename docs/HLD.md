@@ -294,6 +294,8 @@ any ──ws drop──▶ reconnecting (3 tries, backoff) ──fail──▶ d
 
 - The **WebSocket opens when the app comes to the foreground**; the **Live session opens on orb tap**. This hides the TLS and auth setup, about 300–600 ms.
 - **Barge-in**: when the server sends `interrupted`, the player flushes its buffer immediately. Captions mark the turn as cut off.
+- **Voice feedback**: Talk shows a live voice-level meter computed on the phone from the captured PCM frames (`core/audio/level_meter.dart`), and the farmer's captions appear as soon as the first partial transcript arrives.
+- **Cards update in place**: a card that arrives again with the same `card_id` replaces the shown one instead of being added twice (e.g. `entry_saved` after a tap and again from `hisaab_confirm`).
 - **Hold-to-talk** (D-7) has no switch in the app. `LiveSession` still supports it (`setHoldToTalk`, `activity.start` / `activity.end`), and so do the protocol and the server (`LIVE_HOLD_TO_TALK=true` turns automatic VAD off). Turning it back on needs a UI control plus that env var.
 - **Echo**: on speakerphone, Gemini's own voice can trigger barge-in. Mitigations, in order:
   1. Android AEC through the voice-communication source.
@@ -313,11 +315,13 @@ any ──ws drop──▶ reconnecting (3 tries, backoff) ──fail──▶ d
 | Diagnosis (`/diagnosis`)      | the latest Diagnosis cards plus the photo                                   | C-1/3/4/5 |
 | Briefing player (`/briefing`) | `POST /v1/briefings/today` plus the MP3 from Storage                       | P-1/2   |
 
+The crop photo shows a "sending" overlay while it uploads. It times out after 25 s and is cancelled by back (`core/photo/photo_flow.dart`).
+
 Onboarding has no screen of its own: it is a Session in `mode: onboarding`, and permission prompts come from `notice` cards.
 
 The `feed` collection is written by the server and preloaded by the app, but no screen shows it since Home v2.
 
-**"सुनाओ" (R-5).** The card payload already holds a `speak` string, so the app sends `ui.speak {card_id}` and the server makes the live session say it. Today only the Diagnosis result has the button.
+**"सुनाओ" (R-5).** The card payload already holds a `speak` string, so the app sends `ui.speak {card_id}` and the server makes the live session say it. Cards on Talk carry the button (all but `price_today`, which has its own speak icon, and `entry_confirm`), and so does the Diagnosis result. The report screens' charts don't have one.
 
 **Voice navigation (R-7)**: the `open_screen` tool sends `navigate {screen, params}` and the app routes to that screen. Canonical screen ids are `home`, `farm_books`, `worker_ledger`, `price_analysis`, `diagnosis`, `briefing_player`; params are `party_id`, `party` (a name) or `crop`. The router also accepts the older ids `orb`, `hisaab`, `prices` and `briefing` (`app/router.dart`).
 
@@ -458,7 +462,7 @@ All tools validate inputs server-side (X-2) and return `{for_model: {...,"speak"
 | Hisaab      | `get_balance(party?, party_id?)`                                             | Earned, paid and balance per the party's terms                                                                                           | `balance`                       | H-6, H-9             |
 | Hisaab      | `get_totals(scope=season\|month, month?, category?, season_id?)`             | Sales, costs by category, profit                                                                                                         | `season_summary` / `month_totals` | H-7, H-22            |
 | Hisaab      | `list_entries(party?, kind?, since?, limit=10)`                              | "पिछले हफ़्ते क्या क्या दिया?"                                                                                                          | `entry_list`                    | H-9                  |
-| Crop        | `diagnose_crop(photo_id, crop, plot?, stage_days?, days_since_spray?, affected_share?, farmer_words)` | Out-of-band multimodal call (§12); returns top-3 with confidence, remedy from the curated KB, sources and the escalation flag             | `diagnosis` + `remedy` (+ `notice`) | C-1, C-3, C-4, C-8   |
+| Crop        | `diagnose_crop(photo_id, crop, plot?, stage_days?, days_since_spray?, affected_share?, farmer_words)` | Out-of-band multimodal call (§12); returns top-3 with confidence, remedy from the curated KB, sources and the escalation flag. The crop the farmer named wins; `crop` may be corrected by the cross-crop fallback. One call per `photo_id`: a duplicate waits for the first and adds no cards | `diagnosis` + `remedy` (+ `notice`) | C-1, C-3, C-4, C-8   |
 | Crop        | `escalate_to_expert(reason)`                                                 | KCC/KVK call card                                                                                                                        | `escalate`                      | C-5                  |
 | Profile     | `onboarding_next()`                                                          | Which onboarding step is next (consent first) and what to ask; suggests mandis from the district                                         | `notice` (consent step)         | O-2, O-4             |
 | Profile     | `record_consent()`                                                           | Records the spoken "yes" to the data notice on `farmers/{f}.consent`                                                                    | —                               | O-4                  |
@@ -739,12 +743,18 @@ sequenceDiagram
   APP->>ST: upload uploads/{farmer}/{photoId}.jpg
   APP->>API: image.attached {photo_id}
   API->>LIVE: inject text "[farmer attached a crop photo id=…; ask stage/spray/spread if unknown, then call diagnose_crop]"
+  LIVE-->>F: (voice) "यह कौन सी फ़सल है?" (only if the crop wasn't named)
+  F->>LIVE: "सोयाबीन"
   LIVE-->>F: (voice) "कितने दिन की फसल है? पिछली दवाई कब डाली?"
   F->>LIVE: "40 दिन, 10 दिन पहले"
-  LIVE->>API: diagnose_crop(photo_id, crop=soybean, stage_days=40, days_since_spray=10, …)
+  LIVE->>API: diagnose_crop(photo_id, crop=soybean, stage_days=40, days_since_spray=10, farmer_words, …)
   API->>APP: agent.status crop: working  (UI shows "जाँच रहे हैं…")
+  API->>API: crop = crop named in farmer_words, else the model's crop
   API->>MM: image + farmer words + answers + curated KB (crop) → JSON schema (top-3, matched symptoms)
   MM-->>API: candidates [{problem_id, confidence, matched_symptoms}]
+  opt no KB problem fits
+    API->>MM: the other crops' KBs, once each, in parallel
+  end
   API->>API: map problem_id → curated remedy (KB); drop anything not in KB; low confidence ⇒ escalate=true
   API->>APP: card diagnosis + remedy (+ escalate); write diagnoses/{id}, feed
   API-->>LIVE: for_model {top causes, remedy summary, speak, disclaimer}
@@ -756,6 +766,9 @@ sequenceDiagram
   - optionally reference image notes;
   - remedies: chemical options (generic name, registered for this crop and pest, dose per acre and per litre, timing, PHI, PPE), an organic/IPM option, and sources (ICAR/KVK URLs).
 - Scope: 15 problems (8 soybean, 7 wheat). For P0 the whole KB for one crop goes into the diagnosis prompt (a few thousand tokens), so no RAG or vector DB is needed. Every entry is still `review.status: draft`; the review flags are listed in `crop_kb/README.md`.
+- **Which crop.** If the farmer hasn't named the crop, the first question is "Which crop is this?". The crop is never defaulted to the farm's main crop (`agents/crop_doctor/prompt.<locale>.md`). A crop named in the farmer's words (`crop_from_text(farmer_words)`) wins over the model's `crop` argument.
+- **Cross-crop fallback.** If no candidate fits the first crop's KB, the other crops are tried once each, in parallel. A crop the farmer named is overruled only by a high-confidence match; otherwise a medium-confidence match is enough. The saved Diagnosis and the cards use the crop that matched.
+- **One diagnosis per photo.** A second `diagnose_crop` for a photo whose diagnosis is still running waits for the first and adds no cards (`ctx.inflight`).
 - **Safety in code (C-4).** The model only picks `problem_id`s. Remedies always come from the KB, so the model cannot invent a product or a dose. An agronomist review of the KB is NF-14 (P1 gate), but the demo KB should still be sourced and cited.
 - **The diagnosis call** (`integrations/diag_model.py`) uses `DIAG_MODEL` on the Vertex `global` location (`DIAG_LOCATION`, ADR-0006) with structured JSON output.
 - **Grounding (C-8 basic).** KB sources are returned with each diagnosis. Google Search grounding is **not enabled** on the diagnosis call. If added, it is only for the explanation text, never for remedies. **⚠ verify** whether `DIAG_MODEL` allows structured output and Search grounding together.
@@ -763,7 +776,7 @@ sequenceDiagram
   - high: one cause plus remedy;
   - medium: top 2–3 with "शायद";
   - low: ask for another photo (underside or whole plant) and show the KCC card.
-- **Latency.** The diagnosis call takes about 3–8 s. On a sync-tool Live model the voice goes quiet, so the app shows the crop agent "working" animation. If the Live model supports non-blocking tools (3.8 Live), the model can say "देख रहा हूँ…" while waiting.
+- **Latency.** All model calls of one diagnosis, the fallback included, share a 12 s budget (`DIAG_BUDGET_S`), inside the 15 s Tool deadline. On a sync-tool Live model the voice goes quiet, so the app shows the crop agent "working" animation. If the Live model supports non-blocking tools (3.8 Live), the model can say "देख रहा हूँ…" while waiting.
 - **Disclaimer (C-9).** The first diagnosis per farmer, and any chemical remedy, include a `notice` card and a `disclaimer` speak line.
 - **Live video (C-2, stretch).** It slots in as `video.frame` client messages (JPEG at 1 fps) forwarded to the same Live session. Budget for the 2-minute audio+video limit unless compression is on. Nothing else in the design changes.
 
@@ -916,8 +929,8 @@ Measure on the demo phones; the India ↔ us-central1 round trip is the fixed co
 | Build and deploy        | `make deploy` → `infra/deploy.sh`: copies `seed/` into the build context, `gcloud builds submit server/` as the `cloud-build` SA, image tagged with the git short SHA (plus `-dirty-<time>` if `server/` or `seed/` has local changes), `gcloud run deploy sarathi-api --image`, then a `/health` check. Roll back with `gcloud run services update-traffic --to-revisions` |
 | Config                  | Env vars are the upper-cased fields of `server/sarathi/settings.py`: `ENV`, `GCP_PROJECT`, `GCP_LOCATION` (us-central1, Live), `LIVE_MODEL`, `LIVE_VOICE`, `LIVE_HOLD_TO_TALK`, `VOICE_PROVIDER` (`gemini`\|`none`), `STORE_BACKEND` (`firestore`\|`memory`), `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_API_KEY` (AI Studio, local only), `DIAG_MODEL`, `DIAG_LOCATION` (`global`), `TTS_VOICE` (read but unused: voices come from `integrations/tts.py`), `MANDI_SOURCE` (`live`\|`snapshot`, default snapshot), `DEMO_FARMER_ID`, `SERVICE_URL` (OIDC audience), and the secrets `ADMIN_TOKEN`, `DATAGOV_API_KEY`. Cloud Run also gets `TZ=Asia/Kolkata`. Plain values come from `app_env` in `terraform.tfvars`, secrets from `secret_env`; `run.tf` adds `GCP_PROJECT`, `GCP_LOCATION`, `GOOGLE_GENAI_USE_VERTEXAI=TRUE` and `SERVICE_URL`. Locally, `server/.env.local` (template: `.env.example`) |
 | Scheduler               | `mandi-ingest-morning` (15 5 \* \* \*), `mandi-ingest-evening` (30 20 \* \* \*), `briefing` (55 5 \* \* \*), time zone Asia/Kolkata, OIDC as `scheduler-invoker`. The endpoints exist; the jobs stay paused while `jobs_paused = true`, which is a choice in `terraform.tfvars` |
-| App build               | `flutter build apk --debug --flavor demo` (points at Cloud Run) or `--flavor dev` (points at `localhost:8080` through `adb reverse`). Output: `apps/mobile/build/app/outputs/flutter-apk/app-<flavor>-debug.apk`. Both flavours share the application id `in.sarathi.app` |
-| CI (GitHub Actions)     | `.github/workflows/server.yml` on `server/**` changes: `ruff check`, `ruff format --check`, `lint-imports`, unit tests with coverage. `.github/workflows/mobile.yml` on `apps/mobile/**` changes: `flutter analyze` and `flutter test`; on `main` only, it also builds the dev debug APK as an artefact. Integration tests, `make test-rules`, app `integration_test` and `make evals` do **not** run in CI. Deploy is manual |
+| App build               | `flutter build apk --debug --flavor demo` (points at Cloud Run) or `--flavor dev` (points at `localhost:8080` through `adb reverse`). Output: `apps/mobile/build/app/outputs/flutter-apk/app-<flavor>-debug.apk`. Both flavours share the application id `in.sarathi.app`. Releases come from a `v*` tag (CI row) |
+| CI (GitHub Actions)     | `.github/workflows/server.yml` on `server/**` changes: `ruff check`, `ruff format --check`, `lint-imports`, unit tests with coverage. `.github/workflows/mobile.yml` on `apps/mobile/**` changes: `flutter analyze` and `flutter test`; on `main` only, it also builds the dev debug APK as an artefact. Pushing a `v*` tag runs `.github/workflows/release.yml`: it builds the release-signed `demo` APK on Java 21, checks the signer's SHA-256 against the release key, and publishes `sarathi-<tag>.apk` plus the same file as `sarathi.apk` on the GitHub Release, so `/releases/latest/download/sarathi.apk` is a stable link ([`apps/mobile/README.md`](../apps/mobile/README.md#release), "Release"). Integration tests, `make test-rules`, app `integration_test` and `make evals` do **not** run in CI. Deploy is manual |
 | Local dev               | `make dev`: uvicorn on :8080 against the Auth, Firestore and Storage emulators (`make emulators`; ports 9099, 8081, 9199) and real Vertex (impersonating `sarathi-api`). The app's dev flavour points at the laptop. `server/tools/live_cli.py` talks to the Live provider directly, or to `/v1/live` with `--ws URL --token ID_TOKEN`, to test the server without the app |
 
 ### 17.1 Observability and cost (NF-21, at demo level)
@@ -1022,7 +1035,7 @@ Gaps between this design and the code on `main`. None blocks the PRD §8 script.
 
 - Hold-to-talk has no switch in the app (§6.2). Half-duplex is on, so the farmer can't interrupt Sarathi by voice.
 - Offline voice is shown, not spoken, and there is no tap-entry fallback (§6.4).
-- "सुनाओ" exists only on the Diagnosis result (§6.3).
+- The report screens' charts have no "सुनाओ" button; only cards do (§6.3).
 - No screen shows the Feed since Home v2.
 - There is no settings screen, so no sign-out and no "reset sample farm" in the UI. `AuthController` already has `signOut()` and `resetSampleFarm()`. The language switch is on the Home header.
 - Consent is by voice only; there is no tap-to-accept.
