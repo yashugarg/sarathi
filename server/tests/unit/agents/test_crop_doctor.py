@@ -3,7 +3,9 @@
 Expected remedy text is copied by hand from the Crop KB (soybean_girdle_beetle.yaml), not rebuilt.
 """
 
+import asyncio
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
@@ -44,8 +46,8 @@ def cand(pid, confidence="high", symptoms=(1, 2)):
     return RawCandidate(problem_id=pid, confidence=confidence, matched_symptoms=list(symptoms))
 
 
-async def call(store, candidates, args=None, locale="hi", photos=True):
-    diag = FakeDiagModel(candidates)
+async def call(store, candidates, args=None, locale="hi", photos=True, by_crop=None):
+    diag = FakeDiagModel(candidates, by_crop=by_crop)
     reg = ToolRegistry([make_agent(diag, FakePhotoStore({PHOTO: b"jpeg"}))])
     ctx = ToolContext("f1", "s1", locale, NOW, store, None, {"ph-01": PHOTO} if photos else {})  # type: ignore[arg-type]
 
@@ -275,3 +277,87 @@ async def test_photo_attached_then_diagnose_sends_cards_in_order_and_saves(path,
     else:
         assert session.texts == [] and not [m for m in msgs if m["type"] == "card"]
         assert await store.list_diagnoses("demo_ramesh") == []
+
+
+YELLOW_RUST = "wheat_yellow_rust"
+
+
+async def test_crop_the_farmer_named_beats_the_models_crop():
+    store = await make_store()
+    r, diag = await call(
+        store,
+        [cand(YELLOW_RUST)],
+        {"crop": "soybean", "farmer_words": "गेहूँ है, पत्तों पर पीली धारियाँ हैं"},
+    )
+
+    assert [d.crop for d in diag.requests] == ["wheat"]
+    assert r.for_model["escalate"] is False
+    assert r.card.payload["crop"]["id"] == "wheat"
+    assert (await store.list_diagnoses("f1"))[0].crop == "wheat"
+
+
+@pytest.mark.parametrize("words", ["गेहूं", "gehun", "Wheat"])
+async def test_wheat_spellings_resolve_to_wheat(words):
+    _, diag = await call(await make_store(), [cand(YELLOW_RUST)], {"farmer_words": words})
+    assert diag.requests[0].crop == "wheat"
+
+
+async def test_empty_crop_falls_back_to_the_other_crop_and_reports_the_match():
+    store = await make_store()
+    r, diag = await call(
+        store, None, {"crop": "soybean"}, by_crop={"soybean": [], "wheat": [cand(YELLOW_RUST)]}
+    )
+
+    assert [d.crop for d in diag.requests] == ["soybean", "wheat"]
+    assert r.for_model["escalate"] is False
+    assert r.for_model["candidates"][0]["problem_id"] == YELLOW_RUST
+    assert r.card.payload["crop"]["id"] == "wheat"
+    assert (await store.list_diagnoses("f1"))[0].crop == "wheat"
+
+
+async def test_no_fallback_when_the_first_crop_hits():
+    _, diag = await call(
+        await make_store(), None, by_crop={"soybean": [cand(GIRDLE)], "wheat": [cand(YELLOW_RUST)]}
+    )
+    assert [d.crop for d in diag.requests] == ["soybean"]
+
+
+async def test_every_crop_empty_escalates_after_one_call_per_crop():
+    r, diag = await call(await make_store(), None, by_crop={})
+
+    assert sorted(d.crop for d in diag.requests) == ["soybean", "wheat"]
+    assert r.for_model["escalate"] is True
+
+
+async def test_parallel_calls_for_one_photo_share_one_model_call():
+    store = await make_store()
+    diag = FakeDiagModel([cand(GIRDLE)])
+    reg = ToolRegistry([make_agent(diag, FakePhotoStore({PHOTO: b"jpeg"}))])
+    shared: dict = {}
+
+    def ctx():
+        return ToolContext("f1", "s1", "hi", NOW, store, None, {"ph-01": PHOTO}, shared)  # type: ignore[arg-type]
+
+    async def late(_):
+        raise AssertionError
+
+    args = {"photo_id": "ph-01", "crop": "soybean"}
+    a, b = await asyncio.gather(
+        reg.call(ctx(), "diagnose_crop", args, late), reg.call(ctx(), "diagnose_crop", args, late)
+    )
+
+    assert len(diag.requests) == 1
+    assert a.for_model == b.for_model
+    assert len(await store.list_diagnoses("f1")) == 1
+    assert shared == {}
+
+
+@pytest.mark.parametrize(
+    ("locale", "question"), [("hi", "यह कौन सी फ़सल है?"), ("en", "Which crop is this?")]
+)
+def test_prompt_asks_which_crop_first_and_never_assumes_the_main_crop(locale, question):
+    text = (Path(__file__).parents[3] / f"sarathi/agents/crop_doctor/prompt.{locale}.md").read_text(
+        encoding="utf-8"
+    )
+    assert question in text
+    assert text.index(question) < text.index("एक-एक" if locale == "hi" else "one at a time")

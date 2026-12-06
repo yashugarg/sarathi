@@ -4,6 +4,7 @@ It owns the prompt, the Tool registry, Card delivery, the transcript buffers, th
 and the spoken-number check. The gateway only relays; see `gateway/tools.py` for the seam.
 """
 
+import asyncio
 import logging
 import uuid
 from collections.abc import Callable
@@ -99,6 +100,7 @@ class CoordinatorSession:
         self._out_final = True
         self._stated: list[_Stated] = []
         self._photos: dict[str, str] = {}  # photo_id -> Storage path, from image.attached
+        self._inflight: dict[str, asyncio.Future[Any]] = {}  # photo_id -> running diagnosis
 
     def _ctx(self) -> ToolContext:
         return ToolContext(
@@ -109,6 +111,7 @@ class CoordinatorSession:
             self._c.store,
             self.gate,
             self._photos,
+            self._inflight,
         )
 
     # --- session lifecycle ---

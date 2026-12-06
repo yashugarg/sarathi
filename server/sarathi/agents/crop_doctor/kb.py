@@ -40,6 +40,25 @@ class Problem:
         return self.names.get(locale) or self.names["hi"]
 
 
+# Spoken and typed forms of each crop, casefolded. The farmer's own words beat the model's guess.
+CROP_ALIASES: dict[str, tuple[str, ...]] = {
+    "wheat": ("गेहूँ", "गेहूं", "गेहु", "गेंहू", "गेंहूँ", "gehun", "gehu", "gehoon", "wheat"),
+    "soybean": ("सोयाबीन", "सोया बीन", "soyabean", "soyabeen", "soybean", "soya bean"),
+}
+
+
+def crop_from_text(text: str | None) -> str | None:
+    """The one crop id named in `text`, or None when it names none or several."""
+    folded = (text or "").casefold()
+    found = {c for c, names in CROP_ALIASES.items() if any(n in folded for n in names)}
+    return found.pop() if len(found) == 1 else None
+
+
+def kb_crops() -> list[str]:
+    """Crop ids that have a KB, in a stable order."""
+    return sorted(d.name for d in KB_ROOT.iterdir() if d.is_dir() and load_kb(d.name))
+
+
 @cache
 def load_kb(crop: str) -> dict[str, Problem]:
     """Problem id -> Problem for one crop; empty for a crop with no KB."""
